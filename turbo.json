@@ -10,6 +10,9 @@
       "persistent": true
     },
     "lint": {},
+    "@tstack/docs#lint": {
+      "dependsOn": ["build"]
+    },
     "typecheck": {}
   }
 }

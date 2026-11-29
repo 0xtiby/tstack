@@ -125,6 +125,9 @@
       "persistent": true
     },
     "lint": {},
+    "@tstack/docs#lint": {
+      "dependsOn": ["build"]
+    },
     "test": { "dependsOn": ["^build"] },
     "typecheck": { "dependsOn": ["^build"] }
   }

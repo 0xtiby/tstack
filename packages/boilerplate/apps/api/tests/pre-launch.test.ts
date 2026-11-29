@@ -236,10 +236,14 @@ const countSql = `SELECT
   (SELECT count(*) FROM session) AS sessions,
   (SELECT count(*) FROM walletAddress) AS wallets`;
 
-it('honors shell-exported pre-launch closure through the root Turbo dev task', async () => {
+it('honors shell-exported pre-launch closure through the root Turbo dev task in CI', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'tstack-pre-launch-turbo-'));
   const filename = join(directory, 'auth.sqlite');
-  const app = await startApi(filename, { PRE_LAUNCH: 'true' }, 'turbo');
+  const app = await startApi(
+    filename,
+    { PRE_LAUNCH: 'true', CI: 'true', GITHUB_ACTIONS: 'true' },
+    'turbo',
+  );
   const post = (path: string, body: unknown) =>
     app.handler(
       new Request(`${origin}/api/auth/${path}`, {

@@ -57,6 +57,8 @@ pnpm check
 
 Root commands orchestrate workspace scripts through Turbo. `dev` starts the commercial website, documentation, web application, API, and contract/client watchers; it excludes Expo, which needs its own terminal and device networking. Website/docs use 4323/4324 to avoid collisions with TStack's own sites on 4321/4322. The stdio MCP server is launched by an MCP client, not a browser dev process. `test` uses `turbo run test --concurrency=1` to run one package suite at a time. `infra:check` runs offline infrastructure typechecks/tests. `check` runs formatting, lint, types, infrastructure checks, tests, all builds, and web Storybook. Static website/docs have lint/typecheck/build checks, not placeholder tests. `build` includes iOS and Android JavaScript/Hermes exports, **not** native binaries, signing or store uploads.
 
+Turbo orders docs build before docs lint because Nimbus lint also builds its route manifest. This prevents concurrent Astro writes when running lint and build together; direct package-level docs lint still builds before checking content.
+
 Web, API, SDK and MCP tests use Vitest. Storage integration needs real Bun SQLite subprocesses and local workerd/D1 checks; local SQLite alone does not prove deployed D1 behavior. Mobile-local unit/component tests use Jest with `jest-expo`. Package suites keep their own runner settings and assertion timeouts. Web Storybook uses the TanStack React/Vite integration. Native Storybook is separate:
 
 ```sh

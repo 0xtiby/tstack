@@ -22,6 +22,7 @@ export async function startApi(
           '--only',
           '--env-mode=strict',
           '--log-prefix=none',
+          '--log-order=stream',
           '--ui=stream',
         ],
     {
