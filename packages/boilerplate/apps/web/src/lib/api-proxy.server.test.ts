@@ -6,6 +6,45 @@ import { withApiRuntime } from './api-runtime.server';
 
 afterEach(() => vi.unstubAllEnvs());
 
+it.each([undefined, '1', '99999999'])(
+  'streams avatars without trusting content-length %s or buffering the body',
+  async (length) => {
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([7, 8, 9]));
+        controller.close();
+      },
+    });
+    const request = new Request('https://web.example/api/me/avatar', {
+      method: 'POST',
+      body: stream,
+      duplex: 'half',
+      headers: {
+        cookie: 'session=bound',
+        origin: 'https://web.example',
+        'content-type': 'application/octet-stream',
+        ...(length ? { 'content-length': length } : {}),
+      },
+    } as RequestInit);
+    const binding = {
+      async fetch(input: RequestInfo | URL, init?: RequestInit) {
+        expect(String(input)).toBe('http://api.internal/me/avatar');
+        expect(init?.body).toBe(stream);
+        expect(init).not.toHaveProperty('duplex');
+        expect(new Headers(init?.headers).get('content-length')).toBeNull();
+        expect(
+          new Uint8Array(await new Response(init?.body).arrayBuffer()),
+        ).toEqual(new Uint8Array([7, 8, 9]));
+        return new Response(null, { status: 204 });
+      },
+    };
+    const response = await withApiRuntime({ API: binding }, () =>
+      proxyApiRequest(request),
+    );
+    expect(response.status).toBe(204);
+  },
+);
+
 it('relays auth cookies, redirect, query and body through the service binding', async () => {
   const binding = {
     async fetch(input: RequestInfo | URL, init?: RequestInit) {
@@ -20,6 +59,7 @@ it('relays auth cookies, redirect, query and body through the service binding', 
       expect(headers.get('authorization')).toBeNull();
       expect(headers.get('cf-connecting-ip')).toBe('203.0.113.8');
       expect(headers.get('x-forwarded-for')).toBeNull();
+      expect(headers.get('x-confirm-remaining-access-loss')).toBe('true');
       expect(new TextDecoder().decode(init?.body as ArrayBuffer)).toBe(
         '{"email":"a@example.com"}',
       );
@@ -50,6 +90,7 @@ it('relays auth cookies, redirect, query and body through the service binding', 
           authorization: 'not-forwarded',
           'cf-connecting-ip': '203.0.113.8',
           'x-forwarded-for': '198.51.100.7',
+          'x-confirm-remaining-access-loss': 'true',
         },
         body: '{"email":"a@example.com"}',
       }),

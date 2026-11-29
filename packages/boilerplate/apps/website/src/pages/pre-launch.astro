@@ -1,0 +1,129 @@
+---
+import SiteLayout from '../layouts/site-layout.astro';
+import EmailCapture from '../components/email-capture.astro';
+import { site, type SiteConfig } from '../config/site';
+import { preLaunch } from '../config/pre-launch';
+import { emailCapture } from '../config/email-capture';
+
+// Do not advertise signup, pricing or home-page anchors on this standalone page.
+// Existing users can sign in only when a real app destination is configured.
+const signInUrl = import.meta.env.PUBLIC_APP_URL
+  ? new URL('/login', import.meta.env.PUBLIC_APP_URL).href
+  : '';
+const config: SiteConfig = {
+  ...site,
+  metadata: {
+    ...site.metadata,
+    title: `${preLaunch.title} — ${site.brand.name}`,
+    description: preLaunch.description,
+  },
+  links: { ...site.links, app: signInUrl, signup: '' },
+  labels: { ...site.labels, app: preLaunch.signIn },
+  navigation: [],
+  features: { ...site.features, enabled: false },
+  pricing: { ...site.pricing, enabled: false },
+  faq: { ...site.faq, enabled: false },
+  cta: { ...site.cta, enabled: false },
+  footer: { ...site.footer, note: preLaunch.footer },
+};
+---
+
+<SiteLayout config={config}>
+  <section
+    class="container section pre-launch"
+    aria-labelledby="pre-launch-title"
+  >
+    <div class="introduction">
+      <p class="eyebrow">{preLaunch.eyebrow}</p>
+      <h1 id="pre-launch-title">{preLaunch.heading}</h1>
+      <p class="description">{preLaunch.introduction}</p>
+      <p class="availability">{preLaunch.availability}</p>
+      {signInUrl && (
+        <p class="existing-account">
+          {preLaunch.existingAccount}{' '}
+          <a class="text-link" href={signInUrl}>
+            {preLaunch.signIn}
+          </a>
+        </p>
+      )}
+    </div>
+    <div class="updates">
+      {emailCapture.enabled ? (
+        <EmailCapture
+          id="pre-launch-updates"
+          apiUrl={emailCapture.apiUrl}
+          source="pre-launch"
+          consentVersion={emailCapture.consentVersion}
+          purpose={emailCapture.purpose}
+          consentLabel={emailCapture.consentLabel}
+          heading={preLaunch.capture.heading}
+          submitLabel={preLaunch.capture.submitLabel}
+          turnstile={emailCapture.turnstile}
+        />
+      ) : (
+        <aside class="updates-unavailable" aria-labelledby="updates-title">
+          <h2 id="updates-title">{preLaunch.capture.heading}</h2>
+          <p>{preLaunch.capture.unavailable}</p>
+        </aside>
+      )}
+    </div>
+  </section>
+</SiteLayout>
+
+<style>
+  .pre-launch {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2.5rem, 7vw, 6rem);
+    min-height: 70svh;
+  }
+
+  h1 {
+    max-width: 13ch;
+    margin: 1.25rem 0;
+    font-size: clamp(2.75rem, 6vw, 5.25rem);
+    font-weight: 550;
+    line-height: 1.08;
+    letter-spacing: -0.055em;
+    text-wrap: balance;
+  }
+
+  .description {
+    max-width: 37ch;
+    font-size: 1.2rem;
+  }
+
+  .availability {
+    margin-top: 1.75rem;
+    font-weight: 650;
+  }
+
+  .existing-account {
+    font-size: 0.95rem;
+  }
+
+  .updates {
+    min-width: 0;
+  }
+
+  .updates-unavailable {
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: var(--surface);
+  }
+
+  h2 {
+    margin-top: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.035em;
+  }
+
+  @media (max-width: 48rem) {
+    .pre-launch {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+  }
+</style>

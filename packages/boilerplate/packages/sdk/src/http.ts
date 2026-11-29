@@ -29,7 +29,11 @@ export async function request<T>(
     ...init,
   });
   const data: unknown =
-    response.status === 204 ? undefined : await response.json();
+    response.status === 204
+      ? undefined
+      : response.headers.get('content-type')?.includes('application/json')
+        ? await response.json()
+        : await response.blob();
   if (!response.ok) throw new ApiError(response.status, data);
   return data as T;
 }

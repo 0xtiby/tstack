@@ -4,6 +4,8 @@ import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startApi } from './api-process.js';
+import { SiweMessage } from 'siwe';
+import { privateKeyToAccount } from 'viem/accounts';
 
 const origin = 'http://localhost:3000';
 const credentials = {
@@ -16,6 +18,283 @@ const cookieFrom = (response: Response) =>
     .getSetCookie()
     .map((cookie) => cookie.split(';')[0])
     .join('; ');
+
+it('enables only configured OAuth providers and validates web/native callbacks before redirecting', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tstack-oauth-'));
+  const filename = join(directory, 'auth.sqlite');
+  let app = await startApi(filename, {
+    GITHUB_CLIENT_ID: 'fixture-id',
+    GITHUB_CLIENT_SECRET: '',
+    TWITTER_CLIENT_ID: '',
+    TWITTER_CLIENT_SECRET: '',
+  });
+  let requestId = 0;
+  const post = (provider: string, callbackURL: string) =>
+    app.handler(
+      new Request(`${origin}/api/auth/sign-in/social`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin,
+          'cf-connecting-ip': `203.0.113.${++requestId}`,
+        },
+        body: JSON.stringify({ provider, callbackURL, disableRedirect: true }),
+      }),
+    );
+  try {
+    expect((await post('github', `${origin}/account`)).status).toBe(404);
+    await app.dispose();
+    app = await startApi(filename, {
+      GITHUB_CLIENT_ID: 'fixture-id',
+      GITHUB_CLIENT_SECRET: 'fixture-secret',
+      TWITTER_CLIENT_ID: 'fixture-x-id',
+      TWITTER_CLIENT_SECRET: 'fixture-x-secret',
+    });
+    for (const [provider, host] of [
+      ['github', 'github.com'],
+      ['twitter', 'x.com'],
+    ] as const) {
+      for (const callback of [`${origin}/account`, 'tstack://']) {
+        const response = await post(provider, callback);
+        expect(response.status).toBe(200);
+        const location = new URL((await response.json()).url);
+        expect(location.hostname).toBe(host);
+        expect(location.searchParams.get('redirect_uri')).toBe(
+          `${origin}/api/auth/callback/${provider}`,
+        );
+        expect(location.searchParams.get('state')).toBeTruthy();
+        expect(cookieFrom(response)).not.toBe('');
+      }
+      expect(
+        (await post(provider, 'https://attacker.example/account')).status,
+      ).toBe(403);
+    }
+    const callback = await app.handler(
+      new Request(
+        `${origin}/api/auth/callback/github?state=forged&code=unused`,
+      ),
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get('location')).toContain('error=');
+    expect(cookieFrom(callback)).not.toContain('session_token=');
+  } finally {
+    await app.dispose();
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 30_000);
+
+it('authenticates a wallet without a real email, rejects invalid proofs and reuses its identity across chains', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tstack-siwe-'));
+  const filename = join(directory, 'auth.sqlite');
+  const app = await startApi(filename);
+  // Public deterministic fixture, never a funded wallet.
+  const wallet = privateKeyToAccount(`0x${'12'.repeat(32)}`);
+  const other = privateKeyToAccount(`0x${'34'.repeat(32)}`);
+  let requestId = 0;
+  const post = (path: string, body: unknown) =>
+    app.handler(
+      new Request(`${origin}/api/auth/${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin,
+          'cf-connecting-ip': `203.0.113.${++requestId}`,
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  async function proof(
+    overrides: Partial<SiweMessage> = {},
+    wrongSigner = false,
+  ) {
+    const nonce = (await (await post('siwe/nonce', {})).json()) as {
+      nonce: string;
+    };
+    const issuedAt = new Date(Date.now() - 1000);
+    const message = new SiweMessage({
+      domain: 'localhost:3000',
+      uri: origin,
+      address: wallet.address,
+      version: '1',
+      chainId: 1,
+      nonce: nonce.nonce,
+      issuedAt: issuedAt.toISOString(),
+      expirationTime: new Date(Date.now() + 300_000).toISOString(),
+      ...overrides,
+    }).prepareMessage();
+    return {
+      message,
+      signature: await (wrongSigner ? other : wallet).signMessage({ message }),
+    };
+  }
+  try {
+    const signed = await proof();
+    const first = await post('siwe/verify', signed);
+    expect(first.status).toBe(200);
+    const cookie = cookieFrom(first);
+    const profile = await app.handler(
+      new Request(`${origin}/me`, { headers: { cookie } }),
+    );
+    expect(profile.status).toBe(200);
+    const user = (await profile.json()) as {
+      id: string;
+      email: string;
+      emailVerified: boolean;
+    };
+    expect(user.emailVerified).toBe(false);
+    expect(user.email).toBe('');
+    expect((await post('siwe/verify', signed)).status).toBe(401);
+    for (const invalid of [
+      await proof({ domain: 'attacker.example' }),
+      await proof({ uri: 'https://attacker.example' }),
+      await proof({ chainId: 56 }),
+      await proof({ expirationTime: new Date(Date.now() - 500).toISOString() }),
+      await proof({}, true),
+    ])
+      expect((await post('siwe/verify', invalid)).status).toBe(401);
+    const second = await post('siwe/verify', await proof({ chainId: 8453 }));
+    expect(second.status).toBe(200);
+    expect((await second.json()).user.id).toBe(user.id);
+    const database = new DatabaseSync(filename);
+    try {
+      expect(
+        database.prepare('SELECT count(*) AS count FROM user').get()?.count,
+      ).toBe(1);
+      database.exec('UPDATE session SET expiresAt = 0');
+    } finally {
+      database.close();
+    }
+    expect(
+      (await app.handler(new Request(`${origin}/me`, { headers: { cookie } })))
+        .status,
+    ).toBe(401);
+  } finally {
+    await app.dispose();
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 30_000);
+
+it('requires a verification code before password access, then resets with a single-use code', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'tstack-password-proof-'));
+  const filename = join(directory, 'auth.sqlite');
+  const app = await startApi(filename);
+  let requestId = 0;
+  const post = (path: string, body: unknown) =>
+    app.handler(
+      new Request(`${origin}/api/auth/${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin,
+          'cf-connecting-ip': `203.0.113.${++requestId}`,
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  const latestCode = async (subject: string) => {
+    const files = await readdir(`${filename}.emails`);
+    const messages = await Promise.all(
+      files.map(async (file) => ({
+        file,
+        time: (await stat(join(`${filename}.emails`, file))).mtimeMs,
+      })),
+    );
+    const latest = messages.sort((a, b) => b.time - a.time)[0]!;
+    const message = JSON.parse(
+      await readFile(join(`${filename}.emails`, latest.file), 'utf8'),
+    ) as { subject: string; text: string; html: string };
+    const otp = message.text.match(/\b\d{6}\b/)![0];
+    expect(message.subject).toBe(subject);
+    for (const body of [message.text, message.html]) {
+      expect(body).toContain(subject);
+      expect(body).toContain(otp);
+    }
+    return otp;
+  };
+  try {
+    const signup = await post('sign-up/email', {
+      ...credentials,
+      name: 'Alex',
+    });
+    expect(signup.status).toBe(200);
+    expect(cookieFrom(signup)).toBe('');
+    const denied = await post('sign-in/email', credentials);
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({ code: 'EMAIL_NOT_VERIFIED' });
+    const code = await latestCode('Verify your email address');
+    expect(
+      (
+        await post('email-otp/verify-email', {
+          email: credentials.email,
+          otp: code,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post('email-otp/verify-email', {
+          email: credentials.email,
+          otp: code,
+        })
+      ).status,
+    ).toBe(400);
+    const signedIn = await post('sign-in/email', credentials);
+    expect(signedIn.status).toBe(200);
+    const cookie = cookieFrom(signedIn);
+    expect(
+      (await app.handler(new Request(`${origin}/me`, { headers: { cookie } })))
+        .status,
+    ).toBe(200);
+    expect(
+      (
+        await post('email-otp/request-password-reset', {
+          email: credentials.email,
+        })
+      ).status,
+    ).toBe(200);
+    const otp = await latestCode('Reset your password');
+    const password = 'Replacement-password-84!';
+    expect(
+      (
+        await post('email-otp/reset-password', {
+          email: credentials.email,
+          otp,
+          password: 'short',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await post('email-otp/reset-password', {
+          email: credentials.email,
+          otp,
+          password,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post('email-otp/reset-password', {
+          email: credentials.email,
+          otp,
+          password,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await app.handler(new Request(`${origin}/me`, { headers: { cookie } })))
+        .status,
+    ).toBe(401);
+    expect((await post('sign-in/email', credentials)).status).toBe(401);
+    expect(
+      (await post('sign-in/email', { email: credentials.email, password }))
+        .status,
+    ).toBe(200);
+  } finally {
+    await app.dispose();
+    await rm(directory, { recursive: true, force: true });
+  }
+}, 30_000);
 
 it('signs in with a locally captured email code without a password', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'tstack-email-otp-'));
@@ -42,11 +321,18 @@ it('signs in with a locally captured email code without a password', async () =>
     const path = join(inbox, files[0]!);
     const email = JSON.parse(await readFile(path, 'utf8')) as {
       to: string;
+      subject: string;
       text: string;
+      html: string;
     };
     expect(email.to).toBe('code@example.test');
+    expect(email.subject).toBe('Your sign-in code');
+    expect(email.text).toContain('Use this code to sign in to your account.');
     const otp = email.text.match(/\b\d{6}\b/)?.[0];
     expect(otp).toMatch(/^\d{6}$/);
+    expect(email.html).toContain(otp);
+    expect(email.html).toContain('Use this code to sign in to your account.');
+    expect(email.html).toContain('Your SaaS');
     expect((await stat(path)).mode & 0o777).toBe(0o600);
     const database = new DatabaseSync(filename);
     try {
@@ -213,11 +499,24 @@ it('proves email ownership before retaining existing access and rotates resent c
         name: 'Existing User',
       });
       expect(signup.status).toBe(200);
-      const oldCookie = cookieFrom(signup);
-      if (verified)
+      // Model a legacy unverified session too: new signups no longer receive one.
+      database
+        .prepare('UPDATE user SET emailVerified = 1 WHERE email = ?')
+        .run(email);
+      const oldCookie = cookieFrom(
+        await post('sign-in/email', { ...credentials, email }),
+      );
+      if (!verified)
         database
-          .prepare('UPDATE user SET emailVerified = 1 WHERE email = ?')
+          .prepare('UPDATE user SET emailVerified = 0 WHERE email = ?')
           .run(email);
+      expect(
+        (
+          await app.handler(
+            new Request(`${origin}/me`, { headers: { cookie: oldCookie } }),
+          )
+        ).status,
+      ).toBe(verified ? 200 : 401);
       let files: string[] = await readdir(`${filename}.emails`).catch(() => []);
       let otp = '';
       let previousOtp = '';
@@ -301,10 +600,16 @@ it('persists independent web/native sessions and enforces revocation, expiry and
       name: 'Alex Example',
     });
     expect(signup.status).toBe(200);
-    const webCookie = cookieFrom(signup);
+    const setupDatabase = new DatabaseSync(filename);
+    setupDatabase.prepare('UPDATE user SET emailVerified = 1').run();
+    setupDatabase.close();
+    const webSignIn = await post('sign-in/email', credentials);
+    const webCookie = cookieFrom(webSignIn);
     expect(webCookie).not.toBe('');
     expect(
-      signup.headers.getSetCookie().some((cookie) => /httponly/i.test(cookie)),
+      webSignIn.headers
+        .getSetCookie()
+        .some((cookie) => /httponly/i.test(cookie)),
     ).toBe(true);
     expect(
       (
@@ -319,7 +624,8 @@ it('persists independent web/native sessions and enforces revocation, expiry and
       id: expect.any(String),
       name: 'Alex Example',
       email: credentials.email,
-      emailVerified: false,
+      emailVerified: true,
+      image: null,
     });
 
     await app.dispose();
@@ -347,6 +653,7 @@ it('persists independent web/native sessions and enforces revocation, expiry and
       headers: {
         'content-type': 'application/json',
         'expo-origin': 'tstack://',
+        'cf-connecting-ip': '203.0.113.2',
       },
       body: JSON.stringify(credentials),
     });

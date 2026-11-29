@@ -18,6 +18,7 @@ const Domain = Schema.String.check(
 const DeploymentConfig = Schema.Struct({
   name: Name,
   stage: Stage,
+  preLaunch: Schema.optionalKey(Schema.Boolean),
   accountId: CloudflareId,
   zoneId: CloudflareId,
   zone: Domain,
@@ -66,10 +67,13 @@ export const deploymentConfig = Schema.decodeUnknownSync(DeploymentConfig, {
 export type DeploymentConfig = typeof DeploymentConfig.Type;
 
 export function configForStage(
-  project: Omit<DeploymentConfig, 'stage' | 'domains'> & {
+  project: Omit<DeploymentConfig, 'stage' | 'domains' | 'preLaunch'> & {
     stages: Record<
       DeploymentConfig['stage'],
-      { domains: DeploymentConfig['domains'] }
+      {
+        domains: DeploymentConfig['domains'];
+        preLaunch?: boolean;
+      }
     >;
   },
   selectedStage: string | undefined,
@@ -110,6 +114,7 @@ export function topology(config: DeploymentConfig) {
       website: `${identity}-website`,
       docs: `${identity}-docs`,
       database: `${identity}-database`,
+      avatars: `${identity}-avatars`,
     },
     origins: {
       web: `https://${config.domains.web}`,
@@ -117,6 +122,6 @@ export function topology(config: DeploymentConfig) {
       website: `https://${config.domains.website}`,
       docs: `https://${config.domains.docs}`,
     },
-    protectedResources: ['Database'],
+    protectedResources: ['Database', 'Avatars'],
   };
 }

@@ -1,0 +1,59 @@
+---
+title: Account settings and deletion
+description: Understand shipped profile, password, email, avatar and account-deletion behavior.
+sidebar:
+  order: 5
+---
+
+Web and Expo account settings use official Better Auth operations for identity
+changes and the generated Effect SDK for avatars. API authorization remains the
+boundary even if a route guard or form hides a control.
+
+## Profile and credentials
+
+Users can update their display name. An existing-password change requires the
+current password and revokes other sessions. OTP/social/wallet-only accounts do
+not have that form; adding a first password is not implemented.
+
+Email change sends a code to the new address and commits the change only after
+verification. The code is scoped to the authenticated user. Current-mailbox
+verification is intentionally not required, allowing a wallet-only account to
+establish a real verified address. Until verification, `/me.email` is empty
+rather than exposing an internal provider placeholder.
+
+## Private avatars
+
+`POST /me/avatar` accepts a binary PNG, JPEG or WebP up to 2 MiB. The API checks
+session, browser origin, stream size and raster signatures; it rejects SVG.
+Signature detection is not full decoding or transcoding. Web previews a selected
+file; Expo uses the photo library and authenticated binary requests.
+
+`GET /me/avatar` serves only the session owner's private R2 object with no-store
+and nosniff. `/me` supplies a nullable versioned private path, not a public bucket
+URL. `POST /me/avatar/remove` is idempotent. See [storage](/email-storage) for
+local versus deployed buckets.
+
+## Deletion is not subscription cancellation
+
+1. Require the current password for credential accounts, or sign-in within five
+   minutes for passwordless accounts.
+2. Require prior cancellation of **every** renewable subscription. The native
+   Better Auth hook freshly checks all provider pages and known references;
+   local webhook state or a stale UI check cannot authorize deletion.
+3. If confirmed cancellation still leaves active/trial access, require separate
+   acknowledgement that deletion forfeits it immediately and permanently. The
+   official client sends `x-confirm-remaining-access-loss: true`; the server still
+   repeats provider verification. Waiting until period end is not required.
+4. Clean up the avatar and remove the identity, account links and sessions.
+
+Provider/storage uncertainty fails closed. Deletion never automatically cancels
+or refunds a subscription. Billing snapshots intentionally survive identity
+deletion; signing up again does not recover old rights. There is no invented
+legal retention period, and deleting an account does not delete a separate
+marketing capture record.
+
+The operation spans services and is not transactional. A failure after identity
+removal is reported as not fully confirmed, not as a rolled-back account.
+Provider changes after verification cannot be atomically locked with identity
+deletion. Review the complete policy in `docs/stack/auth-guide.md` and
+`packages/billing/README.md`; see [subscription lifecycle](/billing).

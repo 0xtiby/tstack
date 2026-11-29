@@ -1,0 +1,31 @@
+{
+  "example": true,
+  "offers": [
+    {
+      "id": "example-pro",
+      "title": "Example Pro",
+      "description": "Illustrative offer — replace before selling.",
+      "features": ["Example workspace access", "Example export access"]
+    }
+  ],
+  "revisions": [
+    {
+      "id": "example-pro-month-v1",
+      "offerId": "example-pro",
+      "interval": "month",
+      "amount": 1900,
+      "currency": "usd",
+      "entitlements": ["workspace", "export"],
+      "available": true
+    },
+    {
+      "id": "example-pro-year-v1",
+      "offerId": "example-pro",
+      "interval": "year",
+      "amount": 19000,
+      "currency": "usd",
+      "entitlements": ["workspace", "export"],
+      "available": true
+    }
+  ]
+}

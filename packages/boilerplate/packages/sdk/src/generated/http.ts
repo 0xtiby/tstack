@@ -5,11 +5,42 @@
  * OpenAPI spec version: 0.0.0
  */
 import type {
+  BillingCatalog200,
+  BillingCheckout200,
+  BillingCheckoutBody,
+  BillingDeletionCheck200,
+  BillingEntitlement200,
+  BillingOrders200,
+  BillingOrdersParams,
+  BillingPortal200,
+  BillingState200,
+  CaptureEmail200,
+  CaptureEmailBody,
   HealthEncoded,
   UserEncoded
 } from './models';
 
 import { request } from '../http';
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 export const getHealthUrl = () => {
 
 
@@ -50,5 +81,246 @@ export const me = async ( options?: Parameters<typeof request>[1]): Promise<User
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getGetAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar`
+}
+
+export const getAvatar = async ( options?: Parameters<typeof request>[1]): Promise<Blob> => {
+
+  return request<Blob>(getGetAvatarUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getUploadAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar`
+}
+
+export const uploadAvatar = async (uploadAvatarBody: Blob, options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getUploadAvatarUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+    body: uploadAvatarBody
+  }
+);}
+
+
+
+export const getRemoveAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar/remove`
+}
+
+export const removeAvatar = async ( options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getRemoveAvatarUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getBillingCatalogUrl = () => {
+
+
+
+
+  return `/billing/catalog`
+}
+
+export const billingCatalog = async ( options?: Parameters<typeof request>[1]): Promise<BillingCatalog200> => {
+
+  return request<BillingCatalog200>(getBillingCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getBillingStateUrl = () => {
+
+
+
+
+  return `/billing/subscriptions`
+}
+
+export const billingState = async ( options?: Parameters<typeof request>[1]): Promise<BillingState200> => {
+
+  return request<BillingState200>(getBillingStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getBillingDeletionCheckUrl = () => {
+
+
+
+
+  return `/billing/deletion-check`
+}
+
+export const billingDeletionCheck = async ( options?: Parameters<typeof request>[1]): Promise<BillingDeletionCheck200> => {
+
+  return request<BillingDeletionCheck200>(getBillingDeletionCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getBillingCheckoutUrl = () => {
+
+
+
+
+  return `/billing/checkout`
+}
+
+export const billingCheckout = async (billingCheckoutBody: BillingCheckoutBody, options?: Parameters<typeof request>[1]): Promise<BillingCheckout200> => {
+
+  return request<BillingCheckout200>(getBillingCheckoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(billingCheckoutBody)
+  }
+);}
+
+
+
+export const getBillingPortalUrl = () => {
+
+
+
+
+  return `/billing/portal`
+}
+
+export const billingPortal = async ( options?: Parameters<typeof request>[1]): Promise<BillingPortal200> => {
+
+  return request<BillingPortal200>(getBillingPortalUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getBillingOrdersUrl = (params?: BillingOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/billing/orders?${stringifiedParams}` : `/billing/orders`
+}
+
+export const billingOrders = async (params?: BillingOrdersParams, options?: Parameters<typeof request>[1]): Promise<BillingOrders200> => {
+
+  return request<BillingOrders200>(getBillingOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getBillingEntitlementUrl = (entitlement: string,) => {
+
+
+
+
+  return `/billing/entitlements/${entitlement}`
+}
+
+export const billingEntitlement = async (entitlement: string, options?: Parameters<typeof request>[1]): Promise<BillingEntitlement200> => {
+
+  return request<BillingEntitlement200>(getBillingEntitlementUrl(entitlement),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCaptureEmailUrl = () => {
+
+
+
+
+  return `/public/email-captures`
+}
+
+/**
+ * Records an unverified email and explicit versioned consent. Does not create an account or send email. Existing contacts receive the same response.
+ */
+export const captureEmail = async (captureEmailBody: CaptureEmailBody, options?: Parameters<typeof request>[1]): Promise<CaptureEmail200> => {
+
+  return request<CaptureEmail200>(getCaptureEmailUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(captureEmailBody)
   }
 );}

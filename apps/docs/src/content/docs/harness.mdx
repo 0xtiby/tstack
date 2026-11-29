@@ -1,0 +1,47 @@
+---
+title: Engineering harness
+description: Use local agent guidance without confusing copied snapshots, project facts or execution approval.
+sidebar:
+  order: 3
+---
+
+The harness supplies project guidance and reusable engineering workflows; it is
+not a runtime dependency, installer or project-generation CLI.
+
+## Know which copy you are changing
+
+`packages/harness/templates/default` is TStack's generic harness source. Root
+`.agents` and `docs/engineering` link to that source for dogfooding. The generic
+harness currently contains 14 skills, including module design, clarification,
+PRD/issue preparation, TDD, debugging, refactoring and review workflows.
+
+The SaaS workspace instead contains its own independent V1 harness snapshot.
+Copying the SaaS includes its local guidance, references and engineering docs.
+Changing the generic harness does not update that snapshot, and neither copy
+automatically updates a project you have already created.
+
+## Work from project facts
+
+Start with the project's `AGENTS.md`. Keep concrete facts in `docs/context.md`,
+stack rules in `docs/coding-standards.md` and `docs/stack`, and decisions in
+`docs/adr`. These are project-owned files, not placeholders to overwrite during
+a harness update.
+
+Read `.agents/invocation.md` for workflow composition. Load relevant references
+when needed; reading a reference does not invoke its entire workflow. Skills
+with a `reference/` directory need that complete directory, not just `SKILL.md`.
+Agent discovery and invocation depend on the agent host; do not assume every
+agent automatically reads every guide or supports the same tools.
+
+## Reuse only the generic harness
+
+For a project that does not need the SaaS, copy the contents of
+`packages/harness/templates/default`, including hidden files and local
+references. Review collisions with existing guidance first and customize the
+project-owned docs. Do not distribute the monorepo's relative symlinks as an
+installation. There is no automatic upgrade or collision-resolution command.
+
+A skill invocation is not permission to publish issues, push code, run remote
+plans, deploy or destroy resources. Keep the project's existing approval gates.
+See [development](/development) for checks and [deployment](/deployment) for the
+cloud boundary.

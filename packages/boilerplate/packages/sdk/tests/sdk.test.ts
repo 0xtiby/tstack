@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { ApiError, health } from '../src/index';
+import { ApiError, getAvatar, health, uploadAvatar } from '../src/index';
 
 const server = createServer((req, res) => {
   res.setHeader('Content-Type', 'application/json');
@@ -67,4 +67,28 @@ it('rejects HTTP errors so query consumers do not treat them as success', async 
     status: 503,
     data: { _tag: 'StorageUnavailable' },
   });
+});
+
+it('carries binary avatars and decodes binary or empty responses without JSON parsing', async () => {
+  const image = new Blob([new Uint8Array([137, 80, 78, 71])], {
+    type: 'image/png',
+  });
+  const options = {
+    fetch: async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        expect(new Headers(init.headers).get('content-type')).toBe(
+          'application/octet-stream',
+        );
+        expect(new Uint8Array(await (init.body as Blob).arrayBuffer())).toEqual(
+          new Uint8Array(await image.arrayBuffer()),
+        );
+        return new Response(null, { status: 204 });
+      }
+      return new Response(image, { headers: { 'content-type': 'image/png' } });
+    },
+  };
+  const response = await getAvatar(options);
+  expect(response.type).toBe('image/png');
+  expect(await response.arrayBuffer()).toEqual(await image.arrayBuffer());
+  expect(await uploadAvatar(image, options)).toBeUndefined();
 });

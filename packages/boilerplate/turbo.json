@@ -13,6 +13,21 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "@tstack/website#build": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "env": [
+        "SITE_URL",
+        "DEPLOY_STAGE",
+        "PUBLIC_APP_URL",
+        "PUBLIC_POLAR_ENVIRONMENT",
+        "PUBLIC_API_URL",
+        "PUBLIC_EMAIL_CAPTURE_PROTECTION",
+        "PUBLIC_TURNSTILE_SITE_KEY",
+        "PUBLIC_TURNSTILE_ACTION"
+      ],
+      "outputs": ["dist/**"]
+    },
     "@tstack/sdk#generate": {
       "dependsOn": ["@tstack/api#openapi"],
       "outputs": ["src/generated/**"]
@@ -38,6 +53,63 @@
       "dependsOn": ["openapi"],
       "cache": false,
       "persistent": true
+    },
+    "@tstack/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "HOST",
+        "AUTH_EMAIL_DIRECTORY",
+        "PRE_LAUNCH",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+        "TWITTER_CLIENT_ID",
+        "TWITTER_CLIENT_SECRET",
+        "POLAR_ENVIRONMENT",
+        "POLAR_ACCESS_TOKEN",
+        "POLAR_WEBHOOK_SECRET",
+        "EMAIL_CAPTURE_ORIGIN",
+        "EMAIL_CAPTURE_PROTECTION",
+        "EMAIL_CAPTURE_LIMIT",
+        "EMAIL_CAPTURE_SOURCES",
+        "TURNSTILE_SECRET_KEY",
+        "TURNSTILE_HOSTNAME",
+        "TURNSTILE_ACTION"
+      ]
+    },
+    "@tstack/api#start": {
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": [
+        "HOST",
+        "AUTH_EMAIL_DIRECTORY",
+        "PRE_LAUNCH",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+        "TWITTER_CLIENT_ID",
+        "TWITTER_CLIENT_SECRET",
+        "POLAR_ENVIRONMENT",
+        "POLAR_ACCESS_TOKEN",
+        "POLAR_WEBHOOK_SECRET",
+        "EMAIL_CAPTURE_ORIGIN",
+        "EMAIL_CAPTURE_PROTECTION",
+        "EMAIL_CAPTURE_LIMIT",
+        "EMAIL_CAPTURE_SOURCES",
+        "TURNSTILE_SECRET_KEY",
+        "TURNSTILE_HOSTNAME",
+        "TURNSTILE_ACTION"
+      ]
+    },
+    "@tstack/api#db:migrate": {
+      "cache": false,
+      "passThroughEnv": [
+        "AUTH_EMAIL_DIRECTORY",
+        "PRE_LAUNCH",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+        "TWITTER_CLIENT_ID",
+        "TWITTER_CLIENT_SECRET"
+      ]
     },
     "storybook": {
       "dependsOn": ["^build"],

@@ -20,17 +20,30 @@ export async function proxyApiRequest(request: Request): Promise<Response> {
     'sec-fetch-dest',
     'user-agent',
     'cf-connecting-ip',
+    'x-confirm-remaining-access-loss',
   ]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const response = await transport.fetch(upstream, {
+  const streamingAvatar =
+    request.method === 'POST' && upstream.pathname === '/me/avatar';
+  const init: RequestInit & { duplex?: 'half' } = {
     method: request.method,
     headers,
-    body: request.method === 'GET' ? undefined : await request.arrayBuffer(),
+    body:
+      request.method === 'GET'
+        ? undefined
+        : streamingAvatar
+          ? request.body
+          : await request.arrayBuffer(),
+    // Node's local HTTP fetch requires this for streams; Worker bindings do not.
+    ...(streamingAvatar && transport.baseUrl !== 'http://api.internal'
+      ? { duplex: 'half' as const }
+      : {}),
     signal: request.signal,
     redirect: 'manual',
-  });
+  };
+  const response = await transport.fetch(upstream, init);
   const responseHeaders = new Headers(response.headers);
   responseHeaders.delete('content-encoding');
   responseHeaders.delete('content-length');

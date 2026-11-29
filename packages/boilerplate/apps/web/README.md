@@ -2,6 +2,22 @@
 
 TanStack Start with React, Vite, Tailwind CSS, local shadcn/ui components, TanStack Query, Vitest and Storybook. All business API calls use `@tstack/sdk` or `@tstack/sdk/react`.
 
+## Appearance
+
+Every application header offers System (default), Light and Dark. The inline
+`src/lib/theme-init.js` head bootstrap resolves the palette before paint without
+depending on a session or changing SSR content. Only the root's theme attributes
+are intentionally different at hydration; React controls subscribe to the resolved
+browser preference. Semantic CSS tokens cover sign-in, account and billing;
+RainbowKit receives the resolved light/dark theme through its public API.
+
+Explicit choices persist as `ui-mode` in this origin's `localStorage`, matching
+Nimbus docs; System removes the override. The script follows live system changes
+in System mode and synchronizes open tabs. Invalid or denied storage falls back
+to system, and write failures retain an in-memory choice for the current page.
+Different app origins have independent preferences. The docs app remains on its
+own Nimbus mechanism. Theme regression tests run with the normal web test suite.
+
 ## Source layout
 
 `src/features/authentication`, `account` and `system` own their UI and colocated tests, exported through client-safe `index.ts` modules. `src/routes` contains thin TanStack file routes: the pathless `_authenticated.tsx` layout verifies the user in `beforeLoad`; `_authenticated.account.tsx` still serves `/account`. Shared primitives stay in `src/components/ui`.
@@ -35,13 +51,17 @@ Configure a stable `BETTER_AUTH_SECRET` in the API before starting it. For local
 
 The login form also offers **Use an email code** through the official `emailOTPClient()`: request, enter six digits, resend, change email or return to passwords. Codes expire in five minutes. Invalid/expired/exhausted codes and delivery/network failures remain recoverable errors without exposing internal details. Signup after code verification is server-owned. Read the [email-code policy](../../docs/stack/auth-guide.md#email-code-access), including native cleanup of unproven existing access and private local message capture.
 
+Password accounts must verify their email with the native Better Auth code endpoint before sign-in; verification preserves their password. **Forgot password?** requests a recovery code, accepts a new password (minimum 12 characters), revokes existing sessions and returns to sign-in. Password visibility can be toggled; no confirmation field or remember-me option is used.
+
+Optional GitHub/X buttons use the native social client: set `VITE_AUTH_GITHUB` or `VITE_AUTH_TWITTER` to `true` only when paired credentials are configured on the API. OAuth returns to absolute same-origin `/account` or `/login`; configure exact API callbacks with the provider. Matching emails never silently link separate identities. Wallet access retains RainbowKit/Wagmi 2/viem/siwe: set `VITE_WALLETCONNECT_PROJECT_ID` and allowlist the actual web origin in Reown. The user connects a wallet, switches to a supported chain if needed and signs a single-use SIWE proof. Wallet accounts need no real email. See the [auth guide](../../docs/stack/auth-guide.md) for provider setup, native adaptation and unverified provider email handling. Local tests/builds do not establish real provider or wallet-device behavior.
+
 The `tanstackStartCookies` plugin is not mounted here: it is for a Better Auth server instance hosted in Start. Our auth instance lives only in the Effect API, and the HTTP proxy relays its cookies. A future server-side auth mutation must explicitly relay its `Set-Cookie` response; do not assume the SDK or a server fetch updates browser cookies automatically.
 
 ## UI and stories
 
 Keep shadcn/ui primitives in `src/components/ui`, shared web components in `src/components`, and feature-specific UI with its feature. `components.json` configures future shadcn CLI additions. Stories live next to components; `.storybook` configures the TanStack React/Vite integration. Stories do not need an API or database. Native Expo stories belong to the mobile workspace, not this DOM catalog.
 
-Vitest tests exercise the status component through its generated SDK, including HTTP failure and retry, the credentialed HTTP proxy against a real local upstream, and account identity changes and failed revalidation through the router. Storybook demonstrates component variants; it does not replace unit or integration tests. No billing, organization model or product feature is configured.
+Vitest tests exercise the status component through its generated SDK, including HTTP failure and retry, the credentialed HTTP proxy against a real local upstream, and account identity changes and failed revalidation through the router. Storybook demonstrates component variants; it does not replace unit or integration tests. The account billing panel uses the generated SDK for subscription state, example/catalog choices, authenticated Polar checkout/portal and paginated history. Billing stories use offline fixtures; see the [catalog and lifecycle contract](../../packages/billing/README.md). No organization model is configured.
 
 ## Runtime transport
 

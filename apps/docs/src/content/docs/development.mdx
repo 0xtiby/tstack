@@ -1,0 +1,71 @@
+---
+title: Development and testing
+description: Run the right offline gates, verify public docs and troubleshoot local boundaries without cloud activation.
+sidebar:
+  order: 11
+---
+
+## Pick the smallest useful gate
+
+Install the root and SaaS workspaces [separately](/getting-started). From the
+standalone SaaS root:
+
+```sh
+pnpm generate
+pnpm --filter @tstack/api test
+pnpm --filter @tstack/web test
+pnpm --filter @tstack/mobile test
+pnpm infra:check
+pnpm check
+```
+
+`check` runs formatting, lint, types, offline infrastructure checks, tests, all
+builds and web Storybook. Vitest covers API/web/SDK/MCP; native uses Jest with
+`jest-expo`. API coverage includes real Bun SQLite subprocesses and local
+workerd/D1. Neither storage mocks nor SQLite alone establish deployed D1 behavior.
+Native JavaScript/Hermes exports are not signed binaries or device tests.
+
+At TStack's root, `pnpm exec turbo run lint typecheck build` checks its sites;
+`pnpm check:boilerplate` delegates to the SaaS. Root CI also exports an isolated
+standalone copy, installs its own frozen lockfile and checks generated drift.
+
+## Verify either documentation site
+
+Run from the workspace that owns that site (TStack root or copied SaaS root):
+
+```sh
+pnpm --filter @tstack/docs build
+pnpm --filter @tstack/docs lint:docs
+pnpm --filter @tstack/docs typecheck
+pnpm --filter @tstack/docs preview
+```
+
+Nimbus checks frontmatter/internal links against the generated route manifest.
+Preview the build, not only dev: Pagefind search needs the built index. Inspect
+the sidebar, a guide, search results, per-page exports such as
+`/getting-started/index.md`, `/llms.txt` and `/llms-full.txt` with actual content.
+Each site needs its own `SITE_URL` at
+publication; product docs should remain user-facing and independent.
+
+## Troubleshooting
+
+- **Package not found or wrong site:** confirm the command's workspace root.
+  Installing TStack does not install the nested SaaS.
+- **API startup/auth 503:** check the stable local secret, writable database
+  parent, migration outcome and actual logs privately. Do not reset valuable
+  data/history to make health green.
+- **Browser auth rejected:** check exact public/trusted origins and the proxy;
+  do not trust arbitrary forwarded hosts or disable CSRF checks.
+- **No real email:** local capture is intentional. Read the private file, not a
+  public endpoint. Production delivery needs approved onboarding.
+- **Stale SDK:** run `pnpm generate`, inspect contract/generated changes and
+  restart watchers if needed; do not patch generated code by hand.
+- **Native cannot reach API:** choose a device-reachable origin. A browser
+  portal does not configure Expo networking or prove SecureStore/device behavior.
+- **No search results in dev:** build and preview to generate Pagefind.
+
+On an Amp orb, use `amp orb services ensure` with the repository's declared
+services after local configuration; use its returned portal URLs for browser
+access. Do not run the root and standalone service sets simultaneously on the
+same ports. Ordinary dev/test/build commands do not run cloud plans or bootstrap
+state. See [deployment](/deployment) for separately approved live acceptance.

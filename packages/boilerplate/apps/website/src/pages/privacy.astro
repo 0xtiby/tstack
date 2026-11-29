@@ -1,0 +1,164 @@
+---
+import LegalDocument from '../components/legal-document.astro';
+import { site } from '../config/site';
+---
+
+<LegalDocument
+  title="Privacy Policy"
+  description={`Replaceable privacy template for ${site.brand.name}: accounts, email capture, service providers and privacy choices.`}
+>
+  <h2>1. Who operates the service</h2>
+  <p>
+    [OPERATOR_LEGAL_NAME] operates [PRODUCT_NAME], including its commercial
+    website and applications (the “Service”). Operator address and legally
+    required registration details: [OPERATOR_ADDRESS_AND_REGISTRATION]. Privacy
+    contact: [PRIVACY_CONTACT]. This notice covers the operator's Service, not
+    independent third-party websites.
+  </p>
+
+  <h2>2. Accounts and information you provide</h2>
+  <ul>
+    <li>
+      Accounts use a name, email address where supplied, authentication records
+      and session information. Better Auth manages password hashes, email-code
+      verification and sessions. Email/password registration requires email
+      verification; passwordless sign-in and recovery also use email codes.
+    </li>
+    <li>
+      If enabled, GitHub or X sign-in processes provider identifiers and profile
+      information returned by that provider. Wallet sign-in processes a public
+      wallet address and a signed authentication message; it does not give the
+      Service your private keys or control of your wallet.
+    </li>
+    <li>
+      Profile settings include your name and an optional avatar. The included
+      avatar storage is private and served through an authenticated account
+      endpoint, not a public R2 bucket. Add disclosures for any other files or
+      user content your product accepts: [ADDITIONAL_PRODUCT_DATA].
+    </li>
+    <li>
+      Support information depends on what you send to the operator and the
+      support tools it chooses: [SUPPORT_DATA_AND_TOOLS].
+    </li>
+  </ul>
+
+  <h2>3. Optional email capture</h2>
+  <p>
+    The website and pre-launch form request an email address and explicit
+    consent for the purpose displayed beside the form. The API stores the
+    normalized email address, form source, consent version, purpose, consent
+    text and capture timestamp. This is unverified simple capture: it creates no
+    account, sends no confirmation email and does not prove ownership of the
+    address. Repeated submissions receive the same acknowledgement without
+    revealing whether an address is already recorded.
+  </p>
+  <p>
+    The starter does not connect this list to a newsletter provider or send
+    automatic campaigns. The operator must specify any later delivery service,
+    use of this list and a working withdrawal or removal process:
+    [CAPTURE_USE_DELIVERY_AND_WITHDRAWAL_CONTACT]. An account deletion does not
+    automatically remove a separate capture record.
+  </p>
+
+  <h2>4. Purposes, sessions and security checks</h2>
+  <p>
+    The included processing supports account access and recovery, profile
+    management, subscription entitlements and the stated capture purpose. The
+    operator must identify applicable legal bases for each purpose, including
+    consent where appropriate: [PURPOSES_AND_LEGAL_BASES]. Reading this notice
+    is not blanket consent to unrelated processing.
+  </p>
+  <p>
+    The web application uses authentication cookies; the native application uses
+    device session storage. Authentication can process IP address and user-agent
+    information for sessions and abuse prevention. If configured, Cloudflare
+    Turnstile processes browser and network signals for the capture form's
+    anti-bot check. Turnstile is not email verification. The capture database
+    itself stores no IP address or browser fingerprint; its request quota is
+    global. Hosting or security services may process network information
+    separately.
+  </p>
+  <p>
+    No analytics or advertising integration is included in this starter. Before
+    adding one, inventory actual cookies, device storage, logs and tracking, and
+    implement any required choices: [COOKIE_STORAGE_AND_LOG_DETAILS]. Do not
+    infer that a static website or a security check involves no personal data.
+  </p>
+
+  <h2>5. Service providers and disclosures</h2>
+  <ul>
+    <li>
+      Cloudflare hosts the deployed service. D1 stores application data, R2
+      stores the included avatars, and Cloudflare Email Sending handles
+      transactional authentication messages when configured. Turnstile provides
+      optional anti-bot checks. Local development captures authentication emails
+      offline instead of delivering them.
+    </li>
+    <li>
+      Polar handles subscription checkout and billing when paid offers are
+      activated. The application keeps customer and subscription references and
+      entitlement information; payment details are handled through Polar's
+      checkout rather than a card-entry form in this application. Review Polar's
+      role, terms and disclosures for your configured offering.
+    </li>
+    <li>
+      Enabled identity providers and any additional operator-selected services
+      process data under their applicable arrangements. Document recipients,
+      provider roles, links to their notices and any legally required
+      disclosures for legal requests or business transfers:
+      [RECIPIENTS_AND_DISCLOSURES].
+    </li>
+  </ul>
+
+  <h2>6. Retention, deletion and security</h2>
+  <p>
+    Operator-defined retention periods or criteria, including accounts,
+    authentication records, captures, avatars, commercial records, logs and
+    backups: [RETENTION_PERIODS_AND_DELETION_PROCESS]. No fixed retention
+    schedule or automatic capture expiry is supplied by the starter. Set and
+    implement these rules before collecting real data.
+  </p>
+  <p>
+    Account settings support profile updates and account deletion. Deletion
+    requires cancellation of renewing subscriptions first; remaining paid access
+    requires an explicit acknowledgement of immediate access loss. Deletion does
+    not itself cancel a subscription or issue a refund, and some commercial
+    references remain. Explain any required retention and provider-side deletion
+    separately. Describe your actual technical and organizational safeguards:
+    [SECURITY_MEASURES]. No service can guarantee absolute security.
+  </p>
+
+  <h2>7. International processing</h2>
+  <p>
+    Identify the actual processing locations and international transfers for the
+    selected Cloudflare, Polar and other provider configurations, together with
+    applicable safeguards and how to obtain details:
+    [PROCESSING_LOCATIONS_AND_TRANSFER_SAFEGUARDS]. The starter does not
+    establish a residency commitment or validate a legal transfer mechanism.
+  </p>
+
+  <h2>8. Your choices and rights</h2>
+  <p>
+    Depending on applicable law, rights may include access, correction,
+    deletion, portability, objection, restriction and withdrawal of consent.
+    Specify how requests are made and verified, applicable exceptions and
+    response periods, and the relevant supervisory authority or complaint route:
+    [RIGHTS_REQUEST_PROCESS_AND_AUTHORITY]. Contact [PRIVACY_CONTACT], including
+    for removal of a captured address; there is no self-service capture
+    unsubscribe endpoint in the starter. Withdrawal does not by itself delete an
+    account or cancel a subscription.
+  </p>
+
+  <h2>9. Age requirements and changes</h2>
+  <p>
+    Intended audience and any age restrictions or parental authorization
+    requirements: [AUDIENCE_AND_AGE_POLICY]. Do not assume that the starter
+    implements age verification. Explain how material changes to this notice
+    will be communicated and update its dates: [PRIVACY_CHANGE_NOTICE_PROCESS].
+  </p>
+  {site.links.terms && (
+    <p>
+      See also the <a href={site.links.terms}>Terms of Service</a>.
+    </p>
+  )}
+</LegalDocument>

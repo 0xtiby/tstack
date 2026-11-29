@@ -1,8 +1,8 @@
+import { messages } from '../i18n';
+
 export function readApiUrl(value: string | undefined): string {
   if (!value?.trim()) {
-    throw new Error(
-      'Set EXPO_PUBLIC_API_URL to your device-reachable API origin.',
-    );
+    throw new Error(messages.configuration.missing);
   }
   const url = new URL(value.trim());
   if (
@@ -13,18 +13,14 @@ export function readApiUrl(value: string | undefined): string {
     url.search ||
     url.hash
   ) {
-    throw new Error(
-      'EXPO_PUBLIC_API_URL must be an HTTP(S) origin without a path.',
-    );
+    throw new Error(messages.configuration.origin);
   }
   if (
     !__DEV__ &&
     (url.protocol !== 'https:' ||
       ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
   ) {
-    throw new Error(
-      'Release builds require a device-reachable HTTPS API origin.',
-    );
+    throw new Error(messages.configuration.release);
   }
   return url.origin;
 }

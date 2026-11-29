@@ -1,4 +1,5 @@
 import { mount } from '@cloudflare/nimbus-docs/client';
+import { messages } from '@/i18n';
 
 function initPageActions(root: HTMLElement): () => void {
   const copyBtn = root.querySelector<HTMLButtonElement>(
@@ -24,18 +25,18 @@ function initPageActions(root: HTMLElement): () => void {
     if (state === 'copied') {
       copyIcon.classList.add('hidden');
       checkIcon.classList.remove('hidden');
-      label.textContent = 'Copied';
+      label.textContent = messages.actions.copied;
     } else {
       // An error after a recent success shows the copy icon again, not the check.
       copyIcon.classList.remove('hidden');
       checkIcon.classList.add('hidden');
-      label.textContent = "Couldn't copy";
+      label.textContent = messages.actions.copyFailed;
     }
     if (resetTimer) window.clearTimeout(resetTimer);
     resetTimer = window.setTimeout(() => {
       copyIcon.classList.remove('hidden');
       checkIcon.classList.add('hidden');
-      label.textContent = 'Copy page';
+      label.textContent = messages.actions.copy;
     }, 1500);
   }
 

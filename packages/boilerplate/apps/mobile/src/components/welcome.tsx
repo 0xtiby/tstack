@@ -1,4 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../lib/theme';
+import { messages } from '../i18n';
 
 export interface WelcomeProps {
   title?: string;
@@ -6,12 +8,14 @@ export interface WelcomeProps {
 }
 
 export function Welcome({
-  title = 'Welcome to TStack',
-  description = 'Your mobile workspace is ready. Build something useful.',
+  title = messages.welcome.title,
+  description = messages.welcome.description,
 }: WelcomeProps) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.container}>
-      <Text style={styles.eyebrow}>TSTACK / MOBILE</Text>
+      <Text style={styles.eyebrow}>{messages.welcome.eyebrow}</Text>
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
@@ -20,28 +24,29 @@ export function Welcome({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 28,
-    backgroundColor: '#f6f8fb',
-    gap: 16,
-  },
-  eyebrow: {
-    color: '#3857a6',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 2,
-  },
-  title: {
-    color: '#182237',
-    fontSize: 36,
-    fontWeight: '700',
-  },
-  description: {
-    color: '#526078',
-    fontSize: 18,
-    lineHeight: 28,
-  },
-});
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: 28,
+      backgroundColor: colors.background,
+      gap: 16,
+    },
+    eyebrow: {
+      color: colors.accent,
+      fontSize: 12,
+      fontWeight: '700',
+      letterSpacing: 2,
+    },
+    title: {
+      color: colors.text,
+      fontSize: 36,
+      fontWeight: '700',
+    },
+    description: {
+      color: colors.muted,
+      fontSize: 18,
+      lineHeight: 28,
+    },
+  });

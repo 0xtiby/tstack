@@ -1,0 +1,105 @@
+---
+import { messages } from '../i18n';
+import {
+  catalog,
+  getBindings,
+  publicCatalog,
+  type Environment,
+} from '@tstack/billing';
+
+interface Props {
+  environment?: Environment;
+  appUrl?: string;
+}
+const {
+  environment = import.meta.env.PUBLIC_POLAR_ENVIRONMENT ?? 'sandbox',
+  appUrl = import.meta.env.PUBLIC_APP_URL,
+} = Astro.props;
+if (environment !== 'sandbox' && environment !== 'production')
+  throw new Error('Invalid public billing environment');
+const pricing = publicCatalog(catalog, getBindings(environment));
+---
+
+<section aria-labelledby="pricing-title" id="pricing">
+  <h2 id="pricing-title">{messages.pricing.title}</h2>
+  {pricing.example && <p class="notice">{messages.pricing.example}</p>}
+  <div class="plans">
+    {pricing.offers.map((offer) => (
+      <article>
+        <h3>{offer.title}</h3>
+        <p>{offer.description}</p>
+        <ul>
+          {offer.features.map((feature) => (
+            <li>{feature}</li>
+          ))}
+        </ul>
+        {offer.prices.map((price) => (
+          <div class="price">
+            <strong>{price.formattedAmount}</strong>
+            <span>
+              {' '}
+              /{' '}
+              {price.interval === 'year'
+                ? messages.pricing.year
+                : messages.pricing.month}
+            </span>
+          </div>
+        ))}
+        {appUrl && !pricing.example ? (
+          <a href={new URL('/account', appUrl).href}>{messages.pricing.view}</a>
+        ) : (
+          <p>{messages.pricing.disabled}</p>
+        )}
+      </article>
+    ))}
+  </div>
+</section>
+
+<style>
+  section {
+    margin-top: 4rem;
+  }
+  h2 {
+    font-size: 2rem;
+    letter-spacing: -0.04em;
+  }
+  .notice {
+    border-left: 3px solid var(--notice-line);
+    padding: 0.75rem 1rem;
+    background: var(--notice-background);
+    color: var(--notice-ink);
+  }
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 1.5rem;
+  }
+  article {
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  h3 {
+    margin-top: 0;
+  }
+  p,
+  li {
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  ul {
+    padding-left: 1.25rem;
+  }
+  .price {
+    margin: 1rem 0;
+  }
+  .price strong {
+    font-size: 1.5rem;
+  }
+  a {
+    display: inline-block;
+    margin-top: 1rem;
+    font-weight: 650;
+  }
+</style>

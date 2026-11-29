@@ -1,4 +1,5 @@
 import { mount, onShortcut } from '@cloudflare/nimbus-docs/client';
+import { messages } from '@/i18n';
 import { shortcuts } from '@/lib/shortcuts';
 import type {
   SearchProvider,
@@ -146,8 +147,8 @@ export function initSearch(config: SearchConfig): SearchInstance {
       return true;
     } catch {
       emptyState.textContent = import.meta.env.DEV
-        ? 'Search is available after a production build.'
-        : 'Search could not load. Check your connection and reload the page. If it persists, ask the site owner to rebuild and deploy the search index.';
+        ? messages.search.dev
+        : messages.search.loadFailed;
       return false;
     }
   }
@@ -158,7 +159,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
     const signal = activeController.signal;
 
     emptyState.style.display = '';
-    emptyState.textContent = 'Searching…';
+    emptyState.textContent = messages.search.pending;
     clearResults();
 
     if (!(await ensureInitialized()) || signal.aborted) return;
@@ -172,7 +173,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
 
       if (results.length === 0) {
         emptyState.style.display = '';
-        emptyState.textContent = 'No results found.';
+        emptyState.textContent = messages.search.empty;
         return;
       }
 
@@ -185,7 +186,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
       if (signal.aborted) return;
       clearResults();
       emptyState.style.display = '';
-      emptyState.textContent = 'Search is temporarily unavailable.';
+      emptyState.textContent = messages.search.unavailable;
     }
   }
 
@@ -197,7 +198,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
       if (!query) {
         clearResults();
         emptyState.style.display = '';
-        emptyState.textContent = 'Type to search…';
+        emptyState.textContent = messages.search.idle;
         return;
       }
       void runSearch(query);
@@ -237,7 +238,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
       activeIndex = -1;
       clearResults();
       emptyState.style.display = '';
-      emptyState.textContent = 'Type to search…';
+      emptyState.textContent = messages.search.idle;
       await ensureInitialized();
     },
     destroy() {

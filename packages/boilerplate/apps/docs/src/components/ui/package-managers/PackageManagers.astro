@@ -5,6 +5,7 @@
  * an inline custom element restores the saved tab before paint.
  */
 import { createHash } from 'node:crypto';
+import { messages } from '@/i18n';
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
 import { getTabs } from '@cloudflare/nimbus-docs/lib/pkgm';
 import type {
@@ -79,7 +80,10 @@ const uid =
 
 <div data-nb-pm data-slot="package-managers" class="w-full">
   <LayerCard>
-    <LayerCardHeader role="tablist" aria-label="Package manager">
+    <LayerCardHeader
+      role="tablist"
+      aria-label={messages.actions.packageManager}
+    >
       {tabs.map((tab, i) => (
         <button
           role="tab"
@@ -122,7 +126,7 @@ const uid =
               type="button"
               data-nb-pm-copy
               data-nb-command={tab.cmd}
-              aria-label="Copy to clipboard"
+              aria-label={messages.actions.clipboard}
               class="m-0 flex shrink-0 cursor-pointer items-center justify-center border-0 border-s border-solid border-border bg-transparent px-3 text-muted-foreground transition-colors hover:text-foreground"
             >
               <Icon name="ph:copy" class="w-[18px] h-[18px]" />

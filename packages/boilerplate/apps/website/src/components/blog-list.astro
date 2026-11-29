@@ -1,0 +1,99 @@
+---
+import SiteLayout from '../layouts/site-layout.astro';
+import { site } from '../config/site';
+import { BLOG_PAGE_SIZE, formatPostDate, getPublishedPosts } from '../lib/blog';
+import '../styles/blog.css';
+import { messages } from '../i18n';
+
+interface Props {
+  currentPage?: number;
+}
+
+const { currentPage = 1 } = Astro.props;
+const posts = await getPublishedPosts();
+const totalPages = Math.max(1, Math.ceil(posts.length / BLOG_PAGE_SIZE));
+const visiblePosts = posts.slice(
+  (currentPage - 1) * BLOG_PAGE_SIZE,
+  currentPage * BLOG_PAGE_SIZE,
+);
+const title =
+  currentPage === 1
+    ? messages.blog.title
+    : messages.blog.pageTitle(currentPage);
+---
+
+<SiteLayout
+  config={{
+    ...site,
+    metadata: {
+      title,
+      description: messages.blog.description,
+    },
+  }}
+>
+  <section class="container section blog-list" aria-labelledby="blog-title">
+    <header class="section-heading">
+      <p class="eyebrow">{messages.blog.eyebrow}</p>
+      <h1 id="blog-title">{messages.blog.title}</h1>
+      <p>{messages.blog.description}</p>
+    </header>
+    {visiblePosts.length > 0 ? (
+      <ol class="blog-posts" aria-label={messages.blog.articles}>
+        {visiblePosts.map((post) => (
+          <li>
+            <article class="blog-card">
+              <div class="blog-meta">
+                <time datetime={post.data.date}>
+                  {formatPostDate(post.data.date)}
+                </time>
+                <span>{messages.blog.author(post.data.author)}</span>
+              </div>
+              <h2>
+                <a href={`/blog/${post.id}`}>{post.data.title}</a>
+              </h2>
+              <p>{post.data.description}</p>
+              {post.data.tags.length > 0 && (
+                <ul class="blog-tags" aria-label={messages.blog.tags}>
+                  {post.data.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <p>{messages.blog.empty}</p>
+    )}
+    {totalPages > 1 && (
+      <nav class="blog-pagination" aria-label={messages.blog.pagination}>
+        {currentPage > 1 ? (
+          <a
+            class="text-link"
+            rel="prev"
+            href={currentPage === 2 ? '/blog' : `/blog/page/${currentPage - 1}`}
+          >
+            {messages.blog.newer}
+          </a>
+        ) : (
+          <span />
+        )}
+        <span aria-current="page">
+          {messages.blog.page(currentPage, totalPages)}
+        </span>
+        {currentPage < totalPages ? (
+          <a
+            class="text-link"
+            rel="next"
+            href={`/blog/page/${currentPage + 1}`}
+          >
+            {messages.blog.older}
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )}
+  </section>
+</SiteLayout>

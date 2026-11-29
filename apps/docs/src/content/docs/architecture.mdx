@@ -1,0 +1,77 @@
+---
+title: Architecture and commands
+description: Understand application ownership, contract generation and the two workspace command scopes.
+sidebar:
+  order: 2
+---
+
+## Application responsibilities
+
+Paths below are relative to the standalone SaaS root, `packages/boilerplate`
+while inside TStack.
+
+| Boundary           | Responsibility                                                         |
+| ------------------ | ---------------------------------------------------------------------- |
+| `apps/api`         | Effect HTTP contracts/handlers, Better Auth, storage and authorization |
+| `apps/web`         | TanStack Start SSR, React and DOM-local shadcn/ui                      |
+| `apps/mobile`      | Expo/React Native with native-local UI and Storybook                   |
+| `apps/website`     | Static Astro commercial site, blog and capture form                    |
+| `apps/docs`        | Nimbus public product help, search and text exports                    |
+| `apps/mcp`         | Local stdio MCP server with a read-only HTTP health tool               |
+| `packages/sdk`     | Orval-generated business HTTP functions, models and React Query hooks  |
+| `packages/billing` | Shared versioned subscription catalog and explicit sync tooling        |
+| `infra`            | Versioned Cloudflare topology, configuration and operator runbook      |
+
+Capabilities live in `src/features/<feature-name>`. Routes and startup modules
+compose features; technical clients/storage stay in `src/lib`. Web, mobile, MCP
+and the SDK do not import API implementations or access the database. Web and
+native UI are independent, not a shared DOM component library.
+
+## Change a business contract
+
+1. Update the API feature's `.schema.ts` and `.api.ts`, then its `.handlers.ts`.
+   Compose contracts in `src/contract.ts` and handlers in `src/server.ts`.
+2. Run `pnpm generate` from the standalone root. Effect exports
+   `apps/api/generated/openapi.json`; Orval regenerates `packages/sdk/src/generated`.
+   Generation needs no running server, database or auth secret.
+3. Consume `@tstack/sdk` or `@tstack/sdk/react`. Keep contract and generated changes
+   together; never edit generated files manually. Generated types do not validate
+   arbitrary server responses at runtime.
+
+Better Auth uses its official React/Expo clients and owns `/api/auth/*`;
+it is not a second handwritten OpenAPI auth protocol. The protected `GET /me`
+business endpoint remains in the Effect contract and SDK.
+
+## Commands by workspace
+
+At TStack's root, `pnpm dev` starts the two TStack sites. `pnpm generate`,
+`pnpm test:boilerplate`, `pnpm dev:boilerplate` and `pnpm check:boilerplate`
+delegate to the independent SaaS. A root filtered command selects only root
+workspace packages.
+
+Run these from the standalone root, or prefix with
+`pnpm --dir packages/boilerplate` when inside TStack:
+
+```sh
+pnpm dev
+pnpm generate
+pnpm test
+pnpm typecheck
+pnpm build
+pnpm infra:check
+pnpm check
+```
+
+Target one package with `pnpm --filter @tstack/api test` or
+`pnpm --filter @tstack/docs build`. `pnpm dev:mobile`, `pnpm storybook` and
+`pnpm storybook:mobile` start separate interactive tooling. Do not run native
+Storybook and the ordinary Expo server at the same time.
+
+## Local versus deployed
+
+Local API development uses Bun/SQLite and local Miniflare R2. Deployed API and
+web use Cloudflare Workers on workerd with `nodejs_compat`, D1, private R2 and a
+native web-to-API service binding. The website/docs are static assets. Native
+and MCP retain explicit HTTP(S) API origins. A service binding does not bypass
+API authorization or trusted-origin checks. Read [deployment](/deployment)
+before changing this boundary.

@@ -24,7 +24,7 @@ const network = vi.hoisted(() => {
 
 beforeEach(() => network.fetch.mockReset());
 
-async function showForm() {
+async function showForm(entry = '/') {
   vi.stubGlobal('scrollTo', vi.fn());
   const root = createRootRoute();
   const login = createRoute({
@@ -39,12 +39,23 @@ async function showForm() {
   });
   const router = createRouter({
     routeTree: root.addChildren([login, account]),
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    history: createMemoryHistory({ initialEntries: [entry] }),
   });
   await router.load();
   render(<RouterProvider router={router} />);
   await screen.findByRole('heading', { name: 'Welcome back.' });
 }
+
+it('shows a safe error after a failed provider callback without reflecting provider details', async () => {
+  await showForm('/?error=provider-secret-detail');
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Provider sign-in failed. Please try again or choose another method.',
+  );
+  expect(screen.queryByText(/provider-secret-detail/)).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Use an email code' }),
+  ).toBeEnabled();
+});
 
 it('signs in with an emailed code without asking for a password', async () => {
   const fetch = network.fetch.mockImplementation(async () =>
@@ -331,7 +342,9 @@ it.each([false, true])(
       }),
     );
     expect(
-      await screen.findByRole('heading', { name: 'Your account' }),
+      await screen.findByRole('heading', {
+        name: creating ? 'Verify your email.' : 'Your account',
+      }),
     ).toBeVisible();
     expect(String(network.fetch.mock.calls[0]?.[0])).toContain(
       creating ? '/sign-up/email' : '/sign-in/email',
@@ -343,3 +356,84 @@ it.each([false, true])(
     });
   },
 );
+
+it('resets a password through the official OTP endpoints without signing in automatically', async () => {
+  network.fetch.mockImplementation(async () =>
+    Response.json({ success: true }),
+  );
+  await showForm();
+  fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: 'reset@example.test' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  expect(await screen.findByLabelText('New password')).toHaveAttribute(
+    'minlength',
+    '12',
+  );
+  expect(String(network.fetch.mock.calls[0]?.[0])).toContain(
+    '/email-otp/request-password-reset',
+  );
+  fireEvent.change(screen.getByLabelText('Email code'), {
+    target: { value: '012345' },
+  });
+  fireEvent.change(screen.getByLabelText('New password'), {
+    target: { value: 'New-long-password-12!' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(screen.getByLabelText('New password')).toHaveAttribute('type', 'text');
+  fireEvent.click(screen.getByRole('button', { name: 'Reset password' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Password reset. Sign in with your new password.',
+  );
+  expect(String(network.fetch.mock.calls[1]?.[0])).toContain(
+    '/email-otp/reset-password',
+  );
+  expect(JSON.parse(String(network.fetch.mock.calls[1]?.[1]?.body))).toEqual({
+    email: 'reset@example.test',
+    otp: '012345',
+    password: 'New-long-password-12!',
+  });
+  expect(
+    screen.queryByRole('heading', { name: 'Your account' }),
+  ).not.toBeInTheDocument();
+});
+
+it('handles EMAIL_NOT_VERIFIED with native email verification, not passwordless promotion', async () => {
+  network.fetch.mockResolvedValueOnce(
+    Response.json(
+      { code: 'EMAIL_NOT_VERIFIED', message: 'Email not verified' },
+      { status: 403 },
+    ),
+  );
+  await showForm();
+  fireEvent.change(screen.getByLabelText('Email'), {
+    target: { value: 'verify@example.test' },
+  });
+  fireEvent.change(screen.getByLabelText('Password'), {
+    target: { value: 'Long-password-12!' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(
+    await screen.findByRole('heading', { name: 'Verify your email.' }),
+  ).toBeVisible();
+  network.fetch.mockResolvedValueOnce(
+    Response.json({ code: 'INVALID_OTP' }, { status: 400 }),
+  );
+  fireEvent.change(screen.getByLabelText('Email code'), {
+    target: { value: '012345' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Unable to verify this code',
+  );
+  network.fetch.mockResolvedValueOnce(Response.json({ status: true }));
+  fireEvent.click(screen.getByRole('button', { name: 'Verify and continue' }));
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Email verified. Sign in with your password.',
+  );
+  expect(String(network.fetch.mock.calls[2]?.[0])).toContain(
+    '/email-otp/verify-email',
+  );
+  expect(screen.getByLabelText('Password')).toHaveValue('');
+});

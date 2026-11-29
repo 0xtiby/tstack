@@ -1,0 +1,74 @@
+---
+import SiteLayout from '../layouts/site-layout.astro';
+import { site } from '../config/site';
+import { messages } from '../i18n';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const config = {
+  ...site,
+  metadata: {
+    ...site.metadata,
+    title: `${title} — ${site.brand.name}`,
+    description,
+  },
+};
+---
+
+<SiteLayout config={config}>
+  <article class="container section legal-document">
+    <header>
+      <p class="eyebrow">
+        {site.brand.name} · {messages.legal.label}
+      </p>
+      <h1>{title}</h1>
+      <p>{messages.legal.dates}</p>
+    </header>
+    <aside aria-label={messages.legal.notice}>
+      <strong>{messages.legal.heading}</strong>
+      <p>{messages.legal.description}</p>
+    </aside>
+    <div class="legal-content">
+      <slot />
+    </div>
+  </article>
+</SiteLayout>
+
+<style>
+  .legal-document {
+    max-width: 52rem;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+  }
+  h1 {
+    max-width: none;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    line-height: 1.1;
+  }
+  header > p:last-child {
+    color: var(--muted);
+  }
+  aside {
+    margin-block: 2rem 3rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--green);
+    border-radius: 0.4rem;
+  }
+  aside p {
+    margin: 0.75rem 0 0;
+  }
+  .legal-content :global(h2) {
+    margin-block: 2.5rem 1rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+  .legal-content :global(li) {
+    margin-block: 0.5rem;
+  }
+</style>

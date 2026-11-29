@@ -4,6 +4,11 @@ packages:
 
 # jest-dom's Vitest adapter must use the consumer's instance, including its types.
 packageExtensions:
+  # 2.0.6 imports core at runtime and in its types but omits this dependency.
+  # Resolve it with the adapter's native peers, not the hoisted web instance.
+  '@reown/appkit-wagmi-react-native@2.0.6':
+    dependencies:
+      '@wagmi/core': '2.22.1'
   '@testing-library/jest-dom':
     peerDependencies:
       vitest: '*'

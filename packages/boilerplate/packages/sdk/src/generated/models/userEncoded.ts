@@ -10,4 +10,5 @@ export interface UserEncoded {
   name: string;
   email: string;
   emailVerified: boolean;
+  image: string | null;
 }

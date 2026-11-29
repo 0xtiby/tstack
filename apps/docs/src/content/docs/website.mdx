@@ -1,0 +1,65 @@
+---
+title: Customize the Astro website
+description: Adapt the standalone commercial site without inventing product claims or duplicating pricing.
+sidebar:
+  order: 8
+---
+
+The SaaS `apps/website` is a static Astro commercial site, independent of
+TStack's own `apps/website`. It does not read sessions or redirect authenticated
+visitors. It has no React islands or external-font dependency.
+
+## Replace the starter content
+
+Edit `apps/website/src/config/site.ts` for brand, metadata, navigation and
+section visibility. First-party marketing and interface copy lives in the site's
+own typed `apps/website/src/i18n/index.ts`; configuration composes those values
+without duplicating them. English is the only supplied locale; language selection,
+negotiation and translated routes are not implemented. Blog articles remain
+Markdown content, and products/prices remain billing catalog data.
+Replace the name, favicon, social image and example blog
+article before publication. Describe actual product benefits, not scaffold
+capabilities or fabricated customers.
+
+- `features`, `pricing`, `faq` and `cta` each have an `enabled` flag. Disabling
+  features/pricing removes their built-in navigation links.
+- `proof.logos` and `proof.testimonials` start empty. Add only approved real
+  material; local logos need dimensions and an accessible company name.
+- Configure real destinations for optional docs, blog, support and legal links.
+  Do not publish guessed email addresses or placeholder legal claims.
+- Set `PUBLIC_APP_URL` to the actual app origin before publication. Registration
+  CTAs use the shipped `/login` route and its account-creation mode, not an
+  invented `/signup` route.
+
+## Keep composition local
+
+`src/layouts/site-layout.astro` owns the document and shared layout.
+`src/pages/index.astro` composes homepage sections. Keep new content there rather
+than making the layout or pricing component own the whole page.
+`src/styles/global.css` holds shared presentation.
+
+`Pricing.astro` consumes the same `@tstack/billing` public catalog as the API.
+It accepts `environment` and `appUrl`; build defaults use
+`PUBLIC_POLAR_ENVIRONMENT` and `PUBLIC_APP_URL`. Example/unbound plans remain
+unavailable for purchase. Do not maintain a second price table in marketing copy.
+Read [catalog versioning](/billing) before changing prices or rights.
+
+## Preview changes
+
+From the standalone root:
+
+```sh
+pnpm --filter @tstack/website dev
+pnpm --filter @tstack/website test
+pnpm --filter @tstack/website typecheck
+pnpm --filter @tstack/website build
+pnpm --filter @tstack/website preview
+```
+
+Dev/preview use port 4323. Preview serves already-built files; inspect desktop
+and narrow layouts, native navigation/FAQ controls and your real destinations.
+Local output is not evidence of deployed DNS, TLS or real purchases.
+
+Continue with [capture and pre-launch](/capture-prelaunch),
+[blog and SEO](/blog-seo), and the [Cloudflare release gates](/deployment).
+The website's complete source-level reference is `apps/website/README.md`.

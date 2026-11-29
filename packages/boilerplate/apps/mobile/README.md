@@ -1,11 +1,32 @@
 # Mobile
 
 Expo / React Native application (`@tstack/mobile`) for iOS and Android, with
-email/password Better Auth sign-up, sign-in, session restoration, sign-out, native
+verified email/password Better Auth sign-up, email-code access and recovery,
+optional GitHub/X and SIWE, session restoration, sign-out, native
 Storybook, and Jest tests. The standard `registerRootComponent` entry renders
 `App.tsx`; authentication changes the screen without a navigation library.
 
+## Appearance
+
+The native header provides accessible System (default), Light and Dark choices.
+`src/lib/theme.tsx` restores the non-secret `ui-mode` preference from AsyncStorage
+before mounting the app; System removes the override and follows React Native's
+live `useColorScheme` updates. Invalid or unavailable storage falls back to
+system, and failed writes do not prevent in-memory switching. Native storage is
+independent of the web origins and never contains authentication credentials.
+
+Native text, inputs, keyboard appearance, status bar, account/billing surfaces and
+the Reown AppKit modal use the resolved palette. The app declares automatic
+appearance; `expo-system-ui ~58.0.7` is the SDK 58-compatible native dependency
+required to enable Android's `userInterfaceStyle`. Rebuild native development
+clients/binaries after adding it; an OTA JavaScript update alone is insufficient.
+Jest uses AsyncStorage's official mock and checks preference restoration,
+switching, system changes and storage failure. JS exports and mocked tests do not
+prove actual device appearance, storage, accessibility or provider dialogs.
+
 ## Source layout
+
+The authenticated account includes `features/billing/BillingSummary`: read-only plan, subscription state and entitlements from the same generated API contract as web. It refreshes on foreground/retry and removes displayed rights at period end. It includes no checkout, external purchase/portal link, or assumed app-store compliance. See the [billing lifecycle](../../packages/billing/README.md).
 
 - `src/features/authentication/index.ts` exposes `AuthScreen` from
   `screens/auth-screen.tsx`; its behavioral tests stay beside the screen.
@@ -64,6 +85,23 @@ produce an APK, AAB, or IPA, sign an application, or submit anything to a store.
 Native builds/distribution require separate platform and signing configuration;
 no EAS project, credentials, or native application identifiers are configured.
 
+## Optional authentication providers
+
+Copy the public switches from `.env.example` only after configuring the matching
+API credentials. Social sign-in uses the official Better Auth Expo system-browser
+flow and `tstack://` callback. Wallet sign-in needs a Reown project ID and
+`EXPO_PUBLIC_WEB_URL` matching the API's canonical web origin. It uses native
+AppKit with Wagmi 2/viem/siwe; RainbowKit remains web-only. Native wallet modules
+need a compatible development build; do not assume Expo Go supports them.
+The Babel import-meta transform follows AppKit's Expo integration requirement.
+Authentication cookies remain in SecureStore through the official Expo plugin;
+AppKit's separate storage never contains Better Auth credentials.
+
+See the [auth guide](../../docs/stack/auth-guide.md) for exact provider callbacks,
+email verification versus passwordless promotion, password-reset revocation and
+store constraints. Jest mocks and iOS/Android JS exports are not proof of actual
+provider callbacks, wallet app switching, device persistence or store acceptance.
+
 On a remote orb, the development server must be exposed using the repository's
 supervised services/portal mechanism. A browser portal alone is not a substitute
 for a native device's ability to reach Metro; device/tunnel networking must be
@@ -71,7 +109,7 @@ configured for the environment. No native emulator is supplied by this package.
 
 ## Configuration and native Storybook
 
-- `app.json` defines the app name, slug, light appearance, native platforms,
+- `app.json` defines the app name, slug, automatic appearance, native platforms,
   `tstack` URL scheme, and SecureStore config plugin.
 - `tsconfig.json` combines Expo's React Native settings with
   `@tstack/typescript-config/base.json`. `eslint.config.mjs` uses

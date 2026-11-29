@@ -8,9 +8,14 @@
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0 --port 4323 --ignore-lock",
     "lint": "eslint .",
-    "typecheck": "astro check"
+    "typecheck": "astro check",
+    "test": "vitest run --no-file-parallelism"
   },
   "dependencies": {
+    "@astrojs/mdx": "8.1.6",
+    "@astrojs/sitemap": "3.7.6",
+    "@tstack/billing": "workspace:*",
+    "@tstack/sdk": "workspace:*",
     "astro": "7.4.13"
   },
   "devDependencies": {
@@ -19,6 +24,7 @@
     "@tstack/typescript-config": "workspace:*",
     "eslint": "10.15.0",
     "eslint-plugin-astro": "3.2.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
   }
 }

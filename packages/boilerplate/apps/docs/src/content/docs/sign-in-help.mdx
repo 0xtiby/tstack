@@ -1,0 +1,53 @@
+---
+title: Sign-in help
+description: Troubleshoot codes, recover an existing password and understand session limits.
+sidebar:
+  order: 4
+---
+
+## A code is missing or rejected
+
+Check the address you entered and your spam folder. Use the newest message:
+codes expire after five minutes, allow three guesses and can be used once.
+Request a new code if needed; the older code then stops working. Repeated sends
+or guesses can be temporarily limited, so wait before trying again.
+
+A generic send acknowledgement does not reveal whether an account exists.
+When registration is closed, an unknown address cannot create an account by
+requesting a sign-in code. An unavailable-service message is not confirmation
+that mail was delivered.
+
+## Forgotten password
+
+Choose the password-recovery option on the sign-in screen. Request a reset code,
+enter it with a new password of at least 12 characters, then sign in again.
+A successful reset signs out existing sessions; it does not sign you in
+automatically. Never send the reset code to anyone else.
+
+If you normally use GitHub, X or a wallet, return with that method instead.
+The settings screen does not add a first password to a passwordless account.
+A provider email matching another account is not an automatic account merge.
+
+## A session ended
+
+Sessions expire and are checked again as you use the application. Sign in again
+if access cannot be established. A network or service failure can hide private
+content rather than leaving an old account visible. Signing in on another
+device creates a separate session; ordinary sign-out affects only the current
+one, not every device.
+
+## Native sign-out is not confirmed
+
+If the native app reports that sign-out could not be confirmed, keep it open,
+restore connectivity and use its retry control. Protected content stays hidden
+while revocation is pending. Closing the app can lose the in-memory retry;
+it does not prove the server session was revoked. The session can remain valid
+until expiry. Do not treat reinstalling or closing an app as a server-side
+sign-out operation.
+
+## Still blocked?
+
+Use the service's published support channel if one is provided. Share the step
+that failed and a non-sensitive error message, not your password, code, private
+key, wallet recovery phrase or session credentials. For profile changes see
+[account settings](/account); for payment access see [subscriptions](/subscriptions).

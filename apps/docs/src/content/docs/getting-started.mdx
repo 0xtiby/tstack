@@ -1,0 +1,83 @@
+---
+title: Start and copy the workspace
+description: Install both workspaces locally or copy the complete SaaS project into its own repository.
+sidebar:
+  order: 1
+---
+
+## Requirements and boundaries
+
+Use Node.js 24 or newer and pnpm 10.28.1. The SaaS workspace also needs Bun
+1.4.4 for local tooling and its SQLite fixture. Bun is not the deployed runtime.
+You do not need a cloud account, signing credentials or an EAS project for local
+checks.
+
+TStack's root workspace contains its own website and docs. It explicitly
+excludes `packages/boilerplate`, which owns a separate manifest, lockfile,
+Turbo configuration, dependencies and CI. Install both if working on both;
+the identical package names do not cross that boundary.
+
+## Run inside TStack
+
+From the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm install:boilerplate --frozen-lockfile
+cp packages/boilerplate/apps/api/.env.example packages/boilerplate/apps/api/.env
+```
+
+Generate a local secret with `openssl rand -base64 32` and privately set
+`BETTER_AUTH_SECRET` in the copied API `.env`. Keep it stable and out of Git.
+Then run:
+
+```sh
+pnpm generate
+pnpm dev:boilerplate
+```
+
+The SaaS processes use API 4000, web 3000, website 4323 and product docs 4324,
+plus OpenAPI/SDK watchers. In another terminal, root `pnpm dev` starts only
+TStack's own website 4321 and docs 4322. Start Expo separately with
+`pnpm dev:mobile`; a browser portal is not device networking.
+
+Local auth messages are captured privately under
+`packages/boilerplate/apps/api/.local/emails`. No email is sent. Read the
+[email guide](/email-storage) before testing codes.
+
+## Make an independent project
+
+Copy the **contents** of `packages/boilerplate` into a new project directory,
+including dotfiles, `.github/workflows`, `.agents`, `docs`, `AGENTS.md` and
+`pnpm-lock.yaml`. Exclude `node_modules`, local `.env` files, SQLite files and
+sidecars, `.local`, avatar fixtures, `.astro`, `.nimbus`, `.turbo`, `dist`,
+`.output`, `.wrangler`, `.alchemy` state, and other generated caches/build outputs.
+Preserve valuable deployment state separately under its existing recovery policy;
+a new project must not inherit it. Do not copy TStack's root manifest, lockfile
+or public sites. Review ignored local files before copying; an indiscriminate
+directory copy can disclose credentials.
+
+From that new project root:
+
+```sh
+pnpm install --frozen-lockfile
+cp apps/api/.env.example apps/api/.env
+# Privately set a stable BETTER_AUTH_SECRET in apps/api/.env.
+pnpm generate
+pnpm dev
+```
+
+The copied harness is already local, with no parent-workspace dependency.
+Review product branding, public URLs, catalog examples and deployment identities
+before publication. Renaming and project generation are not automated.
+
+## Configure the right runtime
+
+The local API loads `apps/api/.env`. Web uses local `API_URL` for its server-side
+proxy; browser requests stay same-origin. Mobile needs a device-reachable
+`EXPO_PUBLIC_API_URL`, with HTTPS for release use. Set each docs site's own
+`SITE_URL` before its production build. Never put API tokens or server secrets in
+`PUBLIC_`, `VITE_` or `EXPO_PUBLIC_` variables.
+
+For port, origin or generation problems, see [development](/development).
+Copying or installing the workspace does not activate cloud deployments.

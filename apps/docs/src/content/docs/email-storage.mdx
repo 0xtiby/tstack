@@ -1,0 +1,60 @@
+---
+title: Cloudflare email and private R2
+description: Develop with private local fixtures and understand email onboarding and avatar-storage boundaries.
+sidebar:
+  order: 6
+---
+
+## Local auth mail stays local
+
+Ordinary `pnpm dev` captures JSON messages under `apps/api/.local/emails`.
+`AUTH_EMAIL_DIRECTORY` overrides the location relative to the API working
+directory. Open only the latest relevant recipient file privately to read its
+verification, recovery or sign-in code. No email leaves the machine.
+
+Messages contain usable credentials (`to`, `subject`, `text`, `html`). Both body
+alternatives contain the same native code and lifecycle purpose. The shared
+HTML template has no remote images, fonts or tracking assets. Files use mode
+0600 in a 0700 directory and are Git-ignored. Do not serve, log, commit or capture
+them in screenshots. Delete messages after local testing; there is no automatic
+mailbox retention policy.
+
+## Deployed Cloudflare Email Sending
+
+The deployed API uses the native Alchemy `SendEmail` / `Send` binding restricted
+to `project.emailFrom` in `infra/project.ts`. This is outbound **Email Sending**,
+not inbox access, IMAP or inbound forwarding. There is no second mail-provider
+fallback.
+
+Before any separately approved release, the operator must onboard the sender's
+Cloudflare zone/subdomain, complete domain authentication and check actual
+account entitlement. Free sending is limited to verified destinations;
+arbitrary recipients need Workers Paid and the applicable allowance/overage.
+Consult current [setup](https://developers.cloudflare.com/email-service/get-started/)
+and [pricing](https://developers.cloudflare.com/email-service/platform/pricing/)
+rather than assuming an unlimited quota.
+
+Configuration validates sender syntax/zone membership, not deliverability.
+The API awaits sending and maps delivery failures to a generic no-store 503.
+Provider acceptance is not guaranteed inbox arrival. Local capture and
+intercepted tests prove neither. There is no local credential-bearing sending
+switch, and `alchemy dev` is not an offline email preview.
+
+## R2 stores account avatars, not public uploads
+
+The API owns one private deterministic avatar object per user. D1 stores no
+image/base64 blob. Only authenticated owner routes read or mutate an object;
+caller-provided IDs or URLs grant no access. There is no general document upload
+platform, public bucket domain or arbitrary upload browser.
+
+Local Bun development uses persistent **local** Miniflare R2 under
+`<DATABASE_PATH>.avatars`, without a remote bucket. Deployment provisions the
+used private avatars bucket and binds it only to the API. Resource removal
+protection prevents infrastructure replacement/deletion, not every object
+mutation or manual provider action.
+
+Avatar cleanup participates in [account deletion](/account), with race checks
+and a second sweep, but cross-service deletion is not a transaction. Follow the
+approved [deployment workflow](/deployment) for remote resources and the source
+`infra/README.md` for exact bindings. No cloud activation or live delivery/storage
+validation is implied by this guide.

@@ -4,6 +4,7 @@
  */
 
 import { mount, initTabs } from '@cloudflare/nimbus-docs/client';
+import { messages } from '@/i18n';
 
 function cloneIcon(tpl: HTMLTemplateElement | null): Node {
   return tpl ? tpl.content.cloneNode(true) : document.createTextNode('');
@@ -53,11 +54,14 @@ function initPackageManager(container: HTMLElement): () => void {
           btn.replaceChildren(
             cloneIcon(copied ? checkTpl : (failTpl ?? copyTpl)),
           );
-          btn.setAttribute('aria-label', copied ? 'Copied' : "Couldn't copy");
+          btn.setAttribute(
+            'aria-label',
+            copied ? messages.actions.copied : messages.actions.copyFailed,
+          );
           if (handlerInfo.timer) window.clearTimeout(handlerInfo.timer);
           handlerInfo.timer = window.setTimeout(() => {
             btn.replaceChildren(cloneIcon(copyTpl));
-            btn.setAttribute('aria-label', 'Copy to clipboard');
+            btn.setAttribute('aria-label', messages.actions.clipboard);
           }, 1500);
         },
       };

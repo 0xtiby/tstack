@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Button,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
 import { ApiError, me } from '@tstack/sdk';
 
 import { getAuthClient } from '../../../lib/auth-client';
 import { getApiUrl } from '../../../lib/api-config';
+import { AlternativeSignIn } from '../components/alternative-sign-in';
+import { AccountSettings } from '../../account';
+import { BillingSummary } from '../../billing';
+import { Button, Text, TextInput } from '../../../components/themed-controls';
+import { useTheme } from '../../../lib/theme';
+import { messages } from '../../../i18n';
 
 type Profile = Awaited<ReturnType<typeof me>>;
 
 export function AuthScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const auth = getAuthClient();
   const {
     data: session,
@@ -26,6 +31,11 @@ export function AuthScreen() {
     refetch,
   } = auth.useSession();
   const [mode, setMode] = useState<'signin' | 'signup' | 'otp'>('signin');
+  const [purpose, setPurpose] = useState<
+    'sign-in' | 'email-verification' | 'reset'
+  >('sign-in');
+  const [notice, setNotice] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,13 +89,11 @@ export function AuthScreen() {
         if (!active) return;
         if (cause instanceof ApiError && cause.status === 401) {
           setRejectedSession(sessionId ?? null);
-          setError('Your session expired. Please sign in again.');
+          setError(messages.auth.expired);
           // Never retain protected content while the server rejects this session.
           void refetch().catch(() => undefined);
         } else {
-          setProfileError(
-            'Unable to load your profile. Check your connection and retry.',
-          );
+          setProfileError(messages.auth.profileFailed);
         }
       }
     }
@@ -99,27 +107,28 @@ export function AuthScreen() {
     if (pending) return;
     setError(null);
     if (!email.trim()) {
-      setError('Enter your email address.');
+      setError(messages.auth.enterEmail);
       return;
     }
     setPending(true);
     setSendingCode(true);
     try {
-      const result = await auth.emailOtp.sendVerificationOtp({
-        email: email.trim(),
-        type: 'sign-in',
-      });
+      const result =
+        purpose === 'reset'
+          ? await auth.emailOtp.requestPasswordReset({ email: email.trim() })
+          : await auth.emailOtp.sendVerificationOtp({
+              email: email.trim(),
+              type: purpose,
+            });
       if (result.error) {
-        setError(
-          result.error.message || 'Unable to send code. Please try again.',
-        );
+        setError(result.error.message || messages.auth.sendFailed);
       } else {
         setEmail(email.trim());
         setOtp('');
         setCodeSent(true);
       }
     } catch {
-      setError('Unable to connect. Check your connection and try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
       setSendingCode(false);
@@ -130,7 +139,7 @@ export function AuthScreen() {
     if (pending) return;
     setError(null);
     if (mode === 'otp' && !/^\d{6}$/.test(otp)) {
-      setError('Enter the 6-digit code.');
+      setError(messages.auth.enterCode);
       return;
     }
     if (
@@ -138,18 +147,29 @@ export function AuthScreen() {
       (mode !== 'otp' && !password) ||
       (mode === 'signup' && !name.trim())
     ) {
-      setError('Complete all fields.');
+      setError(messages.auth.complete);
       return;
     }
-    if (mode === 'signup' && password.length < 12) {
-      setError('Use at least 12 characters for your password.');
+    if (
+      (mode === 'signup' || (mode === 'otp' && purpose === 'reset')) &&
+      password.length < 12
+    ) {
+      setError(messages.auth.passwordHint);
       return;
     }
     setPending(true);
     try {
       const result =
         mode === 'otp'
-          ? await auth.signIn.emailOtp({ email: email.trim(), otp })
+          ? purpose === 'reset'
+            ? await auth.emailOtp.resetPassword({
+                email: email.trim(),
+                otp,
+                password,
+              })
+            : purpose === 'email-verification'
+              ? await auth.emailOtp.verifyEmail({ email: email.trim(), otp })
+              : await auth.signIn.emailOtp({ email: email.trim(), otp })
           : mode === 'signup'
             ? await auth.signUp.email({
                 name: name.trim(),
@@ -158,18 +178,36 @@ export function AuthScreen() {
               })
             : await auth.signIn.email({ email: email.trim(), password });
       if (result.error) {
-        setError(
-          result.error.message || 'Authentication failed. Please try again.',
-        );
+        if (result.error.code === 'EMAIL_NOT_VERIFIED') {
+          setPurpose('email-verification');
+          setMode('otp');
+          setCodeSent(true);
+          setPassword('');
+          setOtp('');
+          return;
+        }
+        setError(result.error.message || messages.auth.failed);
       } else {
         setPassword('');
         setOtp('');
+        if (mode === 'signup') {
+          setPurpose('email-verification');
+          setMode('otp');
+          setCodeSent(true);
+          return;
+        }
         setCodeSent(false);
         if (mode === 'otp') setMode('signin');
-        await refetch();
+        if (mode === 'otp' && purpose !== 'sign-in')
+          setNotice(
+            purpose === 'reset'
+              ? messages.auth.passwordReset
+              : messages.auth.emailVerified,
+          );
+        else await refetch();
       }
     } catch {
-      setError('Unable to connect. Check your connection and try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
     }
@@ -193,15 +231,13 @@ export function AuthScreen() {
         },
       });
       if (result.error) {
-        setError('Sign-out could not be confirmed. Please retry.');
+        setError(messages.auth.signOutFailed);
         return;
       }
       logoutCookie.current = null;
       setLogoutRequired(false);
     } catch {
-      setError(
-        'Sign-out could not be confirmed. Check your connection and retry.',
-      );
+      setError(messages.auth.signOutNetwork);
     } finally {
       setPending(false);
       setPassword('');
@@ -211,8 +247,8 @@ export function AuthScreen() {
   if (isPending) {
     return (
       <View style={styles.container}>
-        <ActivityIndicator accessibilityLabel="Restoring session" />
-        <Text>Restoring session…</Text>
+        <ActivityIndicator accessibilityLabel={messages.auth.restoring} />
+        <Text>{messages.auth.restoringNotice}</Text>
       </View>
     );
   }
@@ -226,14 +262,19 @@ export function AuthScreen() {
         contentContainerStyle={styles.container}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.eyebrow}>TSTACK / MOBILE</Text>
+        <Text style={styles.eyebrow}>{messages.welcome.eyebrow}</Text>
         <Text accessibilityRole="header" style={styles.title}>
           {signedIn
-            ? 'Your account'
+            ? messages.auth.account
             : mode === 'signup'
-              ? 'Create account'
-              : 'Sign in'}
+              ? messages.auth.create
+              : mode === 'otp' && purpose === 'reset'
+                ? messages.auth.reset
+                : mode === 'otp' && purpose === 'email-verification'
+                  ? messages.auth.verifyEmail
+                  : messages.auth.signIn}
         </Text>
+        {!!notice && <Text accessibilityRole="alert">{notice}</Text>}
         {error && (
           <Text accessibilityRole="alert" style={styles.error}>
             {error}
@@ -242,14 +283,14 @@ export function AuthScreen() {
         {sessionError && (
           <View style={styles.group}>
             <Text accessibilityRole="alert" style={styles.error}>
-              Unable to verify your session. Check your connection.
+              {messages.auth.sessionFailed}
             </Text>
             <Button
-              title="Retry session"
+              title={messages.auth.retrySession}
               disabled={pending}
               onPress={() => {
                 void refetch().catch(() =>
-                  setError('Unable to verify your session.'),
+                  setError(messages.auth.verifySessionFailed),
                 );
               }}
             />
@@ -259,13 +300,36 @@ export function AuthScreen() {
           <View style={styles.group}>
             {profile && profile.id === session?.user.id ? (
               <>
-                <Text style={styles.name}>{profile.name || 'Welcome'}</Text>
-                <Text selectable>{profile.email}</Text>
+                <Text style={styles.name}>
+                  {profile.name || messages.auth.welcome}
+                </Text>
+                <Text selectable>{profile.email || messages.auth.noEmail}</Text>
                 <Text>
                   {profile.emailVerified
-                    ? 'Email verified'
-                    : 'Email not verified'}
+                    ? messages.auth.verified
+                    : messages.auth.unverified}
                 </Text>
+                <BillingSummary key={`billing-${profile.id}`} />
+                <AccountSettings
+                  key={profile.id}
+                  user={profile}
+                  onChanged={async () => {
+                    const cookie = await auth.getCookie();
+                    setProfile(
+                      await me({
+                        baseUrl: getApiUrl(),
+                        headers: { Cookie: cookie },
+                        credentials: 'omit',
+                      }),
+                    );
+                    await refetch();
+                  }}
+                  onDeleted={async () => {
+                    setProfile(null);
+                    setRejectedSession(sessionId ?? null);
+                    await refetch();
+                  }}
+                />
               </>
             ) : profileError ? (
               <>
@@ -273,15 +337,17 @@ export function AuthScreen() {
                   {profileError}
                 </Text>
                 <Button
-                  title="Retry profile"
+                  title={messages.auth.retryProfile}
                   onPress={() => setRetry((value) => value + 1)}
                 />
               </>
             ) : (
-              <ActivityIndicator accessibilityLabel="Loading profile" />
+              <ActivityIndicator
+                accessibilityLabel={messages.auth.loadingProfile}
+              />
             )}
             <Button
-              title={pending ? 'Signing out…' : 'Sign out'}
+              title={pending ? messages.auth.signingOut : messages.auth.signOut}
               disabled={pending}
               onPress={() => {
                 void signOut();
@@ -290,9 +356,11 @@ export function AuthScreen() {
           </View>
         ) : logoutRequired ? (
           <View style={styles.group}>
-            <Text>Complete sign-out before signing in again.</Text>
+            <Text>{messages.auth.completeSignOut}</Text>
             <Button
-              title={pending ? 'Signing out…' : 'Retry sign out'}
+              title={
+                pending ? messages.auth.signingOut : messages.auth.retrySignOut
+              }
               disabled={pending}
               onPress={() => {
                 void signOut();
@@ -305,13 +373,10 @@ export function AuthScreen() {
               <>
                 {codeSent ? (
                   <>
-                    <Text>
-                      Enter the 6-digit code sent to {email}. It expires in 5
-                      minutes.
-                    </Text>
-                    <Text style={styles.label}>Verification code</Text>
+                    <Text>{messages.auth.codeSent(email)}</Text>
+                    <Text style={styles.label}>{messages.auth.code}</Text>
                     <TextInput
-                      accessibilityLabel="Verification code"
+                      accessibilityLabel={messages.auth.code}
                       autoComplete="one-time-code"
                       textContentType="oneTimeCode"
                       keyboardType="number-pad"
@@ -324,11 +389,41 @@ export function AuthScreen() {
                         void submit();
                       }}
                     />
+                    {purpose === 'reset' && (
+                      <>
+                        <Text style={styles.label}>
+                          {messages.auth.newPassword}
+                        </Text>
+                        <TextInput
+                          accessibilityLabel={messages.auth.newPassword}
+                          autoComplete="new-password"
+                          secureTextEntry={!showPassword}
+                          value={password}
+                          onChangeText={setPassword}
+                          editable={!pending}
+                          style={styles.input}
+                        />
+                        <Button
+                          title={
+                            showPassword
+                              ? messages.auth.hidePassword
+                              : messages.auth.showPassword
+                          }
+                          disabled={pending}
+                          onPress={() => setShowPassword(!showPassword)}
+                        />
+                        <Text>{messages.auth.shortPasswordHint}</Text>
+                      </>
+                    )}
                     <Button
                       title={
                         pending && !sendingCode
-                          ? 'Verifying…'
-                          : 'Verify and sign in'
+                          ? messages.auth.verifying
+                          : purpose === 'reset'
+                            ? messages.auth.reset
+                            : purpose === 'email-verification'
+                              ? messages.auth.verifyEmail
+                              : messages.auth.verifySignIn
                       }
                       disabled={pending}
                       onPress={() => {
@@ -336,14 +431,18 @@ export function AuthScreen() {
                       }}
                     />
                     <Button
-                      title={sendingCode ? 'Sending code…' : 'Resend code'}
+                      title={
+                        sendingCode
+                          ? messages.auth.sending
+                          : messages.auth.resend
+                      }
                       disabled={pending}
                       onPress={() => {
                         void requestCode();
                       }}
                     />
                     <Button
-                      title="Change email"
+                      title={messages.auth.changeEmail}
                       disabled={pending}
                       onPress={() => {
                         setCodeSent(false);
@@ -355,12 +454,15 @@ export function AuthScreen() {
                 ) : (
                   <>
                     <Text>
-                      Sign in or create an account with a code. No password
-                      required.
+                      {purpose === 'reset'
+                        ? messages.auth.resetIntro
+                        : purpose === 'email-verification'
+                          ? messages.auth.verifyIntro
+                          : messages.auth.codeIntro}
                     </Text>
-                    <Text style={styles.label}>Email</Text>
+                    <Text style={styles.label}>{messages.auth.email}</Text>
                     <TextInput
-                      accessibilityLabel="Email"
+                      accessibilityLabel={messages.auth.email}
                       autoComplete="email"
                       keyboardType="email-address"
                       autoCapitalize="none"
@@ -374,7 +476,9 @@ export function AuthScreen() {
                       }}
                     />
                     <Button
-                      title={pending ? 'Sending code…' : 'Send code'}
+                      title={
+                        pending ? messages.auth.sending : messages.auth.send
+                      }
                       disabled={pending}
                       onPress={() => {
                         void requestCode();
@@ -383,12 +487,14 @@ export function AuthScreen() {
                   </>
                 )}
                 <Button
-                  title="Back to password sign-in"
+                  title={messages.auth.back}
                   disabled={pending}
                   onPress={() => {
                     setMode('signin');
                     setCodeSent(false);
                     setOtp('');
+                    setPassword('');
+                    setNotice('');
                     setError(null);
                   }}
                 />
@@ -397,9 +503,9 @@ export function AuthScreen() {
               <>
                 {mode === 'signup' && (
                   <>
-                    <Text style={styles.label}>Name</Text>
+                    <Text style={styles.label}>{messages.auth.name}</Text>
                     <TextInput
-                      accessibilityLabel="Name"
+                      accessibilityLabel={messages.auth.name}
                       autoComplete="name"
                       value={name}
                       onChangeText={setName}
@@ -408,9 +514,9 @@ export function AuthScreen() {
                     />
                   </>
                 )}
-                <Text style={styles.label}>Email</Text>
+                <Text style={styles.label}>{messages.auth.email}</Text>
                 <TextInput
-                  accessibilityLabel="Email"
+                  accessibilityLabel={messages.auth.email}
                   autoComplete="email"
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -420,13 +526,13 @@ export function AuthScreen() {
                   editable={!pending}
                   style={styles.input}
                 />
-                <Text style={styles.label}>Password</Text>
+                <Text style={styles.label}>{messages.auth.password}</Text>
                 <TextInput
-                  accessibilityLabel="Password"
+                  accessibilityLabel={messages.auth.password}
                   autoComplete={
                     mode === 'signup' ? 'new-password' : 'current-password'
                   }
-                  secureTextEntry
+                  secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
                   editable={!pending}
@@ -435,16 +541,23 @@ export function AuthScreen() {
                     void submit();
                   }}
                 />
-                {mode === 'signup' && (
-                  <Text>Use at least 12 characters for your password.</Text>
-                )}
+                <Button
+                  title={
+                    showPassword
+                      ? messages.auth.hidePassword
+                      : messages.auth.showPassword
+                  }
+                  disabled={pending}
+                  onPress={() => setShowPassword(!showPassword)}
+                />
+                {mode === 'signup' && <Text>{messages.auth.passwordHint}</Text>}
                 <Button
                   title={
                     pending
-                      ? 'Please wait…'
+                      ? messages.auth.wait
                       : mode === 'signup'
-                        ? 'Create account'
-                        : 'Sign in'
+                        ? messages.auth.create
+                        : messages.auth.signIn
                   }
                   disabled={pending}
                   onPress={() => {
@@ -454,8 +567,8 @@ export function AuthScreen() {
                 <Button
                   title={
                     mode === 'signup'
-                      ? 'Already have an account? Sign in'
-                      : 'New here? Create an account'
+                      ? messages.auth.existing
+                      : messages.auth.newAccount
                   }
                   disabled={pending}
                   onPress={() => {
@@ -465,13 +578,32 @@ export function AuthScreen() {
                   }}
                 />
                 <Button
-                  title="Continue with email code"
+                  title={messages.auth.continueCode}
                   disabled={pending}
                   onPress={() => {
                     setMode('otp');
+                    setPurpose('sign-in');
                     setError(null);
+                    setNotice('');
                     setPassword('');
                   }}
+                />
+                <Button
+                  title={messages.auth.forgot}
+                  disabled={pending}
+                  onPress={() => {
+                    setPurpose('reset');
+                    setMode('otp');
+                    setCodeSent(false);
+                    setOtp('');
+                    setPassword('');
+                    setError(null);
+                    setNotice('');
+                  }}
+                />
+                <AlternativeSignIn
+                  disabled={pending}
+                  onAuthenticated={() => refetch()}
                 />
               </>
             )}
@@ -482,27 +614,28 @@ export function AuthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 28, gap: 20 },
-  group: { gap: 14 },
-  eyebrow: {
-    color: '#3857a6',
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 2,
-  },
-  title: { color: '#182237', fontSize: 36, fontWeight: '700' },
-  name: { color: '#182237', fontSize: 24, fontWeight: '600' },
-  label: { color: '#182237', fontSize: 16, fontWeight: '600' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#6b7890',
-    borderRadius: 8,
-    padding: 14,
-    backgroundColor: '#fff',
-    color: '#182237',
-    fontSize: 16,
-  },
-  error: { color: '#a02121', fontSize: 16 },
-});
+const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    container: { flexGrow: 1, justifyContent: 'center', padding: 28, gap: 20 },
+    group: { gap: 14 },
+    eyebrow: {
+      color: colors.accent,
+      fontSize: 12,
+      fontWeight: '700',
+      letterSpacing: 2,
+    },
+    title: { color: colors.text, fontSize: 36, fontWeight: '700' },
+    name: { color: colors.text, fontSize: 24, fontWeight: '600' },
+    label: { color: colors.text, fontSize: 16, fontWeight: '600' },
+    input: {
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      padding: 14,
+      backgroundColor: colors.surface,
+      color: colors.text,
+      fontSize: 16,
+    },
+    error: { color: colors.error, fontSize: 16 },
+  });

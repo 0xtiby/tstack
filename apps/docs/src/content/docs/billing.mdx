@@ -1,0 +1,90 @@
+---
+title: Versioned Polar subscriptions
+description: Configure fixed monthly and yearly plans with grandfathering of historical prices and rights.
+sidebar:
+  order: 7
+---
+
+`packages/billing/catalog.json` is the source of truth for API rights, web plan
+choices and Astro pricing. The checked-in amounts are illustrative, disabled
+examples. `example: true` blocks checkout and synchronization. Replace examples
+with approved commercial terms before selling.
+
+## Design a commercial revision
+
+Each offer has immutable revisions: amount in the currency's smallest unit, ISO
+currency, a one-month or one-year interval, and entitlement identifiers. Display
+titles, descriptions and feature copy may change. Once bound to Polar, do not
+edit commercial terms or delete the revision/offer.
+
+## Grandfathering existing subscribers
+
+To change a price **or rights**, mark the old revision `available: false` and add
+a new revision ID. Historical subscriptions retain the old price and rights;
+retirement removes a revision from new sales, not from existing authorization.
+Validation rejects removal or commercial edits of bound terms. Usage billing,
+one-time purchases, trials and automatic plan migrations are not implemented.
+
+## Preview locally; synchronize only with approval
+
+From the standalone root:
+
+```sh
+pnpm --filter @tstack/billing preview sandbox
+pnpm --filter @tstack/billing preview production
+```
+
+Both are offline. Review their output and the non-example catalog first.
+Only with separate approval for remote writes and the matching organization's
+`POLAR_ACCESS_TOKEN`, append `--apply` to the selected command. Do not run apply
+as part of dev, startup or a documentation check.
+
+Synchronization creates one new Polar product with one fixed recurring price
+per revision. It does not update/delete products, customers or subscriptions.
+It saves each binding atomically and uses stable revision metadata to recover
+interrupted creation. Serialize syncs per organization; inspect ambiguous or
+failed creates before retrying.
+
+Version `bindings.sandbox.json` and `bindings.production.json` with the catalog.
+They contain non-secret provider IDs and locked terms; never copy IDs between
+environments. Rebuild API, web and website together after changes. Offline
+preview is not a remote drift audit. Exact implementation is in
+`packages/billing/README.md` (Polar SDK 1.3.3, API version 2026-10).
+
+## Configure and enforce the runtime
+
+The API uses `POLAR_ENVIRONMENT=sandbox|production`, `POLAR_ACCESS_TOKEN` and
+`POLAR_WEBHOOK_SECRET` in its protected environment. Keep server credentials out
+of static/client builds. Webhooks enter `POST /billing/webhooks`, verify the raw
+signature and fetch the current provider subscription before persisting a
+snapshot, rather than trusting the event body as current state. Replays and
+older snapshots do not overwrite newer state; conflicting equal-time snapshots
+suspend rights until a newer update. Provider/database failure returns 503 for retry.
+
+Rights require an exact known historical product/price/amount/currency/interval,
+active status, no `ended_at`, and a current period containing now. Scheduled
+cancellation keeps access only until period end; immediate revocation stops it.
+`past_due` suspends access immediately, with **no grace period**. A newer active
+snapshot can restore access; other statuses grant nothing. Delayed or missing
+webhooks are not magically discovered by UI polling.
+
+Gate future paid API operations with `billingService.requireEntitlement`, not
+only hidden UI. `GET /billing/entitlements/:entitlement` demonstrates enforcement.
+Provider benefits are not this application's authorization source.
+
+## Customer surfaces and limits
+
+Authenticated web checkout accepts a catalog revision and derives customer
+ownership from the server account ID. A browser success redirect grants no
+rights. Web provides provider portal access and provider-paginated billing
+history (10 per page). Review portal plan-switch settings separately; no
+subscription migration or proration is invoked here.
+
+Expo is read-only: plan, state and rights, without purchase/external billing
+links. That is not a store-compliance claim. [Account deletion](/account)
+requires verified prior cancellation and explicit forfeiture of any remaining
+access; it does not cancel, refund or erase commercial references.
+
+Offline SDK interception, signature tests, workerd/D1 tests and Storybook are not
+a paid checkout, real provider delivery, production synchronization or native
+device validation. Those remain separately authorized acceptance work.

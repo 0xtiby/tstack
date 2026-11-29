@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { authClient } from '../../../lib/auth-client';
 import { Button } from '../../../components/ui/button';
+import { AlternativeSignIn } from './alternative-sign-in';
+import { messages } from '../../../i18n';
 
 export function AuthForm() {
   const navigate = useNavigate();
+  const search = useLocation({ select: (location) => location.searchStr });
+  const callbackFailed = new URLSearchParams(search).has('error');
   const [creating, setCreating] = useState(false);
   const [method, setMethod] = useState<'password' | 'email' | 'code'>(
     'password',
@@ -14,6 +18,11 @@ export function AuthForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [purpose, setPurpose] = useState<
+    'sign-in' | 'email-verification' | 'reset'
+  >('sign-in');
+  const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   async function sendCode() {
     if (pending) return;
@@ -21,22 +30,27 @@ export function AuthForm() {
     setError('');
     setNotice('');
     try {
-      const result = await authClient.emailOtp.sendVerificationOtp({
-        email: email.trim(),
-        type: 'sign-in',
-      });
+      const result =
+        purpose === 'reset'
+          ? await authClient.emailOtp.requestPasswordReset({
+              email: email.trim(),
+            })
+          : await authClient.emailOtp.sendVerificationOtp({
+              email: email.trim(),
+              type: purpose,
+            });
       if (result.error) {
-        setError('Unable to send a code. Check your email or try again later.');
+        setError(messages.auth.sendFailed);
         return;
       }
       setEmail(email.trim());
       setOtp('');
       setMethod('code');
       if (method === 'code') {
-        setNotice('A new code has been sent. Use the latest code.');
+        setNotice(messages.auth.resent);
       }
     } catch {
-      setError('Unable to reach the server. Please try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
     }
@@ -52,16 +66,34 @@ export function AuthForm() {
     setError('');
     setNotice('');
     try {
-      const result = await authClient.signIn.emailOtp({ email, otp });
+      const result =
+        purpose === 'reset'
+          ? await authClient.emailOtp.resetPassword({
+              email,
+              otp,
+              password: newPassword,
+            })
+          : purpose === 'email-verification'
+            ? await authClient.emailOtp.verifyEmail({ email, otp })
+            : await authClient.signIn.emailOtp({ email, otp });
       if (result.error) {
-        setError(
-          'Unable to verify this code. Try again or request a new code.',
-        );
+        setError(messages.auth.verifyFailed);
         return;
       }
-      await navigate({ to: '/account' });
+      if (purpose === 'sign-in') await navigate({ to: '/account' });
+      else {
+        setMethod('password');
+        setCreating(false);
+        setOtp('');
+        setNewPassword('');
+        setNotice(
+          purpose === 'reset'
+            ? messages.auth.passwordReset
+            : messages.auth.emailVerified,
+        );
+      }
     } catch {
-      setError('Unable to reach the server. Please try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
     }
@@ -83,16 +115,26 @@ export function AuthForm() {
           })
         : await authClient.signIn.email({ email, password });
       if (result.error) {
+        if (result.error.code === 'EMAIL_NOT_VERIFIED') {
+          setEmail(email);
+          setPurpose('email-verification');
+          setOtp('');
+          setMethod('code');
+          return;
+        }
         setError(
-          creating
-            ? 'Unable to create your account. Check your details or try signing in.'
-            : 'Unable to sign in. Check your email and password.',
+          creating ? messages.auth.createFailed : messages.auth.signInFailed,
         );
         return;
       }
-      await navigate({ to: '/account' });
+      if (creating) {
+        setEmail(email);
+        setPurpose('email-verification');
+        setOtp('');
+        setMethod('code');
+      } else await navigate({ to: '/account' });
     } catch {
-      setError('Unable to reach the server. Please try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
     }
@@ -100,20 +142,30 @@ export function AuthForm() {
 
   if (method !== 'password') {
     return (
-      <section className="auth-panel" aria-label="Account access">
+      <section className="auth-panel" aria-label={messages.auth.access}>
         <h1>
-          {method === 'code' ? 'Check your email.' : 'Continue with email.'}
+          {purpose === 'reset'
+            ? messages.auth.resetHeading
+            : purpose === 'email-verification'
+              ? messages.auth.verifyHeading
+              : method === 'code'
+                ? messages.auth.codeHeading
+                : messages.auth.emailHeading}
         </h1>
         <p className="intro">
           {method === 'code'
-            ? `Enter the code sent to ${email}.`
-            : 'Sign in or create an account with an email code. No password needed.'}
+            ? messages.auth.codeSent(email)
+            : purpose === 'reset'
+              ? messages.auth.resetIntro
+              : purpose === 'email-verification'
+                ? messages.auth.verifyIntro
+                : messages.auth.emailIntro}
         </p>
-        <form onSubmit={submitCode} className="auth-form">
+        <form key={method} onSubmit={submitCode} className="auth-form">
           <fieldset disabled={pending}>
             {method === 'email' ? (
               <label>
-                Email
+                {messages.auth.email}
                 <input
                   name="email"
                   type="email"
@@ -125,7 +177,7 @@ export function AuthForm() {
               </label>
             ) : (
               <label>
-                Email code
+                {messages.auth.code}
                 <input
                   name="otp"
                   autoComplete="one-time-code"
@@ -141,8 +193,33 @@ export function AuthForm() {
             )}
             {method === 'code' && (
               <p id="email-code-hint" className="auth-hint">
-                Use the latest 6-digit code. It expires in 5 minutes.
+                {messages.auth.codeHint}
               </p>
+            )}
+            {method === 'code' && purpose === 'reset' && (
+              <label>
+                {messages.auth.newPassword}
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  minLength={12}
+                  maxLength={128}
+                  required
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              </label>
+            )}
+            {method === 'code' && purpose === 'reset' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword
+                  ? messages.auth.hidePassword
+                  : messages.auth.showPassword}
+              </Button>
             )}
             {error && (
               <p role="alert" className="auth-error">
@@ -156,10 +233,12 @@ export function AuthForm() {
             )}
             <Button type="submit">
               {pending
-                ? 'Please wait…'
+                ? messages.auth.wait
                 : method === 'email'
-                  ? 'Send code'
-                  : 'Verify and continue'}
+                  ? messages.auth.sendCode
+                  : purpose === 'reset'
+                    ? messages.auth.resetPassword
+                    : messages.auth.verify}
             </Button>
             {method === 'code' && (
               <>
@@ -168,7 +247,7 @@ export function AuthForm() {
                   variant="outline"
                   onClick={() => void sendCode()}
                 >
-                  Resend code
+                  {messages.auth.resend}
                 </Button>
                 <Button
                   type="button"
@@ -180,7 +259,7 @@ export function AuthForm() {
                     setNotice('');
                   }}
                 >
-                  Change email
+                  {messages.auth.changeEmail}
                 </Button>
               </>
             )}
@@ -190,11 +269,12 @@ export function AuthForm() {
               onClick={() => {
                 setMethod('password');
                 setOtp('');
+                setNewPassword('');
                 setError('');
                 setNotice('');
               }}
             >
-              Back to password
+              {messages.auth.back}
             </Button>
           </fieldset>
         </form>
@@ -203,54 +283,85 @@ export function AuthForm() {
   }
 
   return (
-    <section className="auth-panel" aria-label="Account access">
-      <h1>{creating ? 'Create your account.' : 'Welcome back.'}</h1>
+    <section className="auth-panel" aria-label={messages.auth.access}>
+      <h1>{creating ? messages.auth.createHeading : messages.auth.welcome}</h1>
       <p className="intro">
-        {creating
-          ? 'One account for the web and mobile app.'
-          : 'Sign in to your TStack account.'}
+        {creating ? messages.auth.createIntro : messages.auth.signInIntro}
       </p>
-      <form onSubmit={submit} className="auth-form">
+      <form key="password" onSubmit={submit} className="auth-form">
         <fieldset disabled={pending}>
           {creating && (
             <label>
-              Name
+              {messages.auth.name}
               <input name="name" autoComplete="name" required maxLength={100} />
             </label>
           )}
           <label>
-            Email
+            {messages.auth.email}
             <input name="email" type="email" autoComplete="email" required />
           </label>
           <label>
-            Password
+            {messages.auth.password}
             <input
               name="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete={creating ? 'new-password' : 'current-password'}
               minLength={creating ? 12 : 1}
               maxLength={128}
               required
             />
           </label>
-          {creating && <p className="auth-hint">Use at least 12 characters.</p>}
-          {error && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowPassword(!showPassword)}
+          >
+            {showPassword
+              ? messages.auth.hidePassword
+              : messages.auth.showPassword}
+          </Button>
+          {creating && (
+            <p className="auth-hint">{messages.auth.passwordHint}</p>
+          )}
+          {notice && (
+            <p role="status" className="auth-hint">
+              {notice}
+            </p>
+          )}
+          {(error || callbackFailed) && (
             <p role="alert" className="auth-error">
-              {error}
+              {error || messages.auth.providerFailed}
             </p>
           )}
           <Button type="submit">
-            {pending ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
+            {pending
+              ? messages.auth.wait
+              : creating
+                ? messages.auth.create
+                : messages.auth.signIn}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => {
               setMethod('email');
+              setPurpose('sign-in');
               setError('');
             }}
           >
-            Use an email code
+            {messages.auth.useCode}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setPurpose('reset');
+              setMethod('email');
+              setError('');
+              setNotice('');
+            }}
+          >
+            {messages.auth.forgot}
           </Button>
           <Button
             type="button"
@@ -260,12 +371,11 @@ export function AuthForm() {
               setError('');
             }}
           >
-            {creating
-              ? 'Already have an account? Sign in'
-              : 'New here? Create an account'}
+            {creating ? messages.auth.existing : messages.auth.newAccount}
           </Button>
         </fieldset>
       </form>
+      <AlternativeSignIn disabled={pending} />
     </section>
   );
 }

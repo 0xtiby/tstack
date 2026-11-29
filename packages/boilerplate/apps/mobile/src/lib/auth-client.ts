@@ -1,5 +1,5 @@
 import { expoClient } from '@better-auth/expo/client';
-import { emailOTPClient } from 'better-auth/client/plugins';
+import { emailOTPClient, siweClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 import * as SecureStore from 'expo-secure-store';
 
@@ -12,6 +12,7 @@ function createClient() {
     sessionOptions: { refetchInterval: 60 },
     plugins: [
       emailOTPClient(),
+      siweClient(),
       expoClient({
         scheme: 'tstack',
         storagePrefix: 'tstack',

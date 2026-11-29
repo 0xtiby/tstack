@@ -1,0 +1,76 @@
+---
+title: Blog and SEO
+description: Publish Git-versioned articles and build explicit production or noindex preview metadata.
+sidebar:
+  order: 10
+---
+
+## Write a public article
+
+Create a `.md` or `.mdx` file directly in the SaaS website's `src/content/blog`.
+Use a unique kebab-case filename; it becomes `/blog/<filename>` without its
+extension. Nested article directories and slug overrides are not supported.
+Keep optional cover images beside the article.
+
+```yaml
+---
+title: 'A product update'
+description: 'Describe the actual change readers can use.'
+date: '2026-11-29'
+author: 'Product team'
+tags: [Updates]
+draft: true
+---
+```
+
+Title, description, author and quoted calendar date are required and cannot be
+blank. Optional `cover` needs `src: ./image.png` and meaningful `alt`. MDX is
+trusted build-time code, not an untrusted submission format.
+
+Set `draft: false` only after review and rebuild. Drafts have no route in any
+mode. Future dates do not schedule publication. `/blog` lists six articles per
+page, newest first; further pages are `/blog/page/2`, etc. Dates use UTC and
+equal dates sort by ID. Tags are labels, not tag-page links. Replace/delete
+`welcome-example.mdx` before publication.
+
+## Use one metadata pipeline
+
+`src/components/seo-head.astro` receives metadata through `SiteLayout`.
+Customize `site.metadata.title`, `description`, `image` and `imageAlt` in
+`src/config/site.ts`; a page can override metadata through that same layout.
+Do not add a second title, canonical or social head. Article metadata supplies
+its actual title, summary, date, editorial author and local cover/fallback.
+Replace the neutral 1200 × 630 `public/social.png` together with its alt text.
+
+The deployment source of truth is `infra/project.ts`; Alchemy supplies website
+`SITE_URL` and `DEPLOY_STAGE` at build time. For manual builds, export them in
+the command environment, not only an Astro `.env` file.
+
+## Production and preview are different artifacts
+
+Only explicit `DEPLOY_STAGE=production` with a valid public HTTPS `SITE_URL` is
+indexable. Production requires an origin without credentials, port, path, query
+or fragment; local/IP and reserved example domains are rejected. This validates
+configuration syntax, not DNS ownership or live routing.
+
+Production emits self-canonicals, `index, follow`, actual-route sitemaps and an
+absolute sitemap reference in robots. Staging, preview and an absent stage emit
+`noindex, nofollow`, `Disallow: /` and no sitemap. Without an origin, local output
+omits absolute canonical/social/structured data rather than inventing a domain.
+
+```sh
+# From the standalone root; creates a non-production artifact.
+DEPLOY_STAGE=preview pnpm --filter @tstack/website build
+pnpm --filter @tstack/website preview
+```
+
+`astro preview` cannot turn production files into a noindex artifact. Rebuild
+for the target stage; do not reuse production `dist` on a preview host. Robots
+and noindex are crawler hints, not access control. No analytics or Search Console
+integration, crawler behavior or rich-result eligibility is asserted.
+
+Optional `site.identity.name` enables modest `WebSite` structured data only when
+it is your real public identity. BlogPosting uses actual editorial metadata,
+not invented organizations, people or reviews. Run the website test/build gate
+and inspect generated HTML, robots and sitemaps. The detailed authoring reference
+is `apps/website/BLOG.md`; [deployment](/deployment) still needs separate approval.

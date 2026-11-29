@@ -1,5 +1,9 @@
 # Cloudflare infrastructure
 
+## Public email capture configuration
+
+The `emailCapture` export in `project.ts` owns public stage-specific Turnstile site keys, protection mode, action and the shared quota. API origin/hostname and website build URLs derive from the existing deployment topology; no independent domain/stage system is introduced. Supply `TURNSTILE_SECRET_KEY` securely per stage: Alchemy binds the redacted value to the API Worker only, not the static website. Missing managed configuration leaves capture unavailable (503/disabled form), never silently unprotected. This code does not provision a remote widget. Before activation review consent wording/version, retention, quota and the widget's allowed hostnames. See [email capture](../docs/stack/email-capture.md). No cloud operation is authorized by local checks.
+
 This directory and `../alchemy.run.ts` are self-contained in the standalone SaaS
 workspace. Cloudflare is the only deployment platform. Alchemy and its provider,
 SQL and Better Auth packages are pinned to **2.0.0-beta.87**; Effect is **4.1.5**.
@@ -18,8 +22,8 @@ pull-request checks. Serialize all mutations per project and stage.
 ## Configuration and immutable project ownership
 
 Edit and commit [`project.ts`](project.ts) for each new project. This is the single
-source of non-secret configuration for CLI and CI; GitHub environment variables
-and ignored legacy `infra/.env.<stage>` files no longer override these values.
+source of deployment topology for CLI and CI; GitHub environment variables
+and ignored legacy `infra/.env.<stage>` files do not override these values.
 The distributed example leaves account/zone IDs empty so unconfigured projects
 fail validation before loading providers. Do not put credentials in this file.
 
@@ -34,11 +38,46 @@ fail validation before loading providers. Do not put credentials in this file.
 | `stages.staging.domains`    | Four distinct zone hostnames under keys `web`, `api`, `website`, `docs`. No URL schemes, paths, ports, wildcards or trailing dots.                                                      |
 | `stages.production.domains` | Production hostnames under the same four keys; use different hostnames from staging.                                                                                                    |
 
-Export only `DEPLOY_STAGE` (`staging` or `production`, matching Alchemy `--stage`)
+`stages.<stage>.preLaunch` is an optional boolean (default `false`) passed to the
+API's native Better Auth registration policy. `true` closes new accounts, not
+existing sign-in, public capture, profile or billing. It neither replaces the
+website homepage nor removes any deployed resource. The independent static
+`/pre-launch` route needs no API read to render. See the
+[pre-launch guide](../apps/website/pre-launch.md) before selecting the page to
+expose and applying this setting through the existing approved release process.
+
+Export `DEPLOY_STAGE` (`staging` or `production`, matching Alchemy `--stage`)
 and `CLOUDFLARE_API_TOKEN` for an approved CLI operation, or use an approved
-provider profile. `infra/.env.example` describes these inputs; it is not loaded
+provider profile. Supply any enabled integration inputs below as well.
+`infra/.env.example` describes server inputs; it is not loaded
 automatically. The entry point supplies the native provider's account selector
 from `project.accountId`. There is no default stage or preview-stage automation.
+
+### CI integration inputs
+
+Configure these separately in each branch-restricted `cloudflare-<stage>` GitHub
+environment before enabling the corresponding integration:
+
+| GitHub setting                                                   | Alchemy environment input                    | Purpose                                                                           |
+| ---------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------- |
+| Secret `CLOUDFLARE_API_TOKEN`                                    | `CLOUDFLARE_API_TOKEN`                       | Required scoped deployment credential.                                            |
+| Secrets `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`             | Same names                                   | API billing; staging uses sandbox, production uses production.                    |
+| Secret `TURNSTILE_SECRET_KEY`                                    | Same name                                    | API verification for managed public capture.                                      |
+| Secrets `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET`   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`   | Optional GitHub OAuth pair. GitHub reserves secret names starting with `GITHUB_`. |
+| Secrets `OAUTH_TWITTER_CLIENT_ID`, `OAUTH_TWITTER_CLIENT_SECRET` | `TWITTER_CLIENT_ID`, `TWITTER_CLIENT_SECRET` | Optional X OAuth pair.                                                            |
+| Variables `VITE_AUTH_GITHUB`, `VITE_AUTH_TWITTER`                | Same names                                   | Public web button visibility; set exactly `true` only for configured providers.   |
+| Variable `VITE_WALLETCONNECT_PROJECT_ID`                         | Same name                                    | Public Reown project ID for the web build.                                        |
+
+The workflow exposes these only on the Alchemy apply step, not install/offline
+checks. Server credentials are synthesis inputs, never `VITE_*`/`PUBLIC_*`
+values; the API integration owns their runtime delivery. Public build variables
+are independent of credentials and contain no secrets. Missing optional inputs
+remain empty: OAuth stays disabled without a complete pair, billing unavailable
+without its credentials, and managed capture fails closed without its secret.
+Configure the public Turnstile site keys/protection/action in `project.ts`;
+website/docs URLs and Polar environment derive from the selected topology/stage.
+The workflow does not deploy Expo; its `EXPO_PUBLIC_*` inputs belong to the
+separate native build flow. Do not add a GitHub `BETTER_AUTH_SECRET`.
 
 ### Better Auth secret ownership
 
@@ -73,6 +112,7 @@ All application resource names come from `topology(config)`:
 | Stack                 | `saas1-cloudflare-staging`                          |
 | API Worker            | `saas1-cloudflare-staging-api`                      |
 | D1 database           | `saas1-cloudflare-staging-database`                 |
+| Private avatars R2    | `saas1-cloudflare-staging-avatars`                  |
 | Web SSR Worker        | `saas1-cloudflare-staging-web`                      |
 | Static website Worker | `saas1-cloudflare-staging-website`                  |
 | Static docs Worker    | `saas1-cloudflare-staging-docs`                     |
@@ -106,8 +146,11 @@ Do not rename the shared account store or fork the backend as routine cleanup.
 
 ## Stack and runtime contracts
 
-- `cloudflare-api.ts` defines an Effect-native API Worker and protected D1.
-  `RemovalPolicy.protect()` prevents D1 replacement/deletion, not SQL mutation,
+- `cloudflare-api.ts` defines an Effect-native API Worker, protected D1 and the
+  protected `Avatars` R2 bucket (`publicAccess: false`), bound only to the API
+  with native `ReadWriteBucket`. There is no public bucket domain or document
+  platform. Account avatars are read only through authenticated owner routes.
+  `RemovalPolicy.protect()` prevents resource replacement/deletion, not object/SQL mutation,
   data loss from a migration, or manual provider-side deletion.
 - Business SQL uses `D1Layer`; `D1.Database.migrations` points to the canonical
   `apps/api/migrations`. Better Auth uses `CloudflareD1` with `migrate: true`:

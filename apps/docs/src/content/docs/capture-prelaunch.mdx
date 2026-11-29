@@ -1,0 +1,72 @@
+---
+title: Email capture and pre-launch
+description: Collect explicit unverified opt-ins and independently close new-account registration.
+sidebar:
+  order: 9
+---
+
+Email capture records unverified opt-ins; it does not create accounts, send
+confirmation mail, enroll a provider audience or run campaigns. Before enabling
+it, review consent, purpose, retention/deletion and legal information. The
+implementation does not establish legal compliance.
+
+## Enable matching client and server configuration
+
+The reusable website `src/components/email-capture.astro` reads public defaults
+from `src/config/email-capture.ts`. No `PUBLIC_API_URL` means no homepage form and
+no Turnstile script. Set it to the actual API origin and allow the exact website
+origin with API `EMAIL_CAPTURE_ORIGIN`; this does not allow that site to use
+auth/account/billing CORS.
+
+`POST /public/email-captures` accepts email, explicit `consent: true`, source,
+consent version and an optional challenge token. Server allowlists own purpose
+and consent text, not arbitrary client provenance. The defaults are `website`
+and `pre-launch`, version `updates-v1`. Change public config and API
+`email-capture.config.ts` (or `EMAIL_CAPTURE_SOURCES`) together; increment the
+version when meaning changes.
+
+Success returns `{ accepted: true }`, including duplicates. Normalized email,
+source and version identify a record; duplicates preserve original consent
+evidence. No IP, fingerprint, user agent or challenge token is persisted.
+Account deletion does not erase this separate contact record.
+
+## Protection modes are explicit
+
+- `managed` is the default: configure a project Turnstile site key, secret,
+  expected hostname and action. Missing configuration fails closed.
+- `test` is only for local Bun/tests with official dummy keys. It still calls
+  external Cloudflare services unless tests intercept them; it is not offline
+  provider validation. Deployed Workers/builds reject test mode/dummy keys.
+- `disabled` must be deliberate on both client and server, not an error fallback.
+
+For deployment, `emailCapture` in `infra/project.ts` owns stage-specific public
+keys, mode, action and quota; origins derive from topology. Supply
+`TURNSTILE_SECRET_KEY` securely to the API, never the website. Widget provisioning
+and allowed-hostname setup are separate operator work requiring approval.
+
+The server checks Siteverify hostname/action and bounded payloads. The shared
+persistent quota defaults to 30 valid-origin/form attempts per 60 seconds,
+before verification, including rejected attempts. It is deliberately global,
+not per-user/IP, and can deny legitimate traffic during abuse. It is not a WAF.
+429 means wait a minute; a failed submission needs a fresh challenge and an
+explicit retry, never an automatic email resubmission.
+
+## A pre-launch page is not a registration gate
+
+`/pre-launch` is a separate static route, not a replacement for `/` or a redirect.
+Customize `src/config/pre-launch.ts`. It has no pricing, release countdown or
+purchase CTA. Explicit `PUBLIC_APP_URL` optionally links existing users to
+`/login`; without it, no local fallback sign-in link appears.
+
+It reuses capture with source `pre-launch`. Without an API endpoint it displays
+an unavailable message, not a fake form or alternate storage backend.
+
+To close **new accounts**, separately set API `PRE_LAUNCH=true` locally, or
+`project.stages.<stage>.preLaunch: true` for an approved release. The API rejects
+new password, OTP, OAuth and wallet identities. Existing sessions/sign-in,
+recovery, account settings, billing and capture remain available. Return it to
+`false` to reopen. Old running Workers are not retroactively reconfigured.
+
+See `docs/stack/email-capture.md` and `apps/website/pre-launch.md` in the standalone
+source for exact props, test keys, failure behavior and configuration. Real
+challenge acceptance and production domain restrictions remain unproven.

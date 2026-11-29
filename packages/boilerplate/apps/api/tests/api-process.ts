@@ -1,20 +1,47 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
 
-export async function startApi(filename: string) {
-  const child = spawn('bun', ['--no-env-file', 'src/main.ts'], {
-    env: {
-      ...process.env,
-      HOST: '127.0.0.1',
-      PORT: '0',
-      DATABASE_PATH: filename,
-      AUTH_EMAIL_DIRECTORY: `${filename}.emails`,
-      BETTER_AUTH_SECRET: 'test-secret-only-not-for-production-8326',
-      BETTER_AUTH_URL: 'http://localhost:3000',
-      WEB_ORIGIN: 'http://localhost:3000',
+export async function startApi(
+  filename: string,
+  environment: Record<string, string> = {},
+  runner: 'bun' | 'turbo' = 'bun',
+) {
+  const child = spawn(
+    runner === 'bun'
+      ? 'bun'
+      : fileURLToPath(
+          new URL('../../../node_modules/.bin/turbo', import.meta.url),
+        ),
+    runner === 'bun'
+      ? ['--no-env-file', 'src/main.ts']
+      : [
+          'run',
+          'dev',
+          '--filter=@tstack/api',
+          '--only',
+          '--env-mode=strict',
+          '--log-prefix=none',
+          '--ui=stream',
+        ],
+    {
+      ...(runner === 'turbo'
+        ? { cwd: fileURLToPath(new URL('../../../', import.meta.url)) }
+        : {}),
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: '0',
+        DATABASE_PATH: filename,
+        AUTH_EMAIL_DIRECTORY: `${filename}.emails`,
+        BETTER_AUTH_SECRET: 'test-secret-only-not-for-production-8326',
+        BETTER_AUTH_URL: 'http://localhost:3000',
+        WEB_ORIGIN: 'http://localhost:3000',
+        ...environment,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
     },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  );
   const exited = once(child, 'exit');
   let stderr = '';
   child.stderr.on('data', (chunk: Buffer) => {

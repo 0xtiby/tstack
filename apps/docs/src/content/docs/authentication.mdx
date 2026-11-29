@@ -1,0 +1,90 @@
+---
+title: Web and native authentication
+description: Configure verified passwords, email codes and optional social or wallet access using official clients.
+sidebar:
+  order: 4
+---
+
+One API-owned Better Auth service handles web and Expo sessions. The web app's
+`/login` form offers password sign-in, account creation, email codes and password
+recovery. Expo has equivalent account access. Optional providers appear only
+when configured; no provider or real-device validation is implied.
+
+## Passwords and email codes
+
+Passwords require at least 12 characters. Password registration sends a
+verification code; the user verifies, then signs in with the password.
+Forgot-password sends a separate reset code, revokes existing sessions after
+reset and returns the user to sign-in without creating a session.
+
+Passwordless code sign-in is a different operation: it proves mailbox ownership
+and may create an account when registration is open. Codes have six digits,
+five-minute expiry, three guesses, hashed storage and single use; resend rotates
+the code. Sending/verification have database-backed throttles. Do not replace
+this with handwritten OTP hashing or custom auth endpoints.
+
+First passwordless proof for an existing **unverified** account removes its
+unproven links/password and old sessions before creating the mailbox owner's
+session. Ordinary signup verification preserves the password. An already
+verified account retains its password on code sign-in.
+
+Use private [local email capture](/email-storage) during development. A generic
+send acknowledgement is not proof that an address exists or an inbox received
+a message.
+
+## Optional GitHub and X
+
+Configure both `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`, or both
+`TWITTER_CLIENT_ID` / `TWITTER_CLIENT_SECRET`, in the API environment. Incomplete
+pairs remain disabled. Set the matching public web flags `VITE_AUTH_GITHUB` /
+`VITE_AUTH_TWITTER` and native flags `EXPO_PUBLIC_AUTH_GITHUB` /
+`EXPO_PUBLIC_AUTH_TWITTER` to `true`, then rebuild. Flags do not authorize a
+provider without its server credentials.
+
+Register exact callbacks at the providers:
+
+```text
+<BETTER_AUTH_URL>/api/auth/callback/github
+<BETTER_AUTH_URL>/api/auth/callback/twitter
+```
+
+Use the real canonical public API auth origin. Configure provider email scopes;
+X may provide no verified address. Implicit email-based account linking is
+disabled. A matching email is not an automatic merge; use the original sign-in
+method. Account-link management is not implemented.
+
+## Optional Ethereum wallets
+
+Web uses RainbowKit/Wagmi and native uses Reown AppKit/Wagmi with Better Auth
+SIWE. Set public `VITE_WALLETCONNECT_PROJECT_ID` on web, and
+`EXPO_PUBLIC_WALLETCONNECT_PROJECT_ID` plus `EXPO_PUBLIC_WEB_URL` on Expo. The
+last value must match the API's canonical `WEB_ORIGIN`, not its API origin.
+Allowlist actual web origins in Reown. Native redirects use `tstack://`.
+
+Supported chains are Ethereum, Polygon, Optimism, Arbitrum and Base. The server
+verifies canonical domain/origin, nonce, chain, address and message time bounds.
+Failed verification also consumes the nonce. This is EOA signing, not a claim of
+smart-contract-wallet support. Native dependencies need an appropriate
+development build; Expo Go support is not promised.
+
+## Sessions and origins
+
+Sessions last seven days and can renew after one day via official clients.
+Each device has its own session; signing out does not sign out all devices.
+Web uses HttpOnly cookies, Secure under HTTPS. Expo uses the official SecureStore
+integration. The business `/me` read validates but does not renew cookies.
+Protected UI revalidates, but polling is not instantaneous server push.
+
+Keep exact trusted origins, CSRF checks and database-backed rate limits. The
+deployed edge's `CF-Connecting-IP` supplies auth IP quotas, not arbitrary
+`X-Forwarded-For`. Validate that path through the real binding before release.
+Never add wildcard origins to work around a callback failure.
+
+Native failed sign-out keeps its retry credential **in memory only** and hides
+protected content. Closing the app can lose that retry while the server session
+remains valid until expiry. Tests and exports do not prove provider callbacks,
+wallet app switching, SecureStore persistence or store-policy compliance.
+
+Continue with [account settings](/account) and the source runbook
+`docs/stack/auth-guide.md` in the standalone workspace. MFA, roles, organizations
+and private MCP authentication are not shipped here.

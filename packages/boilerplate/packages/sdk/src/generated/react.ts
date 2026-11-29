@@ -5,22 +5,48 @@
  * OpenAPI spec version: 0.0.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  AvatarNotFoundEncoded,
+  BillingCatalog200,
+  BillingCheckout200,
+  BillingCheckoutBody,
+  BillingDeletionCheck200,
+  BillingEntitlement200,
+  BillingOrders200,
+  BillingOrdersParams,
+  BillingPortal200,
+  BillingState200,
+  BillingUnavailableEncoded,
+  CaptureChallengeEncoded,
+  CaptureEmail200,
+  CaptureEmailBody,
+  CaptureForbiddenEncoded,
+  CaptureInvalidEncoded,
+  CaptureLimitedEncoded,
+  CaptureUnavailableEncoded,
+  EntitlementRequiredEncoded,
+  ForbiddenEncoded,
   HealthEncoded,
+  InvalidAvatarEncoded,
+  InvalidBillingRequestEncoded,
   StorageUnavailableEncoded,
   UnauthorizedEncoded,
   UserEncoded
@@ -30,6 +56,26 @@ import { request } from '../http';
 import type { ErrorType } from '../http';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, value]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -235,3 +281,924 @@ export function useMe<TData = Awaited<ReturnType<typeof me>>, TError = ErrorType
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export const getGetAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar`
+}
+
+export const getAvatar = async ( options?: Parameters<typeof request>[1]): Promise<Blob> => {
+
+  return request<Blob>(getGetAvatarUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAvatarQueryKey = () => {
+    return [
+    `/me/avatar`
+    ] as const;
+    }
+
+
+export const getGetAvatarQueryOptions = <TData = Awaited<ReturnType<typeof getAvatar>>, TError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAvatarQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAvatar>>> = ({ signal }) => getAvatar({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAvatarQueryResult = NonNullable<Awaited<ReturnType<typeof getAvatar>>>
+export type GetAvatarQueryError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>
+
+
+export function useGetAvatar<TData = Awaited<ReturnType<typeof getAvatar>>, TError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof getAvatar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAvatar<TData = Awaited<ReturnType<typeof getAvatar>>, TError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAvatar>>,
+          TError,
+          Awaited<ReturnType<typeof getAvatar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAvatar<TData = Awaited<ReturnType<typeof getAvatar>>, TError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAvatar<TData = Awaited<ReturnType<typeof getAvatar>>, TError = ErrorType<UnauthorizedEncoded | AvatarNotFoundEncoded | StorageUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAvatar>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAvatarQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUploadAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar`
+}
+
+export const uploadAvatar = async (uploadAvatarBody: Blob, options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getUploadAvatarUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+    body: uploadAvatarBody
+  }
+);}
+
+
+
+
+
+export const getUploadAvatarMutationKey = () => ['uploadAvatar'] as const;
+
+export const getUploadAvatarMutationOptions = <TError = ErrorType<InvalidAvatarEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAvatar>>, TError,UploadAvatarMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadAvatar>>, TError,UploadAvatarMutationVariables, TContext> => {
+
+const mutationKey = getUploadAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadAvatar>>, UploadAvatarMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadAvatar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof uploadAvatar>>>
+    export type UploadAvatarMutationBody = Blob
+    export type UploadAvatarMutationError = ErrorType<InvalidAvatarEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>
+    export type UploadAvatarMutationVariables = {data: Blob}
+
+    export const useUploadAvatar = <TError = ErrorType<InvalidAvatarEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAvatar>>, TError,UploadAvatarMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadAvatar>>,
+        TError,
+        UploadAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadAvatarMutationOptions(options), queryClient);
+    }
+
+export const getRemoveAvatarUrl = () => {
+
+
+
+
+  return `/me/avatar/remove`
+}
+
+export const removeAvatar = async ( options?: Parameters<typeof request>[1]): Promise<void> => {
+
+  return request<void>(getRemoveAvatarUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveAvatarMutationKey = () => ['removeAvatar'] as const;
+
+export const getRemoveAvatarMutationOptions = <TError = ErrorType<UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeAvatar>>, TError,void, TContext> => {
+
+const mutationKey = getRemoveAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeAvatar>>, void> = () => {
+
+
+          return  removeAvatar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof removeAvatar>>>
+
+    export type RemoveAvatarMutationError = ErrorType<UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>
+
+
+    export const useRemoveAvatar = <TError = ErrorType<UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeAvatar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRemoveAvatarMutationOptions(options), queryClient);
+    }
+
+export const getBillingCatalogUrl = () => {
+
+
+
+
+  return `/billing/catalog`
+}
+
+export const billingCatalog = async ( options?: Parameters<typeof request>[1]): Promise<BillingCatalog200> => {
+
+  return request<BillingCatalog200>(getBillingCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingCatalogQueryKey = () => {
+    return [
+    `/billing/catalog`
+    ] as const;
+    }
+
+
+export const getBillingCatalogQueryOptions = <TData = Awaited<ReturnType<typeof billingCatalog>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingCatalog>>> = ({ signal }) => billingCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof billingCatalog>>>
+export type BillingCatalogQueryError = ErrorType<unknown>
+
+
+export function useBillingCatalog<TData = Awaited<ReturnType<typeof billingCatalog>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof billingCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingCatalog<TData = Awaited<ReturnType<typeof billingCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof billingCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingCatalog<TData = Awaited<ReturnType<typeof billingCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingCatalog<TData = Awaited<ReturnType<typeof billingCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingCatalog>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBillingStateUrl = () => {
+
+
+
+
+  return `/billing/subscriptions`
+}
+
+export const billingState = async ( options?: Parameters<typeof request>[1]): Promise<BillingState200> => {
+
+  return request<BillingState200>(getBillingStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingStateQueryKey = () => {
+    return [
+    `/billing/subscriptions`
+    ] as const;
+    }
+
+
+export const getBillingStateQueryOptions = <TData = Awaited<ReturnType<typeof billingState>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingState>>> = ({ signal }) => billingState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingStateQueryResult = NonNullable<Awaited<ReturnType<typeof billingState>>>
+export type BillingStateQueryError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+
+
+export function useBillingState<TData = Awaited<ReturnType<typeof billingState>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingState>>,
+          TError,
+          Awaited<ReturnType<typeof billingState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingState<TData = Awaited<ReturnType<typeof billingState>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingState>>,
+          TError,
+          Awaited<ReturnType<typeof billingState>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingState<TData = Awaited<ReturnType<typeof billingState>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingState<TData = Awaited<ReturnType<typeof billingState>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingState>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingStateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBillingDeletionCheckUrl = () => {
+
+
+
+
+  return `/billing/deletion-check`
+}
+
+export const billingDeletionCheck = async ( options?: Parameters<typeof request>[1]): Promise<BillingDeletionCheck200> => {
+
+  return request<BillingDeletionCheck200>(getBillingDeletionCheckUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingDeletionCheckQueryKey = () => {
+    return [
+    `/billing/deletion-check`
+    ] as const;
+    }
+
+
+export const getBillingDeletionCheckQueryOptions = <TData = Awaited<ReturnType<typeof billingDeletionCheck>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingDeletionCheckQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingDeletionCheck>>> = ({ signal }) => billingDeletionCheck({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingDeletionCheckQueryResult = NonNullable<Awaited<ReturnType<typeof billingDeletionCheck>>>
+export type BillingDeletionCheckQueryError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+
+
+export function useBillingDeletionCheck<TData = Awaited<ReturnType<typeof billingDeletionCheck>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingDeletionCheck>>,
+          TError,
+          Awaited<ReturnType<typeof billingDeletionCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingDeletionCheck<TData = Awaited<ReturnType<typeof billingDeletionCheck>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingDeletionCheck>>,
+          TError,
+          Awaited<ReturnType<typeof billingDeletionCheck>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingDeletionCheck<TData = Awaited<ReturnType<typeof billingDeletionCheck>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingDeletionCheck<TData = Awaited<ReturnType<typeof billingDeletionCheck>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingDeletionCheck>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingDeletionCheckQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBillingCheckoutUrl = () => {
+
+
+
+
+  return `/billing/checkout`
+}
+
+export const billingCheckout = async (billingCheckoutBody: BillingCheckoutBody, options?: Parameters<typeof request>[1]): Promise<BillingCheckout200> => {
+
+  return request<BillingCheckout200>(getBillingCheckoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(billingCheckoutBody)
+  }
+);}
+
+
+
+
+
+export const getBillingCheckoutMutationKey = () => ['billingCheckout'] as const;
+
+export const getBillingCheckoutMutationOptions = <TError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingCheckout>>, TError,BillingCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof billingCheckout>>, TError,BillingCheckoutMutationVariables, TContext> => {
+
+const mutationKey = getBillingCheckoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof billingCheckout>>, BillingCheckoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  billingCheckout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BillingCheckoutMutationResult = NonNullable<Awaited<ReturnType<typeof billingCheckout>>>
+    export type BillingCheckoutMutationBody = BillingCheckoutBody
+    export type BillingCheckoutMutationError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+    export type BillingCheckoutMutationVariables = {data: BillingCheckoutBody}
+
+    export const useBillingCheckout = <TError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingCheckout>>, TError,BillingCheckoutMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof billingCheckout>>,
+        TError,
+        BillingCheckoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBillingCheckoutMutationOptions(options), queryClient);
+    }
+
+export const getBillingPortalUrl = () => {
+
+
+
+
+  return `/billing/portal`
+}
+
+export const billingPortal = async ( options?: Parameters<typeof request>[1]): Promise<BillingPortal200> => {
+
+  return request<BillingPortal200>(getBillingPortalUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingPortalMutationKey = () => ['billingPortal'] as const;
+
+export const getBillingPortalMutationOptions = <TError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingPortal>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof billingPortal>>, TError,void, TContext> => {
+
+const mutationKey = getBillingPortalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof billingPortal>>, void> = () => {
+
+
+          return  billingPortal(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BillingPortalMutationResult = NonNullable<Awaited<ReturnType<typeof billingPortal>>>
+
+    export type BillingPortalMutationError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+
+
+    export const useBillingPortal = <TError = ErrorType<InvalidBillingRequestEncoded | UnauthorizedEncoded | ForbiddenEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof billingPortal>>, TError,void, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof billingPortal>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBillingPortalMutationOptions(options), queryClient);
+    }
+
+export const getBillingOrdersUrl = (params?: BillingOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/billing/orders?${stringifiedParams}` : `/billing/orders`
+}
+
+export const billingOrders = async (params?: BillingOrdersParams, options?: Parameters<typeof request>[1]): Promise<BillingOrders200> => {
+
+  return request<BillingOrders200>(getBillingOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingOrdersQueryKey = (params?: BillingOrdersParams,) => {
+    return [
+    `/billing/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getBillingOrdersQueryOptions = <TData = Awaited<ReturnType<typeof billingOrders>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(params?: BillingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingOrdersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingOrders>>> = ({ signal }) => billingOrders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof billingOrders>>>
+export type BillingOrdersQueryError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+
+
+export function useBillingOrders<TData = Awaited<ReturnType<typeof billingOrders>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ params: undefined |  BillingOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingOrders>>,
+          TError,
+          Awaited<ReturnType<typeof billingOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingOrders<TData = Awaited<ReturnType<typeof billingOrders>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ params?: BillingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingOrders>>,
+          TError,
+          Awaited<ReturnType<typeof billingOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingOrders<TData = Awaited<ReturnType<typeof billingOrders>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ params?: BillingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingOrders<TData = Awaited<ReturnType<typeof billingOrders>>, TError = ErrorType<UnauthorizedEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ params?: BillingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingOrders>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingOrdersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getBillingEntitlementUrl = (entitlement: string,) => {
+
+
+
+
+  return `/billing/entitlements/${entitlement}`
+}
+
+export const billingEntitlement = async (entitlement: string, options?: Parameters<typeof request>[1]): Promise<BillingEntitlement200> => {
+
+  return request<BillingEntitlement200>(getBillingEntitlementUrl(entitlement),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getBillingEntitlementQueryKey = (entitlement: string,) => {
+    return [
+    `/billing/entitlements/${entitlement}`
+    ] as const;
+    }
+
+
+export const getBillingEntitlementQueryOptions = <TData = Awaited<ReturnType<typeof billingEntitlement>>, TError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(entitlement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData>>, request?: SecondParameter<typeof request>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getBillingEntitlementQueryKey(entitlement);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof billingEntitlement>>> = ({ signal }) => billingEntitlement(entitlement, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: entitlement !== null && entitlement !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type BillingEntitlementQueryResult = NonNullable<Awaited<ReturnType<typeof billingEntitlement>>>
+export type BillingEntitlementQueryError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>
+
+
+export function useBillingEntitlement<TData = Awaited<ReturnType<typeof billingEntitlement>>, TError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ entitlement: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingEntitlement>>,
+          TError,
+          Awaited<ReturnType<typeof billingEntitlement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingEntitlement<TData = Awaited<ReturnType<typeof billingEntitlement>>, TError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ entitlement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof billingEntitlement>>,
+          TError,
+          Awaited<ReturnType<typeof billingEntitlement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingEntitlement<TData = Awaited<ReturnType<typeof billingEntitlement>>, TError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ entitlement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useBillingEntitlement<TData = Awaited<ReturnType<typeof billingEntitlement>>, TError = ErrorType<UnauthorizedEncoded | EntitlementRequiredEncoded | StorageUnavailableEncoded | BillingUnavailableEncoded>>(
+ entitlement: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof billingEntitlement>>, TError, TData>>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getBillingEntitlementQueryOptions(entitlement,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCaptureEmailUrl = () => {
+
+
+
+
+  return `/public/email-captures`
+}
+
+/**
+ * Records an unverified email and explicit versioned consent. Does not create an account or send email. Existing contacts receive the same response.
+ */
+export const captureEmail = async (captureEmailBody: CaptureEmailBody, options?: Parameters<typeof request>[1]): Promise<CaptureEmail200> => {
+
+  return request<CaptureEmail200>(getCaptureEmailUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(captureEmailBody)
+  }
+);}
+
+
+
+
+
+export const getCaptureEmailMutationKey = () => ['captureEmail'] as const;
+
+export const getCaptureEmailMutationOptions = <TError = ErrorType<CaptureInvalidEncoded | CaptureForbiddenEncoded | CaptureChallengeEncoded | CaptureLimitedEncoded | CaptureUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof captureEmail>>, TError,CaptureEmailMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+): UseMutationOptions<Awaited<ReturnType<typeof captureEmail>>, TError,CaptureEmailMutationVariables, TContext> => {
+
+const mutationKey = getCaptureEmailMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof captureEmail>>, CaptureEmailMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  captureEmail(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CaptureEmailMutationResult = NonNullable<Awaited<ReturnType<typeof captureEmail>>>
+    export type CaptureEmailMutationBody = CaptureEmailBody
+    export type CaptureEmailMutationError = ErrorType<CaptureInvalidEncoded | CaptureForbiddenEncoded | CaptureChallengeEncoded | CaptureLimitedEncoded | CaptureUnavailableEncoded>
+    export type CaptureEmailMutationVariables = {data: CaptureEmailBody}
+
+    /** Records an unverified email and explicit versioned consent. Does not create an account or send email. Existing contacts receive the same response. */
+export const useCaptureEmail = <TError = ErrorType<CaptureInvalidEncoded | CaptureForbiddenEncoded | CaptureChallengeEncoded | CaptureLimitedEncoded | CaptureUnavailableEncoded>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof captureEmail>>, TError,CaptureEmailMutationVariables, TContext>, request?: SecondParameter<typeof request>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof captureEmail>>,
+        TError,
+        CaptureEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCaptureEmailMutationOptions(options), queryClient);
+    }

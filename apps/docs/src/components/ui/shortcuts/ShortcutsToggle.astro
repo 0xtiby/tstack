@@ -9,6 +9,7 @@
 import { isSingleKey, shortcutLabel } from '@cloudflare/nimbus-docs/client';
 import { cn } from '@/lib/cn';
 import { shortcuts } from '@/lib/shortcuts';
+import { messages } from '@/i18n';
 import { Switch } from '@/components/ui/switch';
 import type { HTMLAttributes } from 'astro/types';
 
@@ -27,14 +28,16 @@ const singles = Object.values(shortcuts).filter(isSingleKey).map(shortcutLabel);
     checked
     data-nb-shortcuts-toggle
     data-slot="shortcuts-toggle"
-    title={compact ? 'Single-key shortcuts' : undefined}
+    title={compact ? messages.actions.shortcuts : undefined}
     class={cn(
       'rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground',
       className,
     )}
     {...attrs}
   >
-    <span class={compact ? 'sr-only' : undefined}>Single-key shortcuts</span>
+    <span class={compact ? 'sr-only' : undefined}>
+      {messages.actions.shortcuts}
+    </span>
     <span
       class={cn('font-mono', compact && 'hidden md:inline')}
       dir="ltr"

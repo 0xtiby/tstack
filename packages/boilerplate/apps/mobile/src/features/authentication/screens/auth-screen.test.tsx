@@ -11,6 +11,12 @@ import { AuthScreen } from './auth-screen';
 import { getAuthClient } from '../../../lib/auth-client';
 
 jest.mock('../../../lib/auth-client', () => ({ getAuthClient: jest.fn() }));
+jest.mock('expo-image-picker', () => ({
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+jest.mock('expo-file-system', () => ({ File: jest.fn() }));
+jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
 jest.mock(
   '@tstack/sdk',
   () => ({
@@ -32,6 +38,9 @@ const mockSignUp = jest.fn();
 const mockSignOut = jest.fn();
 const mockSendOtp = jest.fn();
 const mockSignInOtp = jest.fn();
+const mockVerifyEmail = jest.fn();
+const mockRequestReset = jest.fn();
+const mockResetPassword = jest.fn();
 const mockCookie = jest
   .fn()
   .mockResolvedValue('better-auth.session_token=test');
@@ -43,6 +52,7 @@ let mockPending = false;
 let mockSessionError: Error | null = null;
 
 const mockClient = {
+  listAccounts: jest.fn().mockResolvedValue({ data: [], error: null }),
   useSession: () => ({
     data: mockSession,
     isPending: mockPending,
@@ -50,7 +60,12 @@ const mockClient = {
     refetch: mockRefetch,
   }),
   signIn: { email: mockSignIn, emailOtp: mockSignInOtp },
-  emailOtp: { sendVerificationOtp: mockSendOtp },
+  emailOtp: {
+    sendVerificationOtp: mockSendOtp,
+    verifyEmail: mockVerifyEmail,
+    requestPasswordReset: mockRequestReset,
+    resetPassword: mockResetPassword,
+  },
   signUp: { email: mockSignUp },
   signOut: mockSignOut,
   getCookie: mockCookie,
@@ -92,12 +107,16 @@ beforeEach(() => {
   mockSignOut.mockResolvedValue({ error: null });
   mockSendOtp.mockResolvedValue({ error: null });
   mockSignInOtp.mockResolvedValue({ error: null });
+  mockVerifyEmail.mockResolvedValue({ error: null });
+  mockRequestReset.mockResolvedValue({ error: null });
+  mockResetPassword.mockResolvedValue({ error: null });
   mockCookie.mockResolvedValue('better-auth.session_token=test');
   jest.mocked(me).mockResolvedValue({
     id: 'user-1',
     name: 'Taylor',
     email: 'person@example.com',
     emailVerified: false,
+    image: null,
   });
 });
 
@@ -136,6 +155,72 @@ it('submits name, email and password for sign-up', async () => {
     email: 'person@example.com',
     password: 'long-password123',
   });
+  expect(screen.getByRole('header', { name: 'Verify email' })).toBeVisible();
+  expect(mockRefetch).not.toHaveBeenCalled();
+  await fireEvent.changeText(
+    screen.getByLabelText('Verification code'),
+    '012345',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Verify email' }));
+  expect(mockVerifyEmail).toHaveBeenCalledWith({
+    email: 'person@example.com',
+    otp: '012345',
+  });
+  expect(mockSignInOtp).not.toHaveBeenCalled();
+  expect(
+    screen.getByText('Email verified. Sign in with your password.'),
+  ).toBeVisible();
+});
+
+it('recovers with an email code and a minimum-length new password without auto sign-in', async () => {
+  await render(<AuthScreen />);
+  await fireEvent.press(
+    screen.getByRole('button', { name: 'Forgot password?' }),
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('Email'),
+    'person@example.com',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Send code' }));
+  expect(mockRequestReset).toHaveBeenCalledWith({
+    email: 'person@example.com',
+  });
+  await fireEvent.changeText(
+    screen.getByLabelText('Verification code'),
+    '012345',
+  );
+  await fireEvent.changeText(screen.getByLabelText('New password'), 'short');
+  await fireEvent.press(screen.getByRole('button', { name: 'Reset password' }));
+  expect(mockResetPassword).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Use at least 12 characters for your password.',
+  );
+  await fireEvent.changeText(
+    screen.getByLabelText('New password'),
+    'Replacement-pass-12!',
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+  expect(screen.getByLabelText('New password')).toHaveProp(
+    'secureTextEntry',
+    false,
+  );
+  mockResetPassword.mockResolvedValueOnce({
+    error: { message: 'Invalid OTP' },
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Reset password' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Invalid OTP');
+  expect(screen.getByLabelText('New password')).toBeVisible();
+  await fireEvent.press(screen.getByRole('button', { name: 'Reset password' }));
+  expect(mockResetPassword).toHaveBeenLastCalledWith({
+    email: 'person@example.com',
+    otp: '012345',
+    password: 'Replacement-pass-12!',
+  });
+  expect(
+    screen.getByText('Password reset. Sign in with your new password.'),
+  ).toBeVisible();
+  expect(mockRefetch).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Password')).toHaveDisplayValue('');
 });
 
 it('requests a sign-in code without requiring a password or creating a session', async () => {
@@ -458,6 +543,7 @@ it.each(['Taylor', ''])(
       name,
       email: 'person@example.com',
       emailVerified: false,
+      image: null,
     });
     mockSession = {
       session: { id: 'session-1', expiresAt: new Date(Date.now() + 3_600_000) },
@@ -570,6 +656,7 @@ it('loads the revalidated OTP session and blocks another email-code login until 
     name: 'Taylor',
     email: 'person@example.com',
     emailVerified: true,
+    image: null,
   });
   await view.rerender(<AuthScreen />);
   expect(await screen.findByText('Email verified')).toBeVisible();

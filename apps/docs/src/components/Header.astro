@@ -1,5 +1,6 @@
 ---
 import Logo from './Logo.astro';
+import { messages } from '@/i18n';
 import type { SidebarSection } from '@cloudflare/nimbus-docs/types';
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
 import { Button } from './ui/button';
@@ -65,14 +66,14 @@ const sections =
     : [
         // A page outside every collection (the 404) is in neither tab.
         {
-          label: 'Docs',
+          label: messages.navigation.docs,
           href: '/',
           isActive: activeApi === undefined && collection !== undefined,
         },
         ...apiHrefs.map((api) => ({
           label:
             apiHrefs.length === 1
-              ? 'API reference'
+              ? messages.navigation.api
               : (api.entry.label ?? api.entry.collection),
           href: api.href,
           isActive: api === activeApi,
@@ -100,7 +101,7 @@ const resolveSectionHref = (href: string): string =>
 
       {showSections && (
         <nav
-          aria-label="Sections"
+          aria-label={messages.navigation.sections}
           class="hidden md:flex items-center gap-1 ms-4 ps-4 border-s border-border h-6 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {sections.map((section) => (
@@ -147,7 +148,7 @@ const resolveSectionHref = (href: string): string =>
           shape="square"
           size="sm"
           icon="ph:list"
-          aria-label="Open navigation"
+          aria-label={messages.navigation.open}
           data-menu-btn
           class="md:hidden text-muted-foreground"
         />
@@ -157,7 +158,7 @@ const resolveSectionHref = (href: string): string =>
   {/* Phones: the tabs on a row of their own under the bar. */}
   {showSections && (
     <nav
-      aria-label="Sections"
+      aria-label={messages.navigation.sections}
       data-nb-header-tabs
       class="md:hidden flex items-center gap-1 h-10 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >

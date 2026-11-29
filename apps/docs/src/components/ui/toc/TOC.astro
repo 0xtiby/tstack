@@ -5,6 +5,7 @@
  * lives in toc.client.ts.
  */
 import { cn } from '@/lib/cn';
+import { messages } from '@/i18n';
 import type { HTMLAttributes } from 'astro/types';
 import type { TOCItem } from '@cloudflare/nimbus-docs/types';
 
@@ -24,8 +25,10 @@ const headings = allHeadings.filter((h) => h.slug);
     class={cn('toc-container', className)}
     {...attrs}
   >
-    <h2 class="mb-2 text-sm font-semibold text-foreground">On this page</h2>
-    <nav aria-label="Table of contents" class="relative">
+    <h2 class="mb-2 text-sm font-semibold text-foreground">
+      {messages.toc.label}
+    </h2>
+    <nav aria-label={messages.toc.title} class="relative">
       <svg
         data-nb-toc-rail
         aria-hidden="true"

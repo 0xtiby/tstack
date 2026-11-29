@@ -3,6 +3,7 @@
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
 import { shortcutLabel } from '@cloudflare/nimbus-docs/client';
 import { shortcuts } from '@/lib/shortcuts';
+import { messages } from '@/i18n';
 
 // Rendered for other platforms; the client swaps in ⌘ on macOS and names the
 // key in `aria-keyshortcuts`.
@@ -17,8 +18,8 @@ const key = shortcuts.search;
   data-nb-shortcut-for={key || undefined}
 >
   <Icon name="ph:magnifying-glass" class="h-4 w-4" />
-  <span class="sr-only md:not-sr-only">Search</span>
-  <span class="sr-only"> documentation</span>
+  <span class="sr-only md:not-sr-only">{messages.search.label}</span>
+  <span class="sr-only">{messages.search.documentation}</span>
   {key && (
     <kbd
       aria-hidden="true"

@@ -36,6 +36,7 @@ vi.mock('../../../lib/session.functions', () => ({
 }));
 vi.mock('../../../lib/auth-client', () => ({
   authClient: {
+    listAccounts: async () => ({ data: [], error: null }),
     useSession: () =>
       useSyncExternalStore(
         (listener) => {

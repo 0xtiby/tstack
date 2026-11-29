@@ -1,0 +1,63 @@
+.account-settings {
+  display: grid;
+  gap: 24px;
+  margin-bottom: 32px;
+  max-width: 540px;
+}
+
+.account-settings .status-card {
+  width: 100%;
+  max-width: none;
+}
+
+.account-feedback {
+  padding: 16px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.account-settings .account-confirm {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  font-weight: 400;
+}
+
+.account-settings .account-confirm input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.account-settings .account-danger {
+  background: #9d2929;
+  color: white;
+}
+
+.account-settings .account-danger:hover {
+  background: #7d2121;
+}
+
+.account-avatar {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+
+.account-avatar-empty {
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  color: var(--accent);
+  background: var(--accent-surface);
+}
+
+.account-settings input[type='file'] {
+  padding: 10px;
+  font-size: 14px;
+}

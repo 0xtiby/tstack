@@ -1,12 +1,13 @@
 import { useHealth } from '@tstack/sdk/react';
 import { Button } from '../../../components/ui/button';
+import { messages } from '../../../i18n';
 
 export function ApiStatus() {
   const query = useHealth({ query: { retry: false, staleTime: 30_000 } });
   return (
     <section className="status-card" aria-labelledby="api-heading">
       <div className="status-card-heading">
-        <h2 id="api-heading">API connection</h2>
+        <h2 id="api-heading">{messages.system.heading}</h2>
         <span
           className={`status-dot ${query.isSuccess ? 'connected' : ''}`}
           aria-hidden="true"
@@ -15,18 +16,18 @@ export function ApiStatus() {
       <div aria-live="polite" role="status">
         {query.isPending ? (
           <>
-            <h3>Checking your connection…</h3>
-            <p>Calling the generated SDK.</p>
+            <h3>{messages.system.checking}</h3>
+            <p>{messages.system.calling}</p>
           </>
         ) : query.isError ? (
           <>
-            <h3>API unavailable</h3>
-            <p>The API could not be reached. Start the API and try again.</p>
+            <h3>{messages.system.unavailable}</h3>
+            <p>{messages.system.unavailableHint}</p>
           </>
         ) : (
           <>
-            <h3>All systems ready</h3>
-            <p>Effect API connected. Storage: {query.data.storage}.</p>
+            <h3>{messages.system.ready}</h3>
+            <p>{messages.system.connected(query.data.storage)}</p>
           </>
         )}
       </div>
@@ -35,7 +36,7 @@ export function ApiStatus() {
         onClick={() => void query.refetch()}
         disabled={query.isFetching}
       >
-        {query.isFetching ? 'Checking…' : 'Check again'}
+        {query.isFetching ? messages.system.pending : messages.system.retry}
       </Button>
     </section>
   );

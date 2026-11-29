@@ -3,6 +3,10 @@ import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import type { UserEncoded } from '@tstack/sdk';
 import { authClient } from '../../../lib/auth-client';
 import { Button } from '../../../components/ui/button';
+import { AccountSettings } from './account-settings';
+import { BillingPanel } from '../../billing';
+import { ThemeSelect } from '../../../components/theme-select';
+import { messages } from '../../../i18n';
 
 export function AccountScreen({ user }: { user: UserEncoded }) {
   const session = authClient.useSession();
@@ -42,12 +46,12 @@ export function AccountScreen({ user }: { user: UserEncoded }) {
     try {
       const result = await authClient.signOut();
       if (result.error) {
-        setError('Unable to sign out. Please try again.');
+        setError(messages.account.signOutFailed);
         return;
       }
       await navigate({ to: '/login', replace: true });
     } catch {
-      setError('Unable to reach the server. Please try again.');
+      setError(messages.auth.networkFailed);
     } finally {
       setPending(false);
     }
@@ -59,31 +63,46 @@ export function AccountScreen({ user }: { user: UserEncoded }) {
         <Link className="wordmark" to="/">
           tstack<span>/</span>
         </Link>
-        <span className="environment">Your account</span>
+        <ThemeSelect />
+        <span className="environment">{messages.account.label}</span>
       </header>
       <main>
-        <p className="eyebrow">YOUR ACCOUNT</p>
+        <p className="eyebrow">{messages.account.eyebrow}</p>
         {session.data?.user.id === user.id && !session.error && !expired ? (
           <>
-            <h1>{user.name ? `Welcome, ${user.name}.` : 'Welcome.'}</h1>
+            <h1>
+              {user.name
+                ? messages.account.welcome(user.name)
+                : messages.account.welcomeFallback}
+            </h1>
             <p className="intro">{user.email}</p>
+            <BillingPanel key={`billing-${user.id}`} />
+            <AccountSettings
+              key={user.id}
+              user={user}
+              onChanged={async () => {
+                await session.refetch();
+                await router.invalidate();
+              }}
+              onDeleted={async () => {
+                await session.refetch();
+                await navigate({ to: '/login', replace: true });
+              }}
+            />
           </>
         ) : (
-          <h1>Verifying your session…</h1>
+          <h1>{messages.account.verifying}</h1>
         )}
         <div className="status-card">
-          <h3>Account access</h3>
-          <p>
-            This page was verified by the API through the generated SDK. Signing
-            out here does not sign out your other devices.
-          </p>
+          <h3>{messages.account.access}</h3>
+          <p>{messages.account.accessHint}</p>
           {(error || session.error) && (
             <p role="alert" className="auth-error">
-              {error || 'Unable to refresh your session. Please try again.'}
+              {error || messages.account.refreshFailed}
             </p>
           )}
           <Button disabled={pending} onClick={signOut}>
-            {pending ? 'Signing out…' : 'Sign out'}
+            {pending ? messages.account.signingOut : messages.account.signOut}
           </Button>
         </div>
       </main>

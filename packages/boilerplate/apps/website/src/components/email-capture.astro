@@ -1,0 +1,368 @@
+---
+import { site } from '../config/site';
+import { messages } from '../i18n';
+
+interface Props {
+  id: string;
+  apiUrl: string;
+  source: string;
+  consentVersion: string;
+  purpose: string;
+  consentLabel: string;
+  heading?: string;
+  submitLabel?: string;
+  turnstile?: { siteKey: string; action?: string };
+}
+const {
+  id,
+  apiUrl,
+  source,
+  consentVersion,
+  purpose,
+  consentLabel,
+  heading = messages.capture.heading,
+  submitLabel = messages.capture.submit,
+  turnstile,
+} = Astro.props;
+---
+
+<email-capture-form
+  data-api-url={apiUrl}
+  data-source={source}
+  data-consent-version={consentVersion}
+  data-site-key={turnstile?.siteKey}
+  data-protected={!!turnstile}
+  data-action={turnstile?.action}
+>
+  <div class="capture-card">
+    <p class="eyebrow">{purpose}</p>
+    <h2 id={`${id}-heading`}>{heading}</h2>
+    <p id={`${id}-description`}>{messages.capture.description}</p>
+    <form
+      aria-labelledby={`${id}-heading`}
+      aria-describedby={`${id}-description`}
+    >
+      <label for={`${id}-email`}>{messages.capture.email}</label>
+      <input
+        id={`${id}-email`}
+        name="email"
+        type="email"
+        autocomplete="email"
+        maxlength="254"
+        required
+        placeholder={messages.capture.placeholder}
+      />
+      <label class="capture-consent" for={`${id}-consent`}>
+        <input id={`${id}-consent`} name="consent" type="checkbox" required />
+        <span>{consentLabel}</span>
+      </label>
+      {site.links.privacy && (
+        <p>
+          {messages.capture.readPrivacy}{' '}
+          <a href={site.links.privacy}>{messages.capture.privacy}</a>.
+        </p>
+      )}
+      <div data-challenge></div>
+      <button class="button" type="submit" disabled>
+        {submitLabel}
+      </button>
+    </form>
+    <p
+      class="capture-status"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      tabindex="-1"
+    ></p>
+    <noscript>
+      <p>{messages.capture.noScript}</p>
+    </noscript>
+  </div>
+</email-capture-form>
+
+<script>
+  import { ApiError, captureEmail } from '@tstack/sdk';
+  import { messages } from '../i18n';
+  type Turnstile = {
+    render: (
+      container: HTMLElement,
+      options: Record<string, unknown>,
+    ) => string;
+    reset: (id: string) => void;
+    remove: (id: string) => void;
+  };
+  declare global {
+    interface Window {
+      turnstile?: Turnstile;
+    }
+  }
+  let loader: Promise<Turnstile> | undefined;
+  function loadTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (loader) return loader;
+    loader = new Promise<Turnstile>((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src =
+        'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      const timeout = window.setTimeout(fail, 12000);
+      function fail() {
+        clearTimeout(timeout);
+        script.remove();
+        loader = undefined;
+        reject(new Error('Security check unavailable'));
+      }
+      script.onerror = fail;
+      script.onload = () => {
+        clearTimeout(timeout);
+        if (window.turnstile) resolve(window.turnstile);
+        else fail();
+      };
+      document.head.append(script);
+    });
+    return loader;
+  }
+  class EmailCaptureForm extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form')!;
+      const submit = this.querySelector<HTMLButtonElement>('[type=submit]')!;
+      const status = this.querySelector<HTMLElement>('[role=status]')!;
+      const email = this.querySelector<HTMLInputElement>('[name=email]')!;
+      const consent = this.querySelector<HTMLInputElement>('[name=consent]')!;
+      const submitLabel = submit.textContent!;
+      const protectedForm = this.dataset.protected === 'true';
+      let token = '';
+      let widget: string | undefined;
+      let verification: Promise<string> | undefined;
+      let pending = false;
+      let complete = false;
+      const announce = (message: string, error = false) => {
+        status.textContent = message;
+        status.dataset.error = String(error);
+      };
+      const startChallenge = (): Promise<string> => {
+        if (token) return Promise.resolve(token);
+        if (verification) return verification;
+        if (!this.dataset.siteKey) {
+          return Promise.reject(new Error('Security check not configured'));
+        }
+        verification = new Promise<string>((resolve, reject) => {
+          // Bound the wait, including an interactive challenge. A later submit
+          // can start again, but obtaining a token never sends an email itself.
+          const timeout = window.setTimeout(() => fail(), 120000);
+          const fail = () => {
+            clearTimeout(timeout);
+            token = '';
+            verification = undefined;
+            reject(new Error('Security check unavailable'));
+          };
+          void loadTurnstile()
+            .then((turnstile) => {
+              if (widget !== undefined) turnstile.remove(widget);
+              widget = turnstile.render(
+                this.querySelector<HTMLElement>('[data-challenge]')!,
+                {
+                  sitekey: this.dataset.siteKey,
+                  action: this.dataset.action,
+                  size: 'flexible',
+                  appearance: 'interaction-only',
+                  'response-field': false,
+                  retry: 'auto',
+                  'refresh-expired': 'auto',
+                  'refresh-timeout': 'auto',
+                  callback: (value: string) => {
+                    clearTimeout(timeout);
+                    token = value;
+                    verification = undefined;
+                    resolve(value);
+                  },
+                  'error-callback': () => {
+                    fail();
+                    return true;
+                  },
+                  'expired-callback': () => {
+                    token = '';
+                  },
+                  'timeout-callback': fail,
+                },
+              );
+            })
+            .catch(fail);
+        });
+        return verification;
+      };
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (pending || complete || !form.reportValidity()) return;
+        pending = true;
+        submit.disabled = true;
+        form.setAttribute('aria-busy', 'true');
+        submit.textContent = messages.capture.sending;
+        let submitted = false;
+        try {
+          if (protectedForm && !token) {
+            announce(messages.capture.checking);
+            await startChallenge();
+          }
+          // Consent/email can change while an interactive check is pending.
+          if (!form.reportValidity()) {
+            announce(messages.capture.checkForm, true);
+            return;
+          }
+          const attemptToken = token;
+          token = '';
+          submitted = true;
+          announce(messages.capture.request);
+          await captureEmail(
+            {
+              email: email.value.trim(),
+              consent: consent.checked as true,
+              source: this.dataset.source!,
+              consentVersion: this.dataset.consentVersion!,
+              ...(attemptToken ? { turnstileToken: attemptToken } : {}),
+            },
+            {
+              baseUrl: this.dataset.apiUrl!,
+              credentials: 'omit',
+              signal: AbortSignal.timeout(15000),
+            },
+          );
+          complete = true;
+          form.hidden = true;
+          announce(messages.capture.success);
+          status.focus();
+        } catch (error) {
+          const message =
+            error instanceof ApiError
+              ? error.status === 429
+                ? messages.capture.limited
+                : error.status === 422
+                  ? messages.capture.securityFailed
+                  : error.status === 400
+                    ? messages.capture.invalid
+                    : messages.capture.failed
+              : submitted
+                ? messages.capture.networkFailed
+                : messages.capture.securityFailed;
+          announce(message, true);
+          status.focus();
+        } finally {
+          pending = false;
+          token = '';
+          form.removeAttribute('aria-busy');
+          submit.textContent = submitLabel;
+          // Every attempted request consumes its token, including an ambiguous
+          // network failure. Refreshing it never resubmits the email.
+          submit.disabled = complete;
+          if (!complete && protectedForm) {
+            void startChallenge().catch(() => {});
+          } else if (complete && widget !== undefined) {
+            window.turnstile?.remove(widget);
+          }
+        }
+      });
+      if (!this.dataset.apiUrl) {
+        announce(messages.capture.unavailable, true);
+      } else if (protectedForm) {
+        if (!this.dataset.siteKey) {
+          announce(messages.capture.unconfigured, true);
+          return;
+        }
+        submit.disabled = false;
+        void startChallenge().catch(() => {});
+      } else submit.disabled = false;
+    }
+  }
+  if (!customElements.get('email-capture-form'))
+    customElements.define('email-capture-form', EmailCaptureForm);
+</script>
+
+<style>
+  email-capture-form {
+    display: block;
+    max-width: 42rem;
+  }
+  .capture-card {
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  h2 {
+    margin: 0.5rem 0 1rem;
+  }
+  p {
+    line-height: 1.6;
+  }
+  form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  form[hidden] {
+    display: none;
+  }
+  label {
+    font-weight: 650;
+  }
+  input[type='email'] {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--input);
+    border-radius: 0.6rem;
+    padding: 0.85rem 1rem;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+  }
+  .capture-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.6;
+    cursor: pointer;
+  }
+  input[type='checkbox'] {
+    flex: 0 0 auto;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0.2rem 0 0;
+    accent-color: var(--green);
+  }
+  button {
+    cursor: pointer;
+    font: inherit;
+    min-height: 3rem;
+    border-radius: 0.6rem;
+    padding: 0.75rem 1rem;
+  }
+  button[type='submit'] {
+    border: 1px solid var(--green);
+    background: var(--green);
+    color: var(--button-ink);
+    font-weight: 650;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+  :is(input, button):focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
+  }
+  .capture-status {
+    min-height: 1.6em;
+    margin-top: 1rem;
+    margin-bottom: 0;
+    color: var(--green);
+  }
+  .capture-status[data-error='true'] {
+    color: var(--error);
+  }
+  [data-challenge] {
+    min-width: 0;
+  }
+</style>

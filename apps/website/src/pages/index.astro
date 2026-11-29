@@ -1,27 +1,43 @@
+---
+import themeInit from '../lib/theme-init.js?raw';
+import { defaultLocale, messages } from '../i18n';
+---
+
 <!doctype html>
-<html lang="en">
+<html lang={defaultLocale}>
   <head>
     <meta charset="utf-8" />
+    <script is:inline set:html={themeInit} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Welcome to tstack." />
+    <meta name="description" content={messages.description} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Welcome to tstack</title>
+    <title>{messages.title}</title>
   </head>
   <body>
     <a class="skip-link" href="#main">
-      Skip to content
+      {messages.skip}
     </a>
     <header>
-      <a class="wordmark" href="/" aria-label="tstack home">
+      <a class="wordmark" href="/" aria-label={messages.home}>
         tstack
       </a>
+      <label class="theme-select">
+        {messages.theme.label}
+        <select aria-label={messages.theme.label} data-theme-select>
+          <option value="system" selected>
+            {messages.theme.system}
+          </option>
+          <option value="light">{messages.theme.light}</option>
+          <option value="dark">{messages.theme.dark}</option>
+        </select>
+      </label>
     </header>
     <main id="main" tabindex="-1">
-      <p class="eyebrow">A new beginning</p>
-      <h1>Welcome to tstack.</h1>
-      <p>A starting point for what comes next.</p>
+      <p class="eyebrow">{messages.eyebrow}</p>
+      <h1>{messages.heading}</h1>
+      <p>{messages.intro}</p>
       <a class="repository" href="https://github.com/bity-labs/tstack">
-        View the repository <span aria-hidden="true">↗</span>
+        {messages.repository} <span aria-hidden="true">↗</span>
       </a>
     </main>
     <footer>tstack</footer>
@@ -37,6 +53,38 @@
     font-family: system-ui, sans-serif;
     background: #faf9f6;
     color: #202c27;
+    --muted: #536157;
+    --green: #246247;
+    --line: #d9ded7;
+    --surface: #fff;
+  }
+  :global(html[data-mode='dark']) {
+    color-scheme: dark;
+    background: #151c18;
+    color: #e4ece6;
+    --muted: #b1bfb5;
+    --green: #91cfa9;
+    --line: #3e5045;
+    --surface: #202d25;
+  }
+  .theme-select {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+  }
+  select {
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.5rem;
+  }
+  select:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
   }
   :global(body) {
     min-height: 100svh;
@@ -49,7 +97,7 @@
     text-underline-offset: 0.25em;
   }
   :global(a:focus-visible) {
-    outline: 3px solid #246247;
+    outline: 3px solid var(--green);
     outline-offset: 6px;
   }
   header,
@@ -57,7 +105,11 @@
     padding: 1.5rem clamp(1.5rem, 6vw, 6rem);
   }
   header {
-    border-bottom: 1px solid #d9ded7;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid var(--line);
   }
   .wordmark {
     font-size: 1.25rem;
@@ -73,7 +125,7 @@
     padding: clamp(4rem, 15vh, 10rem) clamp(1.5rem, 6vw, 6rem);
   }
   .eyebrow {
-    color: #456151;
+    color: var(--muted);
     font-size: 0.875rem;
     font-weight: 650;
     letter-spacing: 0.08em;
@@ -89,7 +141,7 @@
     text-wrap: balance;
   }
   main > p:not(.eyebrow) {
-    color: #536157;
+    color: var(--muted);
     font-size: 1.125rem;
     line-height: 1.7;
   }
@@ -100,11 +152,11 @@
     font-weight: 600;
   }
   .repository:hover {
-    color: #246247;
+    color: var(--green);
   }
   footer {
-    color: #536157;
-    border-top: 1px solid #d9ded7;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
     font-size: 0.875rem;
   }
   .skip-link {
@@ -112,7 +164,7 @@
     top: 0.75rem;
     left: 1.5rem;
     padding: 0.75rem 1rem;
-    background: #fff;
+    background: var(--surface);
     transform: translateY(-200%);
   }
   .skip-link:focus {

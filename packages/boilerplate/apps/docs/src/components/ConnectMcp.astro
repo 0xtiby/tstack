@@ -1,5 +1,6 @@
 ---
 import { capabilities } from 'virtual:nimbus/agent-capabilities';
+import { messages } from '@/i18n';
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
 import { cn } from '@/lib/cn';
 import type { HTMLAttributes } from 'astro/types';
@@ -24,11 +25,11 @@ const actionBtn =
       type="button"
       data-nb-connect-mcp-copy
       data-copy={url}
-      title="Copy MCP server URL"
+      title={messages.actions.mcpTitle}
       class={actionBtn}
     >
       <Icon name="ph:plugs-connected" class="w-3.5 h-3.5" />
-      <span data-nb-connect-mcp-label>Copy MCP URL</span>
+      <span data-nb-connect-mcp-label>{messages.actions.mcp}</span>
     </button>
     <span class="sr-only" role="status" data-nb-connect-mcp-status></span>
   </div>

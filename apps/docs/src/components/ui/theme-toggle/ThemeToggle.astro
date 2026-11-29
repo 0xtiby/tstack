@@ -5,6 +5,7 @@
  * (no FOUC).
  */
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { messages } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { HTMLAttributes } from 'astro/types';
 
@@ -22,7 +23,7 @@ const { class: className, ...attrs } = Astro.props;
     className,
   )}
   {...attrs}
-  aria-label="Dark mode"
+  aria-label={messages.actions.darkMode}
   aria-pressed="false"
 >
   {/* The icons follow `<html data-mode>`, which BaseLayout sets before first paint. */}

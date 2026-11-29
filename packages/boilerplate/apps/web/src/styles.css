@@ -10,15 +10,59 @@
 }
 
 :root {
+  color-scheme: light;
   --background: #fafaf8;
   --primary: #203b30;
   --primary-foreground: #fff;
   --muted: #efefeb;
-  --input: #d8dcd6;
+  --input: #78867c;
   --ring: #567c62;
-  color: #202b25;
+  --foreground: #202b25;
+  --secondary: #58665d;
+  --surface: #fff;
+  --line: #dce2d9;
+  --error: #9d2929;
+  --accent-surface: #eef2f8;
+  --accent: #3857a6;
+  color: var(--foreground);
   background: var(--background);
   font-family: ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --background: #151c18;
+  --foreground: #e4ece6;
+  --primary: #91cfa9;
+  --primary-foreground: #142c1e;
+  --muted: #25392d;
+  --input: #6d8174;
+  --ring: #91cfa9;
+  --secondary: #b1bfb5;
+  --surface: #202d25;
+  --line: #3e5045;
+  --error: #ffaaaa;
+  --accent-surface: #29394b;
+  --accent: #adc6ff;
+}
+.theme-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-left: auto;
+}
+.theme-select select {
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  min-height: 44px;
+  padding: 8px;
+  font: inherit;
+}
+.theme-select select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 * {
   box-sizing: border-box;
@@ -36,7 +80,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e2e5de;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
 }
 .wordmark {
   font-size: 27px;
@@ -51,7 +96,7 @@ body {
 }
 .environment {
   font-size: 12px;
-  color: #627065;
+  color: var(--secondary);
 }
 main {
   padding: 76px 0 58px;
@@ -61,30 +106,31 @@ main {
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 2px;
-  color: #5e7763;
+  color: var(--secondary);
   margin: 0 0 18px;
 }
-h1 {
+.workspace h1 {
   font-size: clamp(40px, 7vw, 64px);
   line-height: 1.08;
   letter-spacing: -3px;
   font-weight: 650;
+  overflow-wrap: anywhere;
   margin: 0;
 }
-h1 span {
-  color: #839187;
+.workspace h1 span {
+  color: var(--secondary);
 }
 .intro {
   max-width: 520px;
   font-size: 16px;
   line-height: 1.75;
-  color: #667269;
+  color: var(--secondary);
   margin: 24px 0 36px;
 }
 .status-card {
-  background: white;
+  background: var(--surface);
   padding: 25px;
-  border: 1px solid #dce2d9;
+  border: 1px solid var(--line);
   border-radius: 14px;
   max-width: 540px;
 }
@@ -94,10 +140,10 @@ h1 span {
   align-items: center;
   margin-bottom: 19px;
 }
-h2 {
+.workspace h2 {
   font-size: 12px;
   font-weight: 600;
-  color: #657269;
+  color: var(--secondary);
   margin: 0;
 }
 .status-dot {
@@ -110,7 +156,7 @@ h2 {
   background: #688e69;
   box-shadow: 0 0 0 4px #eef4eb;
 }
-h3 {
+.workspace h3 {
   font-size: 19px;
   letter-spacing: -0.4px;
   font-weight: 600;
@@ -118,7 +164,7 @@ h3 {
 }
 .status-card p {
   font-size: 13px;
-  color: #69746c;
+  color: var(--secondary);
   line-height: 1.6;
   margin: 0 0 23px;
 }
@@ -127,13 +173,13 @@ h3 {
   flex-wrap: wrap;
   gap: 10px 24px;
   margin-top: 29px;
-  color: #748077;
+  color: var(--secondary);
   font-size: 11px;
 }
 footer {
-  border-top: 1px solid #e2e5de;
+  border-top: 1px solid var(--line);
   font-size: 11px;
-  color: #7a867d;
+  color: var(--secondary);
   padding: 25px 0;
 }
 .auth-panel h1 {
@@ -160,7 +206,8 @@ footer {
   width: 100%;
   border: 1px solid var(--input);
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
+  color: var(--foreground);
   padding: 12px;
   font: inherit;
 }
@@ -173,11 +220,11 @@ footer {
 }
 .auth-hint {
   font-size: 12px;
-  color: #627065;
+  color: var(--secondary);
   margin: -8px 0 0;
 }
 .auth-error {
-  color: #9d2929 !important;
+  color: var(--error) !important;
   font-size: 14px;
 }
 @media (max-width: 540px) {
@@ -185,7 +232,10 @@ footer {
     padding: 0 22px;
   }
   .topbar {
-    height: 76px;
+    min-height: 76px;
+    height: auto;
+    padding-block: 14px;
+    flex-wrap: wrap;
   }
   .environment {
     font-size: 10px;
@@ -193,7 +243,7 @@ footer {
   main {
     padding-top: 52px;
   }
-  h1 {
+  .workspace h1 {
     letter-spacing: -1.8px;
   }
 }

@@ -49,6 +49,7 @@ describe('Cloudflare configuration (no provider imports)', () => {
         website: 'acme-cloudflare-staging-website',
         docs: 'acme-cloudflare-staging-docs',
         database: 'acme-cloudflare-staging-database',
+        avatars: 'acme-cloudflare-staging-avatars',
       },
       origins: {
         web: 'https://app.staging.example.com',
@@ -56,7 +57,7 @@ describe('Cloudflare configuration (no provider imports)', () => {
         website: 'https://staging.example.com',
         docs: 'https://docs.staging.example.com',
       },
-      protectedResources: ['Database'],
+      protectedResources: ['Database', 'Avatars'],
     });
   });
 
@@ -197,6 +198,16 @@ describe('Cloudflare configuration (no provider imports)', () => {
       stage: 'production',
       domains: project.stages.production.domains,
     });
+    const closed = {
+      ...project,
+      stages: {
+        ...project.stages,
+        staging: { domains, preLaunch: true },
+      },
+    };
+    expect(configForStage(closed, 'staging').preLaunch).toBe(true);
+    expect(configForStage(closed, 'production').preLaunch).toBeUndefined();
+    expect(() => deploymentConfig({ ...input, preLaunch: 'true' })).toThrow();
     for (const stage of [undefined, '', 'dev', 'Production', 'toString']) {
       expect(() => configForStage(project, stage)).toThrow();
     }

@@ -1,5 +1,6 @@
 ---
 import '@fontsource-variable/inter';
+import { messages } from '@/i18n';
 import '@fontsource-variable/jetbrains-mono';
 // The body font starts downloading with the page instead of after the CSS.
 import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
@@ -156,7 +157,7 @@ const resolvedMarkdownUrl =
       href="#main-content"
       class="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-100 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:no-underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
     >
-      Skip to content
+      {messages.navigation.skip}
     </a>
     {!isHiddenVersion && (
       <AgentDirective

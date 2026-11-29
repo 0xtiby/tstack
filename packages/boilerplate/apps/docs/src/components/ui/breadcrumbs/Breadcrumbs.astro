@@ -1,5 +1,6 @@
 ---
 import { cn } from '@/lib/cn';
+import { messages } from '@/i18n';
 import type { HTMLAttributes } from 'astro/types';
 import type { Breadcrumb } from '@cloudflare/nimbus-docs/types';
 import { withBase } from '@cloudflare/nimbus-docs/runtime';
@@ -42,7 +43,7 @@ const tailItems = shouldCollapse ? items.slice(items.length - tailCount) : [];
 
 {items.length > (endsAtCurrentPage ? 1 : 0) && (
   <nav
-    aria-label="Breadcrumb"
+    aria-label={messages.navigation.breadcrumb}
     data-slot="breadcrumbs"
     class={cn('text-xs font-medium', className)}
     {...attrs}
@@ -99,7 +100,7 @@ const tailItems = shouldCollapse ? items.slice(items.length - tailCount) : [];
           <details class="relative group">
             <summary
               class="list-none cursor-pointer select-none rounded px-1 py-0.5 transition-colors hover:bg-accent hover:text-foreground [&::-webkit-details-marker]:hidden group-open:before:fixed group-open:before:inset-0 group-open:before:z-[39] group-open:before:cursor-default group-open:before:content-['']"
-              aria-label={`Show ${collapsedItems.length} more path segments`}
+              aria-label={messages.navigation.more(collapsedItems.length)}
             >
               <span class="tracking-widest">&hellip;</span>
             </summary>

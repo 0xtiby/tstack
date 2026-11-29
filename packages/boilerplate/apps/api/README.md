@@ -4,6 +4,8 @@ Effect HTTP API with contract-first OpenAPI and Orval clients. Cloudflare Worker
 
 ## Source and contract boundaries
 
+`POST /public/email-captures` is a public, origin-restricted commercial endpoint, separate from auth/account/billing CORS. It records an **unverified** address and explicit, source-allowlisted, versioned consent in D1 (local Bun/SQLite for development). It does not create accounts, send confirmation emails or enroll contacts in provider audiences. See [email capture](../../docs/stack/email-capture.md) for configuration, Turnstile, quota, consent customization and offline checks.
+
 `src/features/system` and `src/features/account` own their schemas, contracts and handlers. `src/contract.ts` imports only pure contract modules; runtime composition and host adapters supply storage/auth separately. Keep `bun:sqlite` and process-server imports out of Worker bundles and runtime imports out of contract generation. Canonical business SQL lives in `migrations/`; Better Auth owns auth schema/migrations. Clients never import backend implementations. See [feature architecture](../../docs/feature-architecture.md) and the [Effect guide](../../docs/stack/api-effect.md).
 
 ## Local commands
@@ -33,9 +35,11 @@ Preserve the [auth guide](../../docs/stack/auth-guide.md) contract: exact truste
 
 Sessions expire after seven days and can renew after one day through official session clients. Cookie session caching stays disabled so revocation is checked against the database. `/me` validates without renewal because an SSR SDK caller cannot automatically deliver cookie changes to the browser. Each device sign-in has an independent session; sign-out revokes only that session. Native failed-logout retries retain the original credential in memory only; app termination can lose the retry while the server session remains valid until expiry.
 
-Passwordless email codes are available alongside passwords through Better Auth's native `emailOTP` plugin: six digits, five minutes, three guesses, hashed storage, one use and rotated resends. Sending and verification are throttled in the database using Cloudflare's `CF-Connecting-IP`, not untrusted `X-Forwarded-For`. A successful code sign-in proves email ownership. On first proof for an existing unverified account, Better Auth revokes old sessions and removes unproven account links/passwords; already verified accounts retain their password. See the [auth guide](../../docs/stack/auth-guide.md#email-code-access). Password recovery, MFA, social providers, organizations and account deletion have no product flows configured.
+Passwordless email codes are available alongside passwords through Better Auth's native `emailOTP` plugin: six digits, five minutes, three guesses, hashed storage, one use and rotated resends. Sending and verification are throttled in the database using Cloudflare's `CF-Connecting-IP`, not untrusted `X-Forwarded-For`. A successful code sign-in proves email ownership. On first proof for an existing unverified account, Better Auth revokes old sessions and removes unproven account links/passwords; already verified accounts retain their password. Password recovery, optional GitHub/X and SIWE access, verified email changes and subscription-aware account deletion are implemented. See the [auth guide](../../docs/stack/auth-guide.md#email-code-access). MFA and organizations remain outside this scope.
 
-Local sending captures private JSON messages under `.local/emails` in this app's working directory; change `AUTH_EMAIL_DIRECTORY` if needed. Open the recipient's latest file privately to get the code. Never serve/log/commit those files; delete them after testing. No email leaves the machine. Deployed sending uses the restricted Cloudflare Email binding and `emailFrom` in the workspace's `infra/project.ts`; Cloudflare domain onboarding and delivery acceptance remain operator tasks. No local command automatically sends through Cloudflare.
+Local sending captures private JSON messages (`to`, `subject`, `text`, `html`) under `.local/emails` in this app's working directory; change `AUTH_EMAIL_DIRECTORY` if needed. Open the recipient's latest file privately to get the code. Never serve/log/commit those files; delete them after testing. No email leaves the machine. Deployed sending passes both body alternatives to the restricted Cloudflare Email binding and `emailFrom` in the workspace's `infra/project.ts`; Cloudflare domain onboarding and delivery acceptance remain operator tasks. No local command automatically sends through Cloudflare.
+
+Customize `authEmailBrand.name` and the common inline HTML shell in `src/lib/auth-email.ts` for your application. Purpose-specific and shared English copy lives in the API's own `src/i18n/index.ts`; see [interface copy](../../docs/i18n.md) for adding a typed locale later. Sign-in, verification, password recovery and email change share the shell and the same native OTP in HTML and plain text. No remote images, fonts or tracking assets are required. See [transactional email](../../docs/stack/transactional-email.md) for customization, escaping, offline checks and delivery limits. Public email capture still sends no mail.
 
 ## Configuration and deployment
 
@@ -46,6 +50,17 @@ Cloudflare deployments instead use the Better Auth integration's native state-ba
 Use explicit `WEB_ORIGIN` and canonical `BETTER_AUTH_URL` values matching actual public/trusted origins. For a local web portal, configure its exact origin. For deployment, configure actual HTTPS origins through the [infrastructure README](../../infra/README.md), with D1 bindings and protected runtime secrets. Never derive trust from arbitrary incoming host/forwarded headers, a service-binding request URL or the local `API_URL`. Review trusted client-IP/rate-limit behavior before public exposure rather than trusting caller-supplied forwarding headers.
 
 The deployed web Worker calls the API through a native service binding; native/MCP clients retain explicit HTTP(S) origins. Service bindings do not bypass API authorization, origin/CSRF protections or no-store. Local dev/checks remain offline. No cloud operation—not even Alchemy plan/state bootstrap—is authorized by this README. Read [deployment](../../docs/stack/deployment.md) and [operations](../../docs/stack/operations.md) before any approved release.
+
+## Pre-launch registration
+
+Local `PRE_LAUNCH=true` closes new password, OTP, OAuth and SIWE accounts on the
+server, including direct/native requests, while existing identities and sessions
+retain their normal access. Deployed stages use the versioned
+`project.stages.<stage>.preLaunch` boolean in `infra/project.ts`, not a client URL
+or flag. The default is `false`; set it back to `false` to reopen registration.
+Public capture, profile and billing routes are not gated. See the
+[auth policy](../../docs/stack/auth-guide.md#pre-launch-registration-policy) for
+native error codes, safe unverified-account promotion and rollout boundaries.
 
 ## Data and migrations
 

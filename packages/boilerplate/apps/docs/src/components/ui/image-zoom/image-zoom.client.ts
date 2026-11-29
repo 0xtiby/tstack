@@ -7,6 +7,7 @@ import {
   mount,
   unlockScroll,
 } from '@cloudflare/nimbus-docs/client';
+import { messages } from '@/i18n';
 
 // Below this gain, zooming isn't worth a button (a phone screenshot already
 // fills the column).
@@ -53,7 +54,7 @@ mount('[data-nb-image-zoom]', (root) => {
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute(
       'aria-label',
-      img.alt ? `Enlarge image: ${img.alt}` : 'Enlarge image',
+      img.alt ? messages.actions.enlargeAlt(img.alt) : messages.actions.enlarge,
     );
     button.style.display = display === 'inline' ? 'inline-block' : 'block';
     target.replaceWith(button);

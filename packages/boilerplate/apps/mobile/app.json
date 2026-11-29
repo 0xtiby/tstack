@@ -3,10 +3,20 @@
     "name": "TStack",
     "slug": "tstack-mobile",
     "scheme": "tstack",
-    "plugins": ["expo-secure-store"],
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow TStack to select your account avatar.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android"],
     "ios": {
       "supportsTablet": true

@@ -1,0 +1,68 @@
+---
+import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
+import { Image } from 'astro:assets';
+import { render } from 'astro:content';
+import SiteLayout from '../../layouts/site-layout.astro';
+import { site } from '../../config/site';
+import { formatPostDate, getPublishedPosts } from '../../lib/blog';
+import '../../styles/blog.css';
+import { messages } from '../../i18n';
+
+export const getStaticPaths = (async () => {
+  const posts = await getPublishedPosts();
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<SiteLayout
+  config={{
+    ...site,
+    metadata: {
+      title: post.data.title,
+      description: post.data.description,
+      image: post.data.cover?.src.src,
+      imageAlt: post.data.cover?.alt,
+    },
+  }}
+  article={{ date: post.data.date, author: post.data.author }}
+>
+  <div class="container section blog-article">
+    <a class="text-link blog-back" href="/blog">
+      {messages.blog.back}
+    </a>
+    <article aria-labelledby="article-title">
+      <header class="blog-article-header">
+        <div class="blog-meta">
+          <time datetime={post.data.date}>
+            {formatPostDate(post.data.date)}
+          </time>
+          <span>{messages.blog.author(post.data.author)}</span>
+        </div>
+        <h1 id="article-title">{post.data.title}</h1>
+        <p class="blog-description">{post.data.description}</p>
+        {post.data.tags.length > 0 && (
+          <ul class="blog-tags" aria-label={messages.blog.tags}>
+            {post.data.tags.map((tag) => (
+              <li>{tag}</li>
+            ))}
+          </ul>
+        )}
+        {post.data.cover && (
+          <Image
+            class="blog-cover"
+            src={post.data.cover.src}
+            alt={post.data.cover.alt}
+            loading="eager"
+          />
+        )}
+      </header>
+      <div class="blog-prose">
+        <Content />
+      </div>
+    </article>
+  </div>
+</SiteLayout>

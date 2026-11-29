@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { messages } from '@/i18n';
 import Header from '../components/Header.astro';
 import { withBase } from '@cloudflare/nimbus-docs/runtime';
 
@@ -11,8 +12,8 @@ const homeHref = withBase('/', import.meta.env.BASE_URL);
 ---
 
 <BaseLayout
-  title="Page not found"
-  description="The page you're looking for doesn't exist."
+  title={messages.notFound.title}
+  description={messages.notFound.description}
   noindex
 >
   <div class="flex flex-col min-h-screen">
@@ -27,16 +28,16 @@ const homeHref = withBase('/', import.meta.env.BASE_URL);
         class="mt-2 text-foreground leading-tight"
         style="font-size: var(--nb-h1-size); font-weight: var(--nb-h1-weight); letter-spacing: var(--nb-h1-tracking);"
       >
-        Page not found
+        {messages.notFound.title}
       </h1>
       <p class="mt-2 text-[1.0625rem] text-muted-foreground leading-relaxed">
-        The page you're looking for doesn't exist or has moved.
+        {messages.notFound.body}
       </p>
       <a
         href={homeHref}
         class="mt-8 inline-block rounded-lg border border-border px-4 py-2 font-medium text-foreground no-underline transition-colors hover:border-border-strong"
       >
-        Back home
+        {messages.notFound.home}
       </a>
     </main>
   </div>

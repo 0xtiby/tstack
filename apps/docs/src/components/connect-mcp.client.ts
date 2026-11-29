@@ -1,4 +1,5 @@
 import { mount } from '@cloudflare/nimbus-docs/client';
+import { messages } from '@/i18n';
 
 const RESET_MS = 1500;
 
@@ -23,11 +24,13 @@ function initConnectMcp(root: HTMLElement): () => void {
       copied = false;
     }
     if (!root.isConnected) return;
-    label.textContent = copied ? 'Copied' : "Couldn't copy";
+    label.textContent = copied
+      ? messages.actions.copied
+      : messages.actions.copyFailed;
     if (status)
       status.textContent = copied
-        ? 'MCP server URL copied'
-        : "Couldn't copy the MCP server URL";
+        ? messages.actions.mcpCopied
+        : messages.actions.mcpFailed;
     if (timer !== undefined) window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       label.textContent = idle;

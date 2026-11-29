@@ -9,6 +9,7 @@
  * its own type with a rule and an icon.
  */
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { messages } from '@/i18n';
 import { cn } from '@/lib/cn';
 import type { HTMLAttributes } from 'astro/types';
 
@@ -23,10 +24,10 @@ interface Props extends HTMLAttributes<'aside'> {
 const { type = 'note', title, icon, class: className, ...attrs } = Astro.props;
 
 const defaults: Record<string, { label: string; icon: string }> = {
-  note: { label: 'Note', icon: 'ph:info' },
-  tip: { label: 'Tip', icon: 'ph:lightbulb' },
-  caution: { label: 'Caution', icon: 'ph:warning' },
-  danger: { label: 'Danger', icon: 'ph:warning-circle' },
+  note: { label: messages.aside.note, icon: 'ph:info' },
+  tip: { label: messages.aside.tip, icon: 'ph:lightbulb' },
+  caution: { label: messages.aside.caution, icon: 'ph:warning' },
+  danger: { label: messages.aside.danger, icon: 'ph:warning-circle' },
 };
 
 const d = defaults[type] ?? defaults.note;

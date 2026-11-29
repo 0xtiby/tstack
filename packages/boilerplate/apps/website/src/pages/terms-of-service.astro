@@ -1,0 +1,142 @@
+---
+import LegalDocument from '../components/legal-document.astro';
+import { site } from '../config/site';
+---
+
+<LegalDocument
+  title="Terms of Service"
+  description={`Replaceable terms template for ${site.brand.name}: service access, accounts, subscriptions and operator-defined conditions.`}
+>
+  <h2>1. Operator and agreement</h2>
+  <p>
+    These terms concern [PRODUCT_NAME] (the “Service”), operated by
+    [OPERATOR_LEGAL_NAME]. Operator address and required registration details:
+    [OPERATOR_ADDRESS_AND_REGISTRATION]. Contact: [LEGAL_CONTACT]. Define how
+    users enter the agreement and any organization-representative authority:
+    [ACCEPTANCE_PROCESS]. Linking these terms alone does not implement an
+    acceptance record or prove enforceability.
+  </p>
+
+  <h2>2. Service and eligibility</h2>
+  <p>
+    Describe the actual product, included features, limitations and intended
+    users: [SERVICE_DESCRIPTION_AND_ELIGIBILITY]. The starter includes account
+    access and settings, a public commercial website, and optional
+    subscriptions; it does not define your product's business service. Specify
+    age restrictions, permitted territories and any authority required to use
+    it: [AGE_AND_TERRITORY_REQUIREMENTS].
+  </p>
+  <p>
+    If new registrations are closed during pre-launch, existing users may still
+    sign in. Leaving an email on the website or pre-launch form is unverified
+    simple capture, not account creation, a reservation, a purchase or
+    guaranteed access. No confirmation email is sent by that form.
+  </p>
+
+  <h2>3. Accounts and access</h2>
+  <p>
+    Provide accurate account information and protect your password, mailbox,
+    device sessions and any connected wallet. Email/password registration
+    requires email verification; email-code sign-in and optional GitHub, X or
+    wallet sign-in depend on enabled methods. Signing out on one device does not
+    sign out every other device. Report suspected unauthorized access through
+    [SECURITY_CONTACT_AND_PROCESS]. Never share a wallet's private keys with the
+    operator.
+  </p>
+  <p>
+    Specify your account responsibility, recovery and access rules, including
+    any organization use: [ACCOUNT_RULES]. Do not promise account recovery that
+    your configured authentication methods cannot provide.
+  </p>
+
+  <h2>4. Acceptable use</h2>
+  <p>
+    Do not use the Service unlawfully, infringe others' rights, upload malicious
+    content, attempt unauthorized access or disrupt its operation. Define any
+    product-specific restrictions, permitted automation and enforcement or
+    appeal process: [ACCEPTABLE_USE_AND_ENFORCEMENT].
+  </p>
+
+  <h2>5. Content and intellectual property</h2>
+  <p>
+    Identify the rights in your product, branding and other materials,
+    preserving applicable third-party and open-source licenses:
+    [SERVICE_IP_AND_LICENSE]. Users may provide profile information and an
+    avatar. If your product accepts other content, define ownership, the limited
+    permissions needed to operate the service, prohibited content, removal and
+    complaints: [USER_CONTENT_RIGHTS_AND_PROCESS]. This template does not assign
+    all user content to the operator or grant an unrestricted content license.
+  </p>
+
+  <h2>6. Subscriptions, payments and cancellation</h2>
+  <p>
+    When real paid offers are enabled, Polar provides checkout and subscription
+    management. Review the selected plan, currency, billing interval and renewal
+    information at purchase. The starter supports monthly and yearly
+    subscriptions; example offers are labeled and cannot be purchased. Native
+    billing is read-only; purchase and management use the web flow.
+  </p>
+  <p>
+    Define the actual seller or merchant-of-record arrangement, taxes, payment
+    terms, renewal and cancellation timing, price-change notice, trials if any,
+    refunds and statutory withdrawal rights, consistently with checkout and
+    Polar's applicable terms: [COMMERCIAL_TERMS_AND_CONSUMER_RIGHTS]. The
+    starter does not set a blanket no-refund policy. Nothing here should exclude
+    non-waivable consumer rights.
+  </p>
+
+  <h2>7. Suspension, cancellation and account deletion</h2>
+  <p>
+    Specify legitimate suspension or termination grounds, any notice, appeal,
+    export and access consequences: [SUSPENSION_AND_TERMINATION_PROCESS].
+    Account deletion is available in settings with authentication checks. Cancel
+    every renewing subscription before deleting an account. If paid access
+    remains, deletion requires explicit acknowledgement of immediate, permanent
+    access loss; it does not automatically cancel a subscription or provide a
+    refund. Provider uncertainty can prevent deletion until billing status can
+    be checked.
+  </p>
+  <p>
+    Describe the treatment of retained commercial records and any other product
+    data after termination: [POST_TERMINATION_DATA_AND_EXPORT]. Removing an
+    account does not automatically remove a separately captured email address.
+  </p>
+
+  <h2>8. Privacy and third-party services</h2>
+  <p>
+    The included deployment uses Cloudflare hosting, D1 data storage, private R2
+    avatars and Cloudflare Email Sending for authentication messages. Capture
+    forms can use Cloudflare Turnstile for anti-bot checks. Polar and any
+    enabled identity providers have their own applicable terms. Identify
+    provider links, responsibilities and any additional integrations:
+    [THIRD_PARTY_TERMS_AND_RESPONSIBILITIES].
+    {site.links.privacy && (
+      <span>
+        {' '}
+        Read the <a href={site.links.privacy}>Privacy Policy</a> for data
+        handling and contact details.
+      </span>
+    )}
+  </p>
+
+  <h2>9. Availability, warranties and liability</h2>
+  <p>
+    Set your actual support scope, service commitments, maintenance notices,
+    warranties, legally permitted exclusions and liability allocation:
+    [SERVICE_COMMITMENTS_WARRANTIES_AND_LIABILITY]. No uptime commitment,
+    compensation formula, blanket warranty waiver, liability cap or indemnity is
+    supplied by this starter. Have these terms reviewed for your users and
+    applicable mandatory protections rather than assuming a general disclaimer
+    is valid everywhere.
+  </p>
+
+  <h2>10. Disputes and changes</h2>
+  <p>
+    Set governing law, dispute resolution, competent forum and any mandatory
+    consumer exceptions with qualified advice: [GOVERNING_LAW_AND_DISPUTES]. No
+    jurisdiction is selected by this template. Specify how changes to the
+    service or terms are notified, when they take effect and any available
+    choices: [TERMS_CHANGE_NOTICE_PROCESS]. Update the effective and revision
+    dates and provide a working contact at [LEGAL_CONTACT] before publication.
+  </p>
+</LegalDocument>

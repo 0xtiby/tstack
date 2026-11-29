@@ -1,0 +1,88 @@
+---
+import { site, type SiteConfig } from '../config/site';
+
+interface Props {
+  config: SiteConfig;
+  article?: { date: string; author: string };
+}
+
+const { config, article } = Astro.props;
+const { title, description } = config.metadata;
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
+const imagePath = config.metadata.image ?? site.metadata.image;
+const image =
+  Astro.site && imagePath ? new URL(imagePath, Astro.site).href : undefined;
+if (image && !['https:', 'http:'].includes(new URL(image).protocol)) {
+  throw new Error(
+    'Social images must use an HTTP(S) URL or a public asset path.',
+  );
+}
+const imageAlt = config.metadata.imageAlt ?? site.metadata.imageAlt;
+const indexable = import.meta.env.SITE_INDEXABLE;
+const identity = config.identity;
+const structuredData = canonical
+  ? [
+      ...(identity
+        ? [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              '@id': new URL('/#website', Astro.site).href,
+              name: identity.name,
+              url: Astro.site!.href,
+            },
+          ]
+        : []),
+      ...(article
+        ? [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BlogPosting',
+              headline: title,
+              description,
+              url: canonical,
+              mainEntityOfPage: canonical,
+              datePublished: article.date,
+              // The editorial label does not establish a Person or Organization.
+              author: { name: article.author },
+              ...(image ? { image } : {}),
+            },
+          ]
+        : []),
+    ]
+  : [];
+// Script data is not HTML text: prevent content from closing the script element.
+const jsonLd = JSON.stringify(structuredData).replace(/</g, '\\u003c');
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta
+  name="robots"
+  content={indexable ? 'index, follow' : 'noindex, nofollow'}
+/>
+{canonical && <link rel="canonical" href={canonical} />}
+{indexable && Astro.site && (
+  <link rel="sitemap" href={new URL('/sitemap-index.xml', Astro.site).href} />
+)}
+<meta property="og:type" content={article ? 'article' : 'website'} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+{image && <meta property="og:image" content={image} />}
+{image && <meta name="twitter:image" content={image} />}
+{image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+{image && imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
+{article && (
+  <meta
+    property="article:published_time"
+    content={`${article.date}T00:00:00Z`}
+  />
+)}
+{article && <meta name="author" content={article.author} />}
+{structuredData.length > 0 && (
+  <script type="application/ld+json" is:inline set:html={jsonLd} />
+)}

@@ -11,6 +11,7 @@
  *   </Pagination>
  */
 import { cn } from '@/lib/cn';
+import { messages } from '@/i18n';
 import type { HTMLAttributes } from 'astro/types';
 import type { PrevNext } from '@cloudflare/nimbus-docs/types';
 import { withBase } from '@cloudflare/nimbus-docs/runtime';
@@ -32,8 +33,8 @@ interface Props extends HTMLAttributes<'nav'> {
 
 const {
   prevNext,
-  prevLabel = 'Previous',
-  nextLabel = 'Next',
+  prevLabel = messages.navigation.previous,
+  nextLabel = messages.navigation.next,
   keys = true,
   class: className,
   ...attrs
@@ -45,7 +46,7 @@ const next = composed ? undefined : prevNext?.next;
 
 {(composed || prev || next) && (
   <nav
-    aria-label="Pagination"
+    aria-label={messages.navigation.pagination}
     data-slot="pagination"
     class={cn('mt-12', className)}
     {...attrs}

@@ -43,6 +43,9 @@ it('preserves an existing account, password and session through Alchemy/Bun adop
         .getSetCookie()
         .map((value) => value.split(';')[0])
         .join('; ');
+      // Verified legacy accounts retain access; unverified legacy sessions are
+      // deliberately rejected by the new authorization policy.
+      database.exec('UPDATE user SET emailVerified = 1');
     } finally {
       database.close();
     }

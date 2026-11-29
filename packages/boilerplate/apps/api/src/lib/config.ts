@@ -2,6 +2,39 @@ import { Config, Effect, Redacted, Schema } from 'effect';
 
 const Port = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 65535 }));
 
+export const socialProvidersConfig = Effect.gen(function* () {
+  const githubId = yield* Config.String('GITHUB_CLIENT_ID').pipe(
+    Config.withDefault(''),
+  );
+  const githubSecret = yield* Config.Redacted('GITHUB_CLIENT_SECRET').pipe(
+    Config.withDefault(Redacted.make('')),
+  );
+  const twitterId = yield* Config.String('TWITTER_CLIENT_ID').pipe(
+    Config.withDefault(''),
+  );
+  const twitterSecret = yield* Config.Redacted('TWITTER_CLIENT_SECRET').pipe(
+    Config.withDefault(Redacted.make('')),
+  );
+  return {
+    ...(githubId && Redacted.value(githubSecret)
+      ? {
+          github: {
+            clientId: githubId,
+            clientSecret: Redacted.value(githubSecret),
+          },
+        }
+      : {}),
+    ...(twitterId && Redacted.value(twitterSecret)
+      ? {
+          twitter: {
+            clientId: twitterId,
+            clientSecret: Redacted.value(twitterSecret),
+          },
+        }
+      : {}),
+  };
+});
+
 export const apiConfig = Effect.gen(function* () {
   const port = yield* Config.schema(Port, 'PORT').pipe(
     Config.withDefault(4000),
@@ -24,5 +57,18 @@ export const apiConfig = Effect.gen(function* () {
       new Error('BETTER_AUTH_SECRET must contain at least 32 characters'),
     );
   }
-  return { port, filename, webOrigin, baseURL, secret, emailDirectory };
+  const socialProviders = yield* socialProvidersConfig;
+  const preLaunch = yield* Config.Boolean('PRE_LAUNCH').pipe(
+    Config.withDefault(false),
+  );
+  return {
+    port,
+    filename,
+    webOrigin,
+    baseURL,
+    secret,
+    emailDirectory,
+    socialProviders,
+    preLaunch,
+  };
 });

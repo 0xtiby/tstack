@@ -1,16 +1,37 @@
 ---
-title: Welcome to tstack
-description: The starting point for tstack documentation.
+title: TStack developer guides
+description: Start a standalone SaaS workspace and understand its shipped architecture and limits.
 sidebar:
   order: 0
 ---
 
-Welcome to the tstack documentation.
+TStack combines a standalone SaaS workspace with an engineering harness. This
+branch is a work in progress, not a promise of production readiness. These guides
+describe the current implementation, not the older V1 stack.
 
-This documentation is at its starting point. Product guides and reference
-material will be added as the project develops.
+## Start here
 
-## Source code
+- [Start and copy the workspace](/getting-started): prerequisites, separate installs,
+  local configuration and a manual standalone copy. There is no generator CLI.
+- [Architecture and commands](/architecture): the application boundaries, Effect
+  contract, SDK and runtime responsibilities.
+- [Engineering harness](/harness): copied guidance and agent workflows, without
+  automatic synchronization or additional execution permissions.
 
-Browse the [tstack repository](https://github.com/bity-labs/tstack) for the source
-code and workspace setup instructions.
+## Build your product
+
+Use [authentication](/authentication), [account settings](/account),
+[email and R2](/email-storage), and [subscriptions](/billing) for the shipped
+web/native capabilities. Customize the [commercial website](/website),
+[capture and pre-launch](/capture-prelaunch), and [blog and SEO](/blog-seo)
+before publishing your own content.
+
+Run the [development checks](/development) and review the
+[Cloudflare deployment gates](/deployment) before any remote operation.
+Local checks do not establish live email delivery, paid checkout, provider
+callbacks, device behavior or disaster recovery.
+
+This site is TStack's developer documentation. The independent
+`packages/boilerplate/apps/docs` site is your product's public help, not a second
+copy of these technical manuals. Source and detailed operator runbooks live in
+the [TStack repository](https://github.com/bity-labs/tstack).

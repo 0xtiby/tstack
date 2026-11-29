@@ -1,0 +1,106 @@
+---
+import type { SiteConfig } from '../config/site';
+import { messages } from '../i18n';
+
+interface Props {
+  config: SiteConfig;
+}
+const { config } = Astro.props;
+const links = [
+  ...(config.features.enabled
+    ? [{ label: config.labels.features, href: '/#features' }]
+    : []),
+  ...(config.pricing.enabled
+    ? [{ label: config.labels.pricing, href: '/#pricing' }]
+    : []),
+  ...(config.links.blog
+    ? [{ label: config.footer.blog, href: config.links.blog }]
+    : []),
+  ...(config.links.docs
+    ? [{ label: config.footer.docs, href: config.links.docs }]
+    : []),
+  ...config.navigation,
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a
+      class="wordmark"
+      href="/"
+      aria-label={`${config.brand.name} ${config.labels.home}`}
+    >
+      <span class="brand-symbol" aria-hidden="true">
+        ✳
+      </span>
+      {config.brand.name}
+    </a>
+    <label class="theme-select">
+      <span>{messages.theme.label}</span>
+      <select aria-label={messages.theme.label} data-theme-select>
+        <option value="system" selected>
+          {messages.theme.system}
+        </option>
+        <option value="light">{messages.theme.light}</option>
+        <option value="dark">{messages.theme.dark}</option>
+      </select>
+    </label>
+    {(links.length > 0 || config.links.app) && (
+      <>
+        <nav class="desktop-nav" aria-label={messages.navigation.main}>
+          {links.map((link) => (
+            <a href={link.href}>{link.label}</a>
+          ))}
+          {config.links.app && (
+            <a class="button button-small" href={config.links.app}>
+              {config.labels.app}
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </nav>
+        <details class="mobile-nav">
+          <summary>
+            {config.labels.menu}
+            <span aria-hidden="true">＋</span>
+          </summary>
+          <nav aria-label={messages.navigation.mobile}>
+            {links.map((link) => (
+              <a href={link.href}>{link.label}</a>
+            ))}
+            {config.links.app && (
+              <a href={config.links.app}>
+                {config.labels.app}
+                <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </nav>
+        </details>
+      </>
+    )}
+  </div>
+</header>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.mobile-nav');
+  if (menu) {
+    menu.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a'))
+        menu.open = false;
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Node && !menu.contains(event.target))
+        menu.open = false;
+    });
+    window
+      .matchMedia('(min-width: 56rem)')
+      .addEventListener('change', (event) => {
+        if (event.matches) menu.open = false;
+      });
+  }
+</script>

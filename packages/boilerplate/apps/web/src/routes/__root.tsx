@@ -6,6 +6,8 @@ import {
 } from '@tanstack/react-router';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import stylesheet from '../styles.css?url';
+import themeInit from '../lib/theme-init.js?raw';
+import { defaultLocale, messages } from '../i18n';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
@@ -13,7 +15,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { title: 'TStack · Workspace' },
+        { title: messages.home.title },
       ],
       links: [{ rel: 'stylesheet', href: stylesheet }],
     }),
@@ -24,8 +26,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function Root() {
   const { queryClient } = Route.useRouteContext();
   return (
-    <html lang="en">
+    <html lang={defaultLocale} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
         <HeadContent />
       </head>
       <body>

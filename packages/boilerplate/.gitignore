@@ -16,6 +16,7 @@ storybook-static/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.sqlite.avatars/
 
 # Local environment and logs
 .local/

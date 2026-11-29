@@ -1,0 +1,47 @@
+---
+import type { SiteConfig } from '../config/site';
+import { messages } from '../i18n';
+
+interface Props {
+  config: SiteConfig;
+}
+const { config } = Astro.props;
+const links = [
+  { label: config.footer.docs, href: config.links.docs },
+  { label: config.footer.blog, href: config.links.blog },
+  {
+    label: config.footer.support,
+    href: config.links.supportEmail
+      ? `mailto:${config.links.supportEmail}`
+      : undefined,
+  },
+  { label: config.footer.privacy, href: config.links.privacy },
+  { label: config.footer.terms, href: config.links.terms },
+].filter((link) => link.href);
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <a class="wordmark" href="/">
+          {config.brand.name}
+        </a>
+        <p>{config.footer.note}</p>
+      </div>
+      {links.length > 0 && (
+        <nav aria-label={messages.navigation.footer}>
+          {links.map((link) => (
+            <a href={link.href}>{link.label}</a>
+          ))}
+        </nav>
+      )}
+    </div>
+    <div class="footer-bottom">
+      <span>
+        © {new Date().getFullYear()} {config.brand.name}
+      </span>
+      <span>{config.brand.tagline}</span>
+    </div>
+  </div>
+</footer>

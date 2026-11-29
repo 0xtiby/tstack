@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ApiStatus } from '../features/system';
+import { ThemeSelect } from '../components/theme-select';
+import { messages } from '../i18n';
 
 export const Route = createFileRoute('/')({ component: Home });
 
@@ -10,21 +12,19 @@ function Home() {
         <a className="wordmark" href="/">
           tstack<span>/</span>
         </a>
+        <ThemeSelect />
         <Link to="/account" className="environment">
-          Your account →
+          {messages.home.account}
         </Link>
       </header>
       <main>
-        <p className="eyebrow">YOUR STARTING POINT</p>
+        <p className="eyebrow">{messages.home.eyebrow}</p>
         <h1>
-          A clean start.
+          {messages.home.heading}
           <br />
-          <span>Ready to build.</span>
+          <span>{messages.home.accent}</span>
         </h1>
-        <p className="intro">
-          Your application, connected through one typed API contract. No product
-          assumptions. Just the foundation.
-        </p>
+        <p className="intro">{messages.home.intro}</p>
         <ApiStatus />
         <div className="foundation">
           <span>TanStack Start</span>
@@ -33,7 +33,7 @@ function Home() {
           <span>Orval SDK</span>
         </div>
       </main>
-      <footer>One workspace. Independent applications.</footer>
+      <footer>{messages.home.footer}</footer>
     </div>
   );
 }

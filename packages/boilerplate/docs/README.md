@@ -7,6 +7,7 @@ These files guide work on the standalone SaaS repository. They are separate from
 - [Context](context.md): actual starter capabilities, domain vocabulary and limits; customize it when the product is defined.
 - [Coding standards](coding-standards.md): file naming, tests and validation commands.
 - [Feature architecture](feature-architecture.md): module ownership, public imports and examples.
+- [Interface copy](i18n.md): app-local typed dictionaries, current English-only scope and content/configuration boundaries.
 - [Effect API](stack/api-effect.md): contracts, Bun local fixtures, Worker/D1 runtime and SDK generation.
 - [TanStack Start](stack/web-tanstack-start.md): routing, session guards, SSR and client mutations. This is not a Next.js application.
 - [Expo](stack/mobile-expo.md): native features, clients, tests and Storybook.

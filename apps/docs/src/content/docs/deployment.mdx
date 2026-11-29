@@ -1,0 +1,107 @@
+---
+title: Cloudflare deployment and limits
+description: Review the supported topology, explicit activation and unresolved live acceptance gates before remote execution.
+sidebar:
+  order: 12
+---
+
+Cloudflare is the supported SaaS deployment target. Alchemy and integrations
+are pinned to `2.0.0-beta.87`. API/web run on workerd with `nodejs_compat`, not
+Bun; D1 stores auth/business data, private R2 stores avatars and static Workers
+serve website/docs. Deployed web-to-API uses a native service binding. Expo
+continues to use explicit HTTPS and needs a separate native distribution flow.
+
+This guide is **not authorization** for cloud execution. Even Alchemy plan/dev
+can bootstrap remote state and incur charges. No cloud deployment, email
+delivery, provider checkout, migration adoption or recovery drill is proven by
+local checks. There is no supported self-hosting/container/VM deployment path.
+
+## Prepare a project identity
+
+Edit the standalone `infra/project.ts` and review `infra/README.md`. Version a
+stable distinct `name`, account/zone IDs, zone, explicit state Worker, sender and
+four domains per stage (web, API, website, docs). Distributed IDs are empty to
+fail before provider loading. Keep credentials out of this file.
+
+Application resources use `<name>-cloudflare-<stage>-<role>`. Names/stages isolate
+resources; changing them does not move data. Preserve existing D1/state/logical
+identities rather than renaming for tidiness. The pinned backend has auxiliary
+account-wide naming limitations; not every internal resource can be promised a
+stage prefix. Resolve identity gaps explicitly before execution.
+
+Deployed Better Auth generates and retains a secret per stack/stage through
+Alchemy state and injects a Worker secret binding. Preserve state, recovery
+material and `BetterAuthSecret` identity. Existing external-secret deployments
+need separately reviewed adoption, not a silent switch to a new random value.
+Local Bun still needs its own explicit stable secret.
+
+## Review before remote operations
+
+1. Run offline `pnpm check` at the exact revision. Review actual migrations,
+   runtime limits, bindings and public origins.
+2. Identify account, stage, state and existing resources. Serialize CLI/CI
+   mutations. Obtain separate approval for remote plan/state bootstrap.
+3. Review the resulting resource diff, especially D1/state replacements, secret
+   regeneration, routes and migrations. Obtain approval for those changes.
+4. Execute only the source runbook's reconciled flow. Inspect state/resources
+   after partial failure before retrying. Do not erase state to force success.
+
+The exact CLI syntax and outputs belong in `infra/README.md`, not an inferred
+historical deployment command. Supplying credentials is not approval.
+
+## Activate standalone branch releases deliberately
+
+The copied `.github/workflows/ci.yml` calls `deploy.yml` only after full checks
+succeed for the same pushed commit. Pushes to `staging` target staging; pushes
+to `main` target production. Pull requests/other branches do not deploy. Nested
+workflows inside TStack are distributed source, not active TStack deployments.
+
+Before setting repository variable `ALCHEMY_DEPLOY_ENABLED=true`:
+
+- Configure branch-restricted environments `cloudflare-staging` (staging) and
+  `cloudflare-production` (main), with branch protection and required checks.
+- Supply scoped `CLOUDFLARE_API_TOKEN`; deployment auth secret generation is
+  state-owned, not a GitHub `BETTER_AUTH_SECRET`. In each protected environment,
+  configure enabled integrations' secrets: `POLAR_ACCESS_TOKEN`,
+  `POLAR_WEBHOOK_SECRET`, `TURNSTILE_SECRET_KEY`, and OAuth pairs
+  `OAUTH_GITHUB_CLIENT_ID`/`OAUTH_GITHUB_CLIENT_SECRET` and
+  `OAUTH_TWITTER_CLIENT_ID`/`OAUTH_TWITTER_CLIENT_SECRET`. The workflow maps OAuth
+  names to the API's `GITHUB_*`/`TWITTER_*` inputs; GitHub reserves secret names
+  starting with `GITHUB_`. Secrets are scoped to Alchemy apply, not install or
+  offline checks, and must never be public build values.
+- Set separate non-secret environment variables `VITE_AUTH_GITHUB` and
+  `VITE_AUTH_TWITTER` to exactly `true` for configured web providers, plus
+  `VITE_WALLETCONNECT_PROJECT_ID` for wallet UI. Public Turnstile keys and capture
+  settings stay in `infra/project.ts`; site URLs and Polar environment derive
+  from topology/stage. Native `EXPO_PUBLIC_*` values use a separate build flow.
+- Customize project settings and approve initial bootstrap, migrations, costs
+  and recovery prerequisites. Review domain/email/Turnstile onboarding separately.
+
+Activation grants standing approval for routine CI-gated releases, including
+initial bootstrap and reviewed migrations. It does not approve local CLI work,
+teardown, restore or identity/data migration. Existing GitHub protection rules
+can pause a job; no manual dispatch or stage selector is provided. Stage
+concurrency does not cancel an active apply, but may replace a pending run.
+Promotion merges reviewed code, not staging data. Setting the flag false skips
+future jobs; it does not stop an apply already running.
+
+## Data, limits and acceptance
+
+Append business SQL in `apps/api/migrations`; Better Auth owns auth migrations.
+Never edit applied SQL or reset migration registries. Local SQLite does not
+automatically migrate to D1. Review compatibility, accounts/sessions, retained
+secret and histories, then rehearse an isolated transfer before approved cutover.
+D1 is not filesystem SQLite: review current transaction/batch, query, CPU,
+memory and request limits for the actual account and pinned adapters.
+
+Before calling a stage ready, record real HTTPS routing, service-binding use,
+SSR/auth/cookie isolation, no-store and missing-storage failure; persistence
+across redeploy; email/domain and Turnstile behavior; catalog/provider lifecycle;
+and static assets, docs search, exports and canonical links. Validate native
+providers/networking on actual iOS/Android development builds separately.
+
+Use `docs/stack/operations.md` for approved D1 export and **isolated** restore.
+An export is not a proven backup. Preserve the live database, state and secret;
+review recovery-point data loss before traffic cutover. Code rollback does not
+restore data. No HA, automatic failover, backup schedule, recovery SLA or
+zero-downtime guarantee is configured or asserted.

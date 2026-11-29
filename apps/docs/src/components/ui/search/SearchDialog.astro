@@ -1,12 +1,13 @@
 ---
 import Icon from '@cloudflare/nimbus-docs/components/Icon.astro';
+import { messages } from '@/i18n';
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog';
 import { ShortcutsToggle } from '@/components/ui/shortcuts';
 ---
 
 <Dialog
   data-slot="search-dialog"
-  aria-label="Search documentation"
+  aria-label={messages.search.dialog}
   data-search-dialog
 >
   <DialogContent class="max-w-xl bg-muted shadow-xl ring-border">
@@ -24,7 +25,7 @@ import { ShortcutsToggle } from '@/components/ui/shortcuts';
           aria-autocomplete="list"
           aria-controls="search-listbox"
           type="text"
-          placeholder="Search documentation…"
+          placeholder={messages.search.placeholder}
           class="min-w-0 flex-1 border-0 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           autocomplete="off"
           spellcheck="false"
@@ -42,14 +43,14 @@ import { ShortcutsToggle } from '@/components/ui/shortcuts';
           role="status"
           class="py-8 text-center text-sm text-muted-foreground"
         >
-          Type to search…
+          {messages.search.idle}
         </p>
         <!-- Hidden while it has no options: an empty listbox is invalid. -->
         <div
           data-search-results
           role="listbox"
           id="search-listbox"
-          aria-label="Results"
+          aria-label={messages.search.results}
           aria-orientation="vertical"
           hidden
         ></div>
@@ -57,9 +58,9 @@ import { ShortcutsToggle } from '@/components/ui/shortcuts';
     </div>
 
     <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-xs text-muted-foreground">
-      <span>↑↓ navigate</span>
-      <span>↵ select</span>
-      <span>Esc close</span>
+      <span>{messages.search.navigate}</span>
+      <span>{messages.search.select}</span>
+      <span>{messages.search.close}</span>
       <ShortcutsToggle class="ms-auto" />
     </div>
   </DialogContent>

@@ -1,4 +1,6 @@
 ---
+import { messages } from '@/i18n';
+
 interface Props {
   /** Absolute or site-relative URL for this page's markdown version, or
    *  `null` when the page has no per-page Markdown (a non-default
@@ -15,37 +17,38 @@ const { markdownUrl, llmsUrl } = Astro.props;
 {/* Read by screen readers and agents; out of the Tab order, so keyboard users
     don't land on links they can't see. Nothing to point at, nothing said. */}
 {(markdownUrl || llmsUrl) && (
-  <aside class="sr-only" aria-label="For AI agents" data-ai-agent-directive>
+  <aside
+    class="sr-only"
+    aria-label={messages.agents.label}
+    data-ai-agent-directive
+  >
     {markdownUrl && llmsUrl ? (
       <Fragment>
-        This page is available in Markdown format. Markdown is recommended for
-        AI consumption. See{' '}
+        {messages.agents.markdown}{' '}
         <a tabindex="-1" href={markdownUrl}>
           {markdownUrl}
         </a>{' '}
-        for this page, or
+        {messages.agents.thisPageOr}{' '}
         <a tabindex="-1" href={llmsUrl}>
           {llmsUrl}
         </a>{' '}
-        for the full documentation index.
+        {messages.agents.index}
       </Fragment>
     ) : markdownUrl ? (
       <Fragment>
-        This page is available in Markdown format. Markdown is recommended for
-        AI consumption. See{' '}
+        {messages.agents.markdown}{' '}
         <a tabindex="-1" href={markdownUrl}>
           {markdownUrl}
         </a>{' '}
-        for this page.
+        {messages.agents.thisPage}
       </Fragment>
     ) : (
       <Fragment>
-        See{' '}
+        {messages.agents.see}{' '}
         <a tabindex="-1" href={llmsUrl}>
           {llmsUrl}
         </a>{' '}
-        for the full documentation index. Markdown is recommended for AI
-        consumption.
+        {messages.agents.indexOnly}
       </Fragment>
     )}
   </aside>

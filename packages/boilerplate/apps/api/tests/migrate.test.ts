@@ -67,7 +67,7 @@ it('migrates the local development database under Bun without losing existing da
         database
           .prepare('SELECT COUNT(*) AS count FROM __alchemy_migrations')
           .get(),
-      ).toEqual({ count: 1 });
+      ).toEqual({ count: 3 });
       expect(
         database.prepare('SELECT name FROM effect_sql_migrations').get(),
       ).toEqual({ name: 'metadata' });
