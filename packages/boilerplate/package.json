@@ -16,12 +16,16 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "turbo run lint",
-    "test": "turbo run test --concurrency=1",
+    "architecture:graph": "node scripts/check-graph.mjs",
+    "architecture:structure": "node scripts/check-structure.mjs",
+    "architecture:test": "node --test scripts/*.test.mjs",
+    "architecture:check": "pnpm architecture:structure && pnpm architecture:graph",
+    "test": "pnpm architecture:test && turbo run test --concurrency=1",
     "typecheck": "turbo run typecheck",
     "infra:typecheck": "tsc -p infra/tsconfig.json",
     "infra:test": "vitest run infra",
     "infra:check": "pnpm infra:typecheck && pnpm infra:test",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm infra:check && pnpm test && pnpm build && pnpm storybook:build"
+    "check": "pnpm format:check && pnpm lint && pnpm architecture:check && pnpm typecheck && pnpm infra:check && pnpm test && pnpm build && pnpm storybook:build"
   },
   "devDependencies": {
     "@alchemy.run/better-auth": "2.0.0-beta.87",
@@ -32,6 +36,7 @@
     "@effect/platform-node": "4.1.5",
     "@types/bun": "1.4.5",
     "alchemy": "2.0.0-beta.87",
+    "dependency-cruiser": "18.9.0",
     "effect": "4.1.5",
     "eslint": "10.15.0",
     "kysely": "0.29.4",

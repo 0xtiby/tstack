@@ -6,6 +6,7 @@ import { BillingProvider } from './billing-provider.js';
 import {
   BillingUnavailable,
   EntitlementRequired,
+  InvalidBillingRequest,
   Subscription,
 } from './billing.schema.js';
 
@@ -39,112 +40,104 @@ export const billingService = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const provider = yield* BillingProvider;
   const { catalog } = provider;
-  const deletionCheck = Effect.fn('billingDeletionCheck')(
-    function* (userId: string) {
-      const known = yield* sql<{
-        environment: string;
-        id: string;
-        customer_id: string;
-      }>`SELECT environment, id, customer_id FROM billing_subscriptions WHERE user_id = ${userId}`;
-      if (known.some((row) => row.environment !== provider.environment))
-        return yield* Effect.fail(
-          new Error('Commercial references require another environment'),
-        );
-      const client = provider.client;
-      if (!client) {
-        // The untouched starter has no provider to query. Once billing has
-        // been configured, missing credentials are uncertainty, not consent.
-        if (
-          catalog.example &&
-          Object.keys(provider.bindings.revisions).length === 0 &&
-          known.length === 0
-        )
-          return { allowed: true, forfeitsRemainingAccess: false };
-        return yield* Effect.fail(new Error('Provider verification required'));
-      }
-      const subscriptions = new Map<string, models.Subscription>();
-      let page = 1;
-      let maxPage: number;
-      do {
-        const result = yield* Effect.tryPromise(() =>
-          client.subscriptions.list({
-            external_customer_id: userId,
-            page,
-            limit: 100,
-          }),
-        );
-        maxPage = result.pagination.max_page;
-        if (!Number.isInteger(maxPage) || maxPage < 0)
-          return yield* Effect.fail(
-            new Error('Incomplete provider pagination'),
-          );
-        for (const subscription of result.items) {
-          if (subscription.customer.external_id !== userId)
-            return yield* Effect.fail(
-              new Error('Unexpected subscription owner'),
-            );
-          subscriptions.set(subscription.id, subscription);
-        }
-        page++;
-      } while (page <= maxPage);
-      // A removed/changed external customer association must not hide a known
-      // contract. Read missing references individually; 404s also fail closed.
-      for (const row of known) {
-        if (subscriptions.has(row.id)) continue;
-        const subscription = yield* Effect.tryPromise(() =>
-          client.subscriptions.get(row.id),
-        );
-        if (
-          subscription.id !== row.id ||
-          subscription.customer_id !== row.customer_id
-        )
-          return yield* Effect.fail(
-            new Error('Unexpected subscription reference'),
-          );
-        subscriptions.set(subscription.id, subscription);
-      }
-      const now = yield* Clock.currentTimeMillis;
-      let allowed = true;
-      let forfeitsRemainingAccess = false;
-      for (const subscription of subscriptions.values()) {
-        // Polar documents these four statuses as ended. Paused, past_due and
-        // incomplete can still resume/renew; lack of current rights is not cancellation.
-        if (
-          ['canceled', 'unpaid', 'incomplete_expired', 'trial_ended'].includes(
-            subscription.status,
-          )
-        )
-          continue;
-        if (
-          !['active', 'trialing', 'past_due', 'paused', 'incomplete'].includes(
-            subscription.status,
-          )
-        )
-          return yield* Effect.fail(new Error('Unknown subscription status'));
-        if (subscription.cancel_at_period_end !== true) allowed = false;
-        if (
-          ['active', 'trialing'].includes(subscription.status) &&
-          subscription.ended_at === null
-        ) {
-          const end = Date.parse(subscription.current_period_end);
-          if (!Number.isFinite(end))
-            return yield* Effect.fail(new Error('Invalid subscription period'));
-          if (now < end) forfeitsRemainingAccess = true;
-        }
-      }
-      return {
-        allowed,
-        forfeitsRemainingAccess: allowed && forfeitsRemainingAccess,
-      };
-    },
-    Effect.mapError(
-      () =>
-        new BillingUnavailable({
-          message:
-            'Unable to verify subscriptions. Account deletion is unavailable; please retry.',
+  const unavailable = () =>
+    new BillingUnavailable({
+      message: 'Billing is unavailable. Please try again later.',
+    });
+  const createCheckout = Effect.fn('createCheckout')(function* (
+    user: { id: string; email: string; name: string },
+    revisionId: string,
+  ) {
+    const revision = catalog.revisions.find(
+      (item) => item.id === revisionId && item.available,
+    );
+    const binding = revision && provider.bindings.revisions[revision.id];
+    if (!revision || !binding || catalog.example)
+      return yield* new InvalidBillingRequest({
+        message: 'This offer is not available for purchase',
+      });
+    const client = provider.client;
+    if (!client) return yield* unavailable();
+    // Never accept price, entitlement, customer identity or redirect inputs.
+    // Verify the provider has not been edited outside the versioned catalog.
+    const product = yield* Effect.tryPromise({
+      try: () => client.products.get(binding.productId),
+      catch: unavailable,
+    });
+    const price = product.prices[0];
+    if (
+      product.is_archived ||
+      product.prices.length !== 1 ||
+      !price ||
+      price.id !== binding.priceId ||
+      price.amount_type !== 'fixed' ||
+      price.price_amount !== revision.amount ||
+      price.price_currency !== revision.currency ||
+      product.recurring_interval !== revision.interval ||
+      product.recurring_interval_count !== 1
+    )
+      return yield* unavailable();
+    const checkout = yield* Effect.tryPromise({
+      try: () =>
+        client.checkouts.create({
+          products: [binding.productId],
+          external_customer_id: user.id,
+          customer_email: user.email || undefined,
+          customer_name: user.name,
+          allow_discount_codes: false,
+          allow_trial: false,
+          success_url: `${provider.webOrigin}/account`,
+          return_url: `${provider.webOrigin}/account`,
         }),
-    ),
-  );
+      catch: unavailable,
+    });
+    return { url: checkout.url };
+  });
+
+  const createPortal = Effect.fn('createPortal')(function* (userId: string) {
+    const client = provider.client;
+    if (!client) return yield* unavailable();
+    const session = yield* Effect.tryPromise({
+      try: () =>
+        client.customerSessions.create({
+          external_customer_id: userId,
+          return_url: `${provider.webOrigin}/account`,
+        }),
+      catch: unavailable,
+    });
+    return { url: session.customer_portal_url };
+  });
+
+  const listOrders = Effect.fn('listOrders')(function* (
+    userId: string,
+    page = 1,
+  ) {
+    const client = provider.client;
+    if (!client) return yield* unavailable();
+    const orders = yield* Effect.tryPromise({
+      try: () =>
+        client.orders.list({
+          external_customer_id: userId,
+          page,
+          limit: 10,
+          sorting: ['-created_at'],
+        }),
+      catch: unavailable,
+    });
+    return {
+      page,
+      maxPage: orders.pagination.max_page,
+      items: orders.items.map((order) => ({
+        id: order.id,
+        createdAt: order.created_at,
+        status: order.status,
+        amount: order.total_amount,
+        currency: order.currency,
+        formattedAmount: formatPrice(order.total_amount, order.currency),
+      })),
+    };
+  });
+
   const billingState = Effect.fn('billingState')(
     function* (userId: string) {
       const rows = yield* sql<{
@@ -242,6 +235,8 @@ export const billingService = Effect.gen(function* () {
     billingState,
     requireEntitlement,
     reconcileSubscription,
-    deletionCheck,
+    createCheckout,
+    createPortal,
+    listOrders,
   };
 });

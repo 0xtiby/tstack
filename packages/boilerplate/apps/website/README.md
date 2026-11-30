@@ -146,7 +146,7 @@ templates with reviewed policies; keep the route, link and SEO checks.
 
 ## Pricing and deployment
 
-`src/components/Pricing.astro` displays the versioned `@tstack/billing` catalog, not a second price table. Its defaults are `PUBLIC_POLAR_ENVIRONMENT=sandbox` and optional `PUBLIC_APP_URL`; Cloudflare deployment supplies stage-specific values. Example prices are clearly labeled and are not purchasable. See the [catalog workflow](../../packages/billing/README.md) before replacing examples or changing prices; rebuild/deploy API, web and website together. The component does not own marketing copy, blog or lead capture.
+`src/components/pricing.astro` displays the versioned `@tstack/billing` catalog, not a second price table. Its defaults are `PUBLIC_POLAR_ENVIRONMENT=sandbox` and optional `PUBLIC_APP_URL`; Cloudflare deployment supplies stage-specific values. Example prices are clearly labeled and are not purchasable. See the [catalog workflow](../../packages/billing/README.md) before replacing examples or changing prices; rebuild/deploy API, web and website together. The component does not own marketing copy, blog or lead capture.
 
 - Replace the `Your SaaS` name, page title, description, favicon, and welcome
   copy with your own product branding before publishing.

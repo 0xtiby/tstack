@@ -109,6 +109,8 @@ Read the [infrastructure README](infra/README.md) for exact configuration/comman
 
 CI installs the frozen lockfile, checks generated drift, formatting, lint, types, tests, builds and web Storybook. Run the same commands locally before opening a change. Native exports and mocked-native Jest tests do not replace simulator/device checks; production native builds remain a separate step.
 
+The shared [ESLint architecture baseline](packages/eslint-config/README.md) checks custom source filenames, direct feature boundaries, contract imports and client/backend separation; the shared billing package participates in `pnpm lint`. `pnpm architecture:check` adds dependency-cruiser graph checks (cycles, transitive boundaries and unresolved imports) and filesystem checks (directory names, test/story colocation and public feature surfaces), without turning features into packages. Both run in `pnpm check` and CI; their regression tests run with `pnpm test`. See [enforcement and exact coverage](docs/feature-architecture.md#deterministic-enforcement), including type-only, generated and Astro limits. Business responsibilities still require review. Nimbus docs retain their upstream content lint. GitHub required-check protections are configured separately, not by these scripts.
+
 Source, comments, UI copy and documentation are written in English. Each app's `src/i18n/index.ts` centralizes its first-party interface copy; see [interface copy](docs/i18n.md) for the current English-only scope, typed-locale extension and content/configuration boundaries. See [AGENTS.md](AGENTS.md) for repository-specific agent boundaries. Use small, focused commits; add business behavior only when its requirements are decided.
 
 ## Copying this project

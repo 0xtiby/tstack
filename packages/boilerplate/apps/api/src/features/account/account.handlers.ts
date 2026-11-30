@@ -4,14 +4,14 @@ import { HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { Api } from '../../contract.js';
 import { AvatarNotFound, InvalidAvatar, User } from './account.schema.js';
 import { AvatarStore, MAX_AVATAR_BYTES } from './avatar-store.js';
-import { accountAccess } from './current-user.js';
+import { authenticatedAccess } from '../../lib/auth-access.js';
 
 export const AccountHandlers = HttpApiBuilder.group(
   Api,
   'account',
   Effect.fnUntraced(function* (handlers) {
     const avatars = yield* AvatarStore;
-    const { currentUser, checkOrigin } = yield* accountAccess;
+    const { currentUser, checkOrigin } = yield* authenticatedAccess;
     return handlers
       .handle('me', () =>
         Effect.gen(function* () {

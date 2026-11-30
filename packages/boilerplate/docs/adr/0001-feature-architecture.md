@@ -12,7 +12,7 @@ The SaaS workspace has an Effect API, TanStack Start web application, Expo nativ
 
 Organize API/web/native capabilities under `src/features/<name>` with only the files needed by the capability. Use kebab-case custom filenames and responsibility suffixes. Keep contract-only API exports separate from handlers and runtime layers. Keep TanStack routes, startup and MCP registration as composition, and technical clients/database lifecycle outside business features. Cross-application business communication uses the generated SDK; authentication uses the official Better Auth protocol clients.
 
-Public web/native feature APIs are client-safe `index.ts` exports; API contracts/handlers use explicit entry modules. Framework-required and generated names are exceptions. Do not impose Next.js actions, RSC queries, duplicate models, a repository layer or a shared DOM/native UI package.
+Public web/native feature APIs are client-safe `index.ts` exports; API contracts/handlers use explicit entry modules. A narrow `.lifecycle.ts` policy is public when another capability's lifecycle needs it; implementation `.service.ts` modules stay private. Shared request authentication/origin checks live in technical auth access, not in the account feature. Framework-required and generated names are exceptions. Do not impose Next.js actions, RSC queries, duplicate models, a repository layer or a shared DOM/native UI package.
 
 Install generic engineering docs and skills as full local copies. The scaffold remains usable outside TStack without parent links; its project context and stack conventions are project-owned. The generic source package is unchanged.
 

@@ -35,6 +35,7 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard apps/api/generated packages/sdk/src/generated)"
       - run: pnpm format:check
       - run: pnpm lint
+      - run: pnpm architecture:check
       - run: pnpm typecheck
       - run: pnpm infra:check
       - run: pnpm test

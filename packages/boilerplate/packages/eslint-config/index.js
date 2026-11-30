@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import rules from './architecture.js';
 
 export default tseslint.config(
   {
@@ -18,5 +19,13 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
+  },
+  {
+    files: ['**/*.{ts,tsx,js,jsx,mjs,cjs,astro}'],
+    plugins: { tstack: { rules } },
+    rules: {
+      'tstack/source-filename': 'error',
+      'tstack/import-boundaries': 'error',
+    },
   },
 );

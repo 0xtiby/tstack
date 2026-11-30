@@ -6,6 +6,7 @@
     ".": "./src/catalog.ts"
   },
   "scripts": {
+    "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit",
@@ -16,8 +17,10 @@
     "@polar-sh/sdk": "1.3.3"
   },
   "devDependencies": {
+    "@tstack/eslint-config": "workspace:*",
     "@tstack/typescript-config": "workspace:*",
     "@types/bun": "1.4.5",
+    "eslint": "10.15.0",
     "typescript": "5.9.3",
     "vitest": "5.1.1"
   }

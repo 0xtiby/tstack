@@ -1,11 +1,10 @@
 import { Effect } from 'effect';
 import { RuntimeContext } from 'alchemy';
 import { HttpServerRequest } from 'effect/http';
-import { Auth } from '../../lib/auth.js';
-import { StorageUnavailable } from '../../lib/http-errors.js';
-import { Forbidden, Unauthorized } from './account.schema.js';
+import { Auth } from './auth.js';
+import { Forbidden, StorageUnavailable, Unauthorized } from './http-errors.js';
 
-export const accountAccess = Effect.gen(function* () {
+export const authenticatedAccess = Effect.gen(function* () {
   const auth = yield* Auth;
   const currentUser = Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;

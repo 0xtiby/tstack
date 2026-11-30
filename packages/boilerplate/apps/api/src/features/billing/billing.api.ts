@@ -1,7 +1,10 @@
 import { Schema } from 'effect';
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from 'effect/http-api';
-import { Forbidden, Unauthorized } from '../account/account.schema.js';
-import { StorageUnavailable } from '../../lib/http-errors.js';
+import {
+  Forbidden,
+  StorageUnavailable,
+  Unauthorized,
+} from '../../lib/http-errors.js';
 import {
   BillingLink,
   BillingState,

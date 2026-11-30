@@ -4,15 +4,13 @@ import {
   HttpApiSchema,
   OpenApi,
 } from 'effect/http-api';
-import { StorageUnavailable } from '../../lib/http-errors.js';
-import { Schema } from 'effect';
 import {
-  AvatarNotFound,
   Forbidden,
-  InvalidAvatar,
+  StorageUnavailable,
   Unauthorized,
-  User,
-} from './account.schema.js';
+} from '../../lib/http-errors.js';
+import { Schema } from 'effect';
+import { AvatarNotFound, InvalidAvatar, User } from './account.schema.js';
 
 const sessionErrors = [
   Unauthorized.pipe(HttpApiSchema.status(401)),

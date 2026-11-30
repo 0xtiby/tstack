@@ -7,7 +7,7 @@ import { Context, Effect, Layer, Redacted } from 'effect';
 import { SiweMessage } from 'siwe';
 import { getAddress, verifyMessage } from 'viem';
 import { generateSiweNonce } from 'viem/siwe';
-import { billingService } from '../features/billing/billing.service.js';
+import { accountDeletionPolicy } from '../features/billing/billing.lifecycle.js';
 import { authEmail } from './auth-email.js';
 
 export interface AuthOptions {
@@ -190,7 +190,7 @@ export const authOptions = (
 });
 
 const makeAuth = Effect.fn('makeAuth')(function* (options: AuthOptions) {
-  const { deletionCheck } = yield* billingService;
+  const deletionCheck = yield* accountDeletionPolicy;
   return yield* BetterAuth(
     authOptions(options, async (userId, request) => {
       // This native Promise callback has no Effect request scope. Alchemy's
