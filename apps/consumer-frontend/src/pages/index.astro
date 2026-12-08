@@ -1,7 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { site } from "../site";
-const unusedFrontmatterProbe = 1;
 const features = [
   {
     number: "01",
@@ -21,12 +20,8 @@ const features = [
 ];
 ---
 
-<SiteLayout
-  title="Good work starts with a little space"
-  description={site.description}
->
+<SiteLayout title={42} description={site.description}>
   <main id="main-content">
-    <div set:html="probe">conflicting children</div>
     <section class="hero shell">
       <div class="hero-copy">
         <p class="eyebrow">
@@ -117,7 +112,3 @@ const features = [
     </section>
   </main>
 </SiteLayout>
-
-<script>
-  const unusedScriptProbe = 1;
-</script>
