@@ -1,7 +1,6 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { site } from "../site";
-const description: any = site.description;
 const features = [
   {
     number: "01",
@@ -23,7 +22,7 @@ const features = [
 
 <SiteLayout
   title="Good work starts with a little space"
-  description={description}
+  description={site.description}
 >
   <main id="main-content">
     <section class="hero shell">
