@@ -1,0 +1,49 @@
+---
+import { getCollection } from "astro:content";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+const posts = (await getCollection("blog")).sort(
+  (a, b) => b.data.publishedAt.valueOf() - a.data.publishedAt.valueOf(),
+);
+---
+
+<SiteLayout
+  title="Notes on a calmer workday"
+  description="Ideas, field notes and small steps toward more thoughtful teamwork."
+>
+  <main id="main-content" class="shell page-main">
+    <p class="eyebrow">THE FORMA JOURNAL</p>
+    <h1>
+      A fresh
+      <br />
+      <em>perspective.</em>
+    </h1>
+    <p class="lede">Notes on making room for better work.</p>
+    <div class="post-list">
+      {posts.map((post) => (
+        <article>
+          <div>
+            <time datetime={post.data.publishedAt.toISOString()}>
+              {post.data.publishedAt.toLocaleDateString("en", {
+                timeZone: "UTC",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </time>
+            <span class="eyebrow"> / FIELD NOTES</span>
+          </div>
+          <h2>
+            <a href={`/blog/${post.id}/`}>
+              {post.data.title}
+              <span aria-hidden="true"> ↗</span>
+            </a>
+          </h2>
+          <p>{post.data.description}</p>
+        </article>
+      ))}
+    </div>
+    <a class="text-link" href="/blog/rss.xml">
+      Follow along with RSS →
+    </a>
+  </main>
+</SiteLayout>

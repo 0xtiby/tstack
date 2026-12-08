@@ -1,0 +1,22 @@
+---
+title: Getting started
+description: From a fresh checkout to your first local page.
+sidebar:
+  order: 2
+---
+
+## Run the site
+
+Use Node.js 24.23.0 and pnpm 10.28.1 from the repository root.
+
+1. Run `pnpm install --frozen-lockfile` to install dependencies.
+2. Run `pnpm dev` and open the address printed by Astro.
+3. Edit `apps/consumer-frontend/src/pages/index.astro` to change the home page.
+
+## Check your changes
+
+Run `pnpm lint`, `pnpm format:check`, `pnpm typecheck` and `pnpm build` from the repository root. Typechecking uses `astro check` for frontmatter and templates.
+
+The site builds static files into `apps/consumer-frontend/dist/`. Run `pnpm --filter @tstack/consumer-frontend preview` to inspect the production build locally.
+
+Next, [make it your own](/docs/customize/).

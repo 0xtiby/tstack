@@ -1,0 +1,81 @@
+---
+import { site } from "../site";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  article?: boolean;
+}
+const { title, description, article = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, site.url);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title} · {site.name}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={site.logo} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${site.name} blog`}
+      href="/blog/rss.xml"
+    />
+    <meta property="og:title" content={`${title} · ${site.name}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:image" content={new URL(site.socialImage, site.url)} />
+    <meta
+      property="og:image:alt"
+      content={`${site.name}: ${site.description}`}
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#295447" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">
+      Skip to content
+    </a>
+    <header class="site-header shell">
+      <a class="brand" href="/" aria-label={`${site.name} home`}>
+        <img src={site.logo} alt="" width="30" height="30" />
+        {site.name}
+        <span class="brand-dot">®</span>
+      </a>
+      <nav aria-label="Main navigation">
+        {site.links.map(({ label, href }) => (
+          <a
+            href={href}
+            aria-current={Astro.url.pathname === href ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
+      </nav>
+      <a class="button small header-cta" href={site.appUrl}>
+        Get started <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+    <slot />
+    <footer class="site-footer shell">
+      <a class="brand" href="/">
+        <img src={site.logo} alt="" width="24" height="24" />
+        {site.name}
+      </a>
+      <p>A little less noise. A lot more possibility.</p>
+      <nav aria-label="Footer navigation">
+        <a href="/docs/">Documentation</a>
+        <a href="/blog/rss.xml">RSS feed</a>
+      </nav>
+      <small>
+        © {new Date().getFullYear()} {site.name}. Example site template.
+      </small>
+    </footer>
+  </body>
+</html>
