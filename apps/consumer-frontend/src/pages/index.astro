@@ -18,9 +18,15 @@ const features = [
     text: "Trade the constant check-in for a clear next step. Make space for focused work and a proper end to the day.",
   },
 ];
+if (import.meta.env.PROD) {
+  throw new Error("Deliberate production build failure for CI verification");
+}
 ---
 
-<SiteLayout title={42} description={site.description}>
+<SiteLayout
+  title="Good work starts with a little space"
+  description={site.description}
+>
   <main id="main-content">
     <section class="hero shell">
       <div class="hero-copy">
