@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
 import { site } from "../site";
+const description: any = site.description;
 const features = [
   {
     number: "01",
@@ -18,14 +19,11 @@ const features = [
     text: "Trade the constant check-in for a clear next step. Make space for focused work and a proper end to the day.",
   },
 ];
-if (import.meta.env.PROD) {
-  throw new Error("Deliberate production build failure for CI verification");
-}
 ---
 
 <SiteLayout
   title="Good work starts with a little space"
-  description={site.description}
+  description={description}
 >
   <main id="main-content">
     <section class="hero shell">
