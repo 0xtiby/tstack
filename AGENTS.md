@@ -1,13 +1,8 @@
-# Agent Guidance
+## Documentation
 
-This repository is a small Turborepo product workspace. Keep changes focused on repository maintenance unless a dedicated issue explicitly asks for product implementation.
-
-- Use pnpm workspaces and Turbo for root orchestration.
-- Keep `apps/*` and `packages/*` as workspace boundaries.
-- Root `.agents` is symlinked to `packages/harness/templates/default/.agents` so the monorepo dogfoods the harness template. Edits under `.agents/skills` modify the product harness template source of truth.
-- Root `docs/engineering` is symlinked to `packages/harness/templates/default/docs/engineering`; shared engineering doctrine should not be duplicated.
-- Keep project-owned working documents as real files, not symlinks: `AGENTS.md`, `docs/context.md`, `docs/coding-standards.md`, and `docs/adr/**`.
-- `apps/boilerplate` follows the same policy: `.agents` and `docs/engineering` are linked harness assets; its `AGENTS.md`, context, standards, ADRs, and stack docs are copied/customized app docs.
-- Any future installer or boilerplate scaffold must copy all harness files into the target project so it works without monorepo symlinks.
-- Do not add CLI, installer/scaffold, release automation, provider integrations, large boilerplate behavior, documentation app features, or template implementation code without a dedicated issue.
-- Preserve placeholder `.gitkeep` files only where empty directories must remain tracked.
+- Write concise, task-focused documentation in English.
+- Use descriptive headings, short bullets for rules, and numbered steps for procedures. Keep one idea per item; avoid dense paragraphs.
+- Show the exact command, file, or minimal example needed to act, and the expected result when it is not obvious.
+- Explain non-obvious choices briefly. Omit implementation narratives, repeated context, and generic advice.
+- Keep necessary prerequisites and safety warnings next to the affected action.
+- Keep each rule or procedure in one source of truth; link to it instead of repeating it.
