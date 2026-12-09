@@ -36,7 +36,7 @@ Run these commands from the repository root; see the [shared quality policy](../
 
 ## Deployment
 
-`alchemy.run.ts` builds this app as a Cloudflare Worker serving static assets. Set `appName` in that file to the project's technical name; the stack uses `${appName}-consumer-frontend` and the Worker adds `-${stage}`.
+`alchemy.run.ts` builds this app as a Cloudflare Worker serving static assets. The root `package.json`'s `name` field supplies the project's technical name; the stack uses `${name}-consumer-frontend` and the Worker adds `-${stage}`.
 
 | Action                | Command from repository root                                      |
 | --------------------- | ----------------------------------------------------------------- |

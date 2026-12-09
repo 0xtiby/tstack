@@ -1,9 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy";
 import * as Effect from "effect/Effect";
+import packageJson from "../../package.json" with { type: "json" };
 
-const appName = "tstack";
-const stackName = `${appName}-consumer-frontend`;
+const stackName = `${packageJson.name}-consumer-frontend`;
 
 export default Stack(
   stackName,
