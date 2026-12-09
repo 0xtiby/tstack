@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+
+overrides:
+  "@alchemy.run/cloudflare-runtime>unenv": "2.0.0-rc.24"

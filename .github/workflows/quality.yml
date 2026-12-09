@@ -25,7 +25,7 @@ jobs:
         run: pnpm lint
       - name: Project type checks
         run: pnpm typecheck
-      - name: Existing project tests (no suites yet)
+      - name: Project tests
         run: pnpm test
       - name: Production builds
         run: pnpm build

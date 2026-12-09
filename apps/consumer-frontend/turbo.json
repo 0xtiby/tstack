@@ -1,6 +1,7 @@
 {
   "extends": ["//"],
   "tasks": {
-    "build": { "outputs": ["dist/**"] }
+    "dev": { "env": ["SITE_URL"] },
+    "build": { "outputs": ["dist/**"], "env": ["SITE_URL"] }
   }
 }
