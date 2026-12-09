@@ -2,8 +2,11 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy";
 import * as Effect from "effect/Effect";
 
+const appName = "tstack";
+const stackName = `${appName}-consumer-frontend`;
+
 export default Stack(
-  "tstack-consumer-frontend",
+  stackName,
   {
     providers: Cloudflare.providers(),
     state: Cloudflare.state(),
@@ -11,7 +14,7 @@ export default Stack(
   Effect.gen(function* () {
     const { stage } = yield* Stack;
     const site = yield* Cloudflare.Website.StaticSite("Site", {
-      name: `tstack-consumer-frontend-${stage}`,
+      name: `${stackName}-${stage}`,
       cwd: import.meta.dirname,
       command: "pnpm build",
       outdir: "dist",

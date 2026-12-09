@@ -36,11 +36,7 @@ Run these commands from the repository root; see the [shared quality policy](../
 
 ## Deployment
 
-`alchemy.run.ts` owns one `tstack-consumer-frontend` stack. It builds this app only and prepares an assets-only Worker named `tstack-consumer-frontend-staging` or `tstack-consumer-frontend-production`. No server handler, SSR, application secret, Alchemy Domain or custom domain is required. Asset routing preserves trailing slashes and returns 404 for missing files instead of an SPA fallback.
-
-When copying this template, rename its package, stack and Worker prefix. A new package name alone does not isolate cloud resources.
-
-Configure Cloudflare authentication through Alchemy's environment variables or a profile. Set `SITE_URL` to the site's public URL for the build. These examples target `staging`; use `production` for production.
+`alchemy.run.ts` builds this app as a Cloudflare Worker serving static assets. Set `appName` in that file to the project's technical name; the stack uses `${appName}-consumer-frontend` and the Worker adds `-${stage}`.
 
 | Action                | Command from repository root                                      |
 | --------------------- | ----------------------------------------------------------------- |
@@ -48,4 +44,4 @@ Configure Cloudflare authentication through Alchemy's environment variables or a
 | Deploy this site      | `pnpm --filter @tstack/consumer-frontend deploy --stage staging`  |
 | Delete this app/stage | `pnpm --filter @tstack/consumer-frontend destroy --stage staging` |
 
-Commands use Alchemy's standard stage and credential resolution and run outside Turbo caching and quality CI. The stack uses Cloudflare remote state; `plan` can bootstrap or update its infrastructure. `destroy` targets this app/stage, not the shared state service.
+Commands use Alchemy's standard authentication and Cloudflare remote state, outside Turbo caching and quality CI. `plan` can also write remote state infrastructure.
