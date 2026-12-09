@@ -1,14 +1,16 @@
+import { en } from "./i18n/en";
+
 export const site = {
   name: "Forma",
-  description: "A calmer home for your team's next big idea.",
+  description: en.siteDescription,
   url: "https://example.com",
   logo: "/logo.svg",
   socialImage: "/social.png",
   appUrl: "/docs/getting-started/",
   links: [
-    { label: "Features", href: "/#features" },
-    { label: "Pricing", href: "/pricing/" },
-    { label: "Blog", href: "/blog/" },
-    { label: "Docs", href: "/docs/" },
+    { label: en.navigation.features, href: "/#features" },
+    { label: en.navigation.pricing, href: "/pricing/" },
+    { label: en.navigation.blog, href: "/blog/" },
+    { label: en.navigation.docs, href: "/docs/" },
   ],
 };

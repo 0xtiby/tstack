@@ -1,7 +1,8 @@
 ---
 import { getCollection, render } from "astro:content";
 import type { InferGetStaticPropsType } from "astro";
-import SiteLayout from "../../layouts/SiteLayout.astro";
+import SiteLayout from "../../layouts/site-layout.astro";
+import { en } from "../../i18n/en";
 export async function getStaticPaths() {
   return (await getCollection("blog")).map((post) => ({
     params: { slug: post.id },
@@ -16,11 +17,11 @@ const { Content } = await render(post);
 <SiteLayout title={post.data.title} description={post.data.description} article>
   <main id="main-content" class="shell article-main">
     <a class="text-link" href="/blog/">
-      ← All field notes
+      ← {en.blog.back}
     </a>
     <p class="eyebrow">
       <time datetime={post.data.publishedAt.toISOString()}>
-        {post.data.publishedAt.toLocaleDateString("en", {
+        {post.data.publishedAt.toLocaleDateString(en.locale, {
           timeZone: "UTC",
           year: "numeric",
           month: "long",

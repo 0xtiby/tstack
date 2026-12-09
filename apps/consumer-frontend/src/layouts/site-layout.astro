@@ -1,5 +1,6 @@
 ---
 import { site } from "../site";
+import { en } from "../i18n/en";
 import "../styles/site.css";
 
 interface Props {
@@ -12,7 +13,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={en.locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
@@ -23,7 +24,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
     <link
       rel="alternate"
       type="application/rss+xml"
-      title={`${site.name} blog`}
+      title={en.blog.feedLinkTitle(site.name)}
       href="/blog/rss.xml"
     />
     <meta property="og:title" content={`${title} · ${site.name}`} />
@@ -40,15 +41,15 @@ const canonical = new URL(Astro.url.pathname, site.url);
   </head>
   <body>
     <a class="skip-link" href="#main-content">
-      Skip to content
+      {en.navigation.skipToContent}
     </a>
     <header class="site-header shell">
-      <a class="brand" href="/" aria-label={`${site.name} home`}>
+      <a class="brand" href="/" aria-label={en.navigation.home(site.name)}>
         <img src={site.logo} alt="" width="30" height="30" />
         {site.name}
         <span class="brand-dot">®</span>
       </a>
-      <nav aria-label="Main navigation">
+      <nav aria-label={en.navigation.main}>
         {site.links.map(({ label, href }) => (
           <a
             href={href}
@@ -59,7 +60,7 @@ const canonical = new URL(Astro.url.pathname, site.url);
         ))}
       </nav>
       <a class="button small header-cta" href={site.appUrl}>
-        Get started <span aria-hidden="true">↗</span>
+        {en.navigation.getStarted} <span aria-hidden="true">↗</span>
       </a>
     </header>
     <slot />
@@ -68,13 +69,13 @@ const canonical = new URL(Astro.url.pathname, site.url);
         <img src={site.logo} alt="" width="24" height="24" />
         {site.name}
       </a>
-      <p>A little less noise. A lot more possibility.</p>
-      <nav aria-label="Footer navigation">
-        <a href="/docs/">Documentation</a>
-        <a href="/blog/rss.xml">RSS feed</a>
+      <p>{en.footer.tagline}</p>
+      <nav aria-label={en.navigation.footer}>
+        <a href="/docs/">{en.footer.documentation}</a>
+        <a href="/blog/rss.xml">{en.footer.rss}</a>
       </nav>
       <small>
-        © {new Date().getFullYear()} {site.name}. Example site template.
+        © {new Date().getFullYear()} {site.name}. {en.footer.notice}
       </small>
     </footer>
   </body>

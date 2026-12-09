@@ -1,5 +1,6 @@
 ---
 import type { SidebarItem } from "@cloudflare/nimbus-docs/types";
+import { en } from "../i18n/en";
 interface Props {
   items: SidebarItem[];
 }
@@ -17,7 +18,7 @@ const { items } = Astro.props;
               href={item.indexHref}
               aria-current={item.indexIsCurrent ? "page" : undefined}
             >
-              Overview
+              {en.docs.overview}
             </a>
           )}
           <Astro.self items={item.children} />

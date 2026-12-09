@@ -1,62 +1,30 @@
 ---
-import SiteLayout from "../layouts/SiteLayout.astro";
+import SiteLayout from "../layouts/site-layout.astro";
 import { site } from "../site";
-const plans = [
-  {
-    name: "Personal",
-    price: "$0",
-    description: "A little room for your next idea.",
-    features: [
-      "One personal workspace",
-      "Notes and project boards",
-      "Getting-started guides",
-    ],
-    action: "Start small",
-  },
-  {
-    name: "Team",
-    price: "$12",
-    description: "Find a shared rhythm, together.",
-    features: [
-      "Everything in Personal",
-      "Shared team projects",
-      "Collaborative planning",
-    ],
-    action: "Make room for your team",
-  },
-  {
-    name: "Studio",
-    price: "$29",
-    description: "More space for growing ambitions.",
-    features: ["Everything in Team", "Multiple workspaces", "Priority support"],
-    action: "Explore Studio",
-  },
-];
+import { en } from "../i18n/en";
+const copy = en.pricing;
 ---
 
-<SiteLayout
-  title="Simple plans, room to grow"
-  description="Example plans for individuals, teams and growing studios. No checkout or payment integration."
->
+<SiteLayout title={copy.title} description={copy.description}>
   <main id="main-content" class="shell page-main">
-    <p class="eyebrow">ROOM FOR EVERY CHAPTER</p>
+    <p class="eyebrow">{copy.eyebrow}</p>
     <h1>
-      Small start.
+      {copy.heading[0]}
       <br />
-      <em>Big possibilities.</em>
+      <em>{copy.heading[1]}</em>
     </h1>
-    <p class="lede">
-      Choose the space that fits. These are example plans, not a live offer.
-    </p>
+    <p class="lede">{copy.introduction}</p>
     <div class="pricing-grid">
-      {plans.map((plan, index) => (
+      {copy.plans.map((plan, index) => (
         <article class:list={["plan", { featured: index === 1 }]}>
-          <p class="eyebrow">{index === 1 ? "TEAM FAVORITE" : "YOUR SPACE"}</p>
+          <p class="eyebrow">
+            {index === 1 ? copy.featuredLabel : copy.planLabel}
+          </p>
           <h2>{plan.name}</h2>
           <p>{plan.description}</p>
           <p class="price">
             {plan.price}
-            <span>/ person / month</span>
+            <span>{copy.interval}</span>
           </p>
           <a class="button" href={site.appUrl}>
             {plan.action} <span aria-hidden="true">↗</span>
@@ -69,8 +37,6 @@ const plans = [
         </article>
       ))}
     </div>
-    <p class="quiet">
-      All actions open the getting-started guide. No payment is collected.
-    </p>
+    <p class="quiet">{copy.notice}</p>
   </main>
 </SiteLayout>
