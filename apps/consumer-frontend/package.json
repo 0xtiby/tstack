@@ -9,7 +9,7 @@
     "preview": "astro preview --host 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "astro check && tsc -p tsconfig.alchemy.json",
-    "test": "node --test alchemy.test.mjs",
+    "test": "node --test site.test.mjs",
     "plan": "alchemy plan",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy"

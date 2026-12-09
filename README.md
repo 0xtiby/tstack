@@ -33,7 +33,7 @@ Shared lint and TypeScript configuration changes invalidate project task caches.
 - `pnpm lint` checks root configuration and runs app lint scripts. ESLint correctness errors block; readability advice (`complexity`, `no-explicit-any`) remains a warning.
 - `pnpm format` fixes formatting with Prettier; `pnpm format:check` blocks on formatting errors.
 - `pnpm typecheck` runs app type checks. A build alone does not replace this check.
-- `pnpm test` runs project test scripts, including the consumer frontend's cloud-activation guards. Zero tasks do not validate an app.
+- `pnpm test` runs project test scripts, including the consumer frontend's site metadata checks. Zero tasks do not validate an app.
 - `.github/workflows/quality.yml` runs the same commands plus production builds. Configuring this workflow does not mean GitHub has executed it.
 
 Keep exceptions file-scoped with the check name and a verifiable reason. Temporary workarounds also need a tracking issue and removal condition. Generated folders are excluded from lint/format, not from compilation or integration checks that consume them.
