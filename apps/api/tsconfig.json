@@ -6,7 +6,17 @@
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
     "types": ["@cloudflare/workers-types"],
-    "lib": ["ES2023"]
+    "lib": ["ES2023"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "floatingEffect": "error",
+          "returnEffectInGen": "error"
+        },
+        "ignoreEffectWarningsInTscExitCode": true
+      }
+    ]
   },
   "include": ["src/**/*.ts"]
 }
