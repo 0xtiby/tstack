@@ -1,0 +1,31 @@
+{
+  "name": "@tstack/mcp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
+    "test": "node --test server.test.mjs",
+    "plan": "alchemy plan",
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "4.1.8",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@effect/platform-node": "4.2.1",
+    "@types/node": "24.19.4",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1",
+    "typescript": "5.9.3",
+    "wrangler": "4.172.1"
+  }
+}
