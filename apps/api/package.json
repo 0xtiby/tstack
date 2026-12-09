@@ -1,0 +1,30 @@
+{
+  "name": "@tstack/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "alchemy dev",
+    "build": "tsx scripts/build.ts",
+    "openapi": "tsx scripts/openapi.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
+    "test": "tsx --test test/*.test.ts",
+    "plan": "alchemy plan",
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@effect/platform-node": "4.2.1",
+    "@types/node": "24.19.4",
+    "miniflare": "5.20261207.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
