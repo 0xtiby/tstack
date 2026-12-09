@@ -3,7 +3,7 @@ import { en } from "./i18n/en";
 export const site = {
   name: "Forma",
   description: en.siteDescription,
-  url: "https://example.com",
+  url: process.env.SITE_URL || "http://localhost:4321",
   logo: "/logo.svg",
   socialImage: "/social.png",
   appUrl: "/docs/getting-started/",

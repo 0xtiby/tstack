@@ -9,6 +9,7 @@ export default defineConfig([
     "**/dist/**",
     "**/.astro/**",
     "**/.nimbus/**",
+    "**/.alchemy/**",
     "**/.turbo/**",
     "**/coverage/**",
     ".amp/**",
