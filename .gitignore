@@ -1,0 +1,10 @@
+node_modules/
+.turbo/
+.astro/
+.nimbus/
+dist/
+coverage/
+.amp/
+.env
+.env.*
+!.env.example

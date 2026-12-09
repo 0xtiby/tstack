@@ -3,3 +3,37 @@
 ![TStack logo](assets/logo.png)
 
 A cross-platform SaaS boilerplate built for development with AI agents.
+
+## Setup
+
+Use Node.js 24.23.0 (`.node-version`), pnpm 10.28.1 and Turbo 2.11.14.
+
+1. Install the pinned Node.js version with your Node version manager.
+2. Run `corepack enable` and `corepack prepare pnpm@10.28.1 --activate`.
+3. Run `pnpm install --frozen-lockfile` at the repository root.
+
+## Workspace commands
+
+Applications live in `apps/*`; shared packages live in `packages/*`. There is one workspace and one root lockfile.
+
+- `pnpm dev`: start persistent, uncached development tasks.
+- `pnpm build`: build projects after their workspace dependencies.
+- `pnpm lint`: check root configuration and run project lint checks.
+- `pnpm typecheck`: run project type checks after dependency builds.
+- `pnpm test`: run project tests after dependency builds.
+
+Shared lint and TypeScript configuration changes invalidate project task caches. Turbo runs without matching tasks do not validate applications.
+
+## Workspace applications
+
+- [Consumer frontend](apps/consumer-frontend/README.md): static Astro/Nimbus commercial-site template with example pricing, an MDX blog and documentation.
+
+## Quality policy
+
+- `pnpm lint` checks root configuration and runs app lint scripts. ESLint correctness errors block; readability advice (`complexity`, `no-explicit-any`) remains a warning.
+- `pnpm format` fixes formatting with Prettier; `pnpm format:check` blocks on formatting errors.
+- `pnpm typecheck` runs app type checks. A build alone does not replace this check.
+- `pnpm test` runs existing project test scripts. No test suites exist yet; zero tasks means not applicable.
+- `.github/workflows/quality.yml` runs the same commands plus production builds. Configuring this workflow does not mean GitHub has executed it.
+
+Keep exceptions file-scoped with the check name and a verifiable reason. Temporary workarounds also need a tracking issue and removal condition. Generated folders are excluded from lint/format, not from compilation or integration checks that consume them.

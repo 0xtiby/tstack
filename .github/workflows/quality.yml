@@ -1,0 +1,31 @@
+name: Quality
+
+on:
+  push:
+    branches: [v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formatting
+        run: pnpm format:check
+      - name: Correctness lint
+        run: pnpm lint
+      - name: Project type checks
+        run: pnpm typecheck
+      - name: Existing project tests (no suites yet)
+        run: pnpm test
+      - name: Production builds
+        run: pnpm build

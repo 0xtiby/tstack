@@ -1,0 +1,40 @@
+---
+import {
+  getCollectionPage,
+  getCollectionStaticPaths,
+  getSidebar,
+} from "@cloudflare/nimbus-docs/runtime";
+import SiteLayout from "../../layouts/site-layout.astro";
+import DocsNav from "../../components/docs-nav.astro";
+import { en } from "../../i18n/en";
+
+export const getStaticPaths = getCollectionStaticPaths("guides");
+const page = await getCollectionPage(Astro, "guides");
+if (page instanceof Response) return page;
+const { entry, Content } = page;
+const sidebar = await getSidebar(Astro.url.pathname.replace(/\/$/, ""), {
+  collection: "guides",
+});
+---
+
+<SiteLayout
+  title={entry.data.title}
+  description={entry.data.description ?? en.docs.description}
+>
+  <div class="docs-shell shell">
+    <aside class="docs-sidebar">
+      <nav aria-label={en.docs.navigation}>
+        <p class="eyebrow">{en.docs.handbook}</p>
+        <DocsNav items={sidebar} />
+      </nav>
+    </aside>
+    <main id="main-content" class="docs-main">
+      <p class="eyebrow">{en.docs.eyebrow}</p>
+      <h1>{entry.data.title}</h1>
+      <p class="lede">{entry.data.description}</p>
+      <article class="prose">
+        <Content />
+      </article>
+    </main>
+  </div>
+</SiteLayout>

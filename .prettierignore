@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/dist/
+**/.astro/
+**/.nimbus/
+**/.turbo/
+**/coverage/
+**/generated/
+.amp/
