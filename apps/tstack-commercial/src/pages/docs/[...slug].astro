@@ -1,0 +1,44 @@
+---
+import {
+  getCollectionPage,
+  getCollectionStaticPaths,
+  getSidebar,
+} from "@cloudflare/nimbus-docs/runtime";
+import SiteLayout from "../../layouts/site-layout.astro";
+import DocsNav from "../../components/docs-nav.astro";
+import SiteNavbar from "../../components/site-navbar.astro";
+import { en } from "../../i18n/en";
+
+export const getStaticPaths = getCollectionStaticPaths("guides");
+const page = await getCollectionPage(Astro, "guides");
+if (page instanceof Response) return page;
+const { entry, Content } = page;
+const sidebar = await getSidebar(Astro.url.pathname.replace(/\/$/, ""), {
+  collection: "guides",
+});
+---
+
+<SiteLayout
+  title={entry.data.title}
+  description={entry.data.description ?? en.docs.description}
+>
+  <SiteNavbar />
+  <div class="mx-auto grid max-w-6xl gap-8 px-6 py-12 md:grid-cols-[200px_1fr]">
+    <aside class="border-b border-border pb-6 md:border-r md:border-b-0">
+      <nav aria-label={en.docs.navigation}>
+        <p class="mb-4 font-mono text-sm text-emerald-700 dark:text-emerald-400">
+          {en.docs.handbook}
+        </p>
+        <DocsNav items={sidebar} />
+      </nav>
+    </aside>
+    <main id="main-content">
+      <p class="mb-4 text-sm text-muted-foreground">{en.docs.eyebrow}</p>
+      <h1 class="mb-6 font-mono text-3xl">{entry.data.title}</h1>
+      <p class="mb-6 text-muted-foreground">{entry.data.description}</p>
+      <article class="prose prose-neutral dark:prose-invert">
+        <Content />
+      </article>
+    </main>
+  </div>
+</SiteLayout>

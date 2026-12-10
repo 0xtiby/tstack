@@ -1,0 +1,63 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import DotGridBackground from "./dot-grid-background.astro";
+import SectionHeading from "./section-heading.astro";
+const featureIcons = [
+  KeyRound,
+  CreditCard,
+  Layers,
+  Rocket,
+  Bell,
+  Code2,
+  Mail,
+  Upload,
+  ShieldCheck,
+];
+import {
+  KeyRound,
+  CreditCard,
+  Layers,
+  Rocket,
+  Bell,
+  Code2,
+  Mail,
+  Upload,
+  ShieldCheck,
+} from "lucide-astro";
+---
+
+<section id="boilerplate" class="relative px-6 py-20 sm:px-8 lg:py-28">
+  <DotGridBackground />
+  <div class="relative z-10 mx-auto max-w-7xl space-y-12">
+    <SectionHeading
+      label={page.boilerplate.label}
+      title={page.boilerplate.title}
+      description={page.boilerplate.body}
+      centered
+    />
+
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {page.boilerplate.features.map((feature, index) => {
+        const Icon = featureIcons[index] ?? Layers;
+
+        return (
+          <article class="group relative overflow-hidden rounded-2xl bg-muted dark:bg-white/10 p-px transition-colors hover:bg-emerald-400/40">
+            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.45),transparent_44%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+            <div class="relative h-full overflow-hidden rounded-[15px] bg-background/95 dark:bg-[#0a0a0a]/95 p-6">
+              <div class="relative z-10 mb-5 flex size-10 items-center justify-center rounded-lg border border-border dark:border-white/10 bg-muted/60 dark:bg-white/[0.04] text-muted-foreground dark:text-neutral-400 transition-colors group-hover:border-emerald-600/40 group-hover:text-emerald-700 dark:group-hover:border-emerald-400/30 dark:group-hover:text-emerald-300">
+                <Icon aria-hidden="true" class="size-4" strokeWidth={1.6} />
+              </div>
+              <h3 class="relative z-10 mb-3 text-base font-medium tracking-tight text-foreground dark:text-white">
+                {feature.title}
+              </h3>
+              <p class="relative z-10 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+                {feature.description}
+              </p>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

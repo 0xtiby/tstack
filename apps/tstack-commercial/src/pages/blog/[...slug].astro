@@ -1,0 +1,66 @@
+---
+import { getCollection, render } from "astro:content";
+import type { InferGetStaticPropsType } from "astro";
+import BlogLayout from "../../layouts/blog-layout.astro";
+import { ArrowLeft } from "lucide-astro";
+import { en } from "../../i18n/en";
+export async function getStaticPaths() {
+  return (await getCollection("blog", ({ data }) => !data.draft)).map(
+    (post) => ({ params: { slug: post.id }, props: { post } }),
+  );
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<BlogLayout
+  title={en.BlogPostPage.metadata.titleTemplate.replace("%s", post.data.title)}
+  description={post.data.description}
+  article
+  publishedAt={post.data.date}
+  tags={post.data.tags}
+>
+  <article class="space-y-8">
+    <div class="space-y-6">
+      <a
+        href="/blog/"
+        class="inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-emerald-700 dark:hover:text-emerald-400"
+      >
+        <ArrowLeft class="h-4 w-4" />
+        <span class="font-mono">{en.BlogPostPage.backToBlog}</span>
+      </a>
+      <header class="space-y-6">
+        <div class="space-y-3">
+          <div class="flex items-center gap-3 text-sm text-neutral-500">
+            <time
+              datetime={post.data.date.toISOString()}
+              class="font-mono text-emerald-700/80 dark:text-emerald-400/80"
+            >
+              {post.data.date.toLocaleDateString("en-US", {
+                timeZone: "UTC",
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            </time>
+            <span class="text-neutral-300 dark:text-white/20">·</span>
+            <span class="font-mono text-xs text-neutral-500 dark:text-neutral-600">
+              {post.data.tags.join(", ")}
+            </span>
+          </div>
+          <h1 class="font-mono text-2xl leading-[1.15] font-semibold text-balance tracking-tight text-neutral-950 dark:text-white sm:text-3xl">
+            {post.data.title}
+          </h1>
+          <p class="max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+            {post.data.description}
+          </p>
+        </div>
+        <div class="border-b border-neutral-200 dark:border-white/10"></div>
+      </header>
+    </div>
+    <article class="prose prose-neutral max-w-none prose-headings:font-mono prose-headings:tracking-tight prose-h1:text-2xl prose-h2:mt-8 prose-h2:mb-4 prose-h2:text-xl prose-h2:font-semibold prose-p:leading-relaxed prose-a:text-emerald-700 prose-a:no-underline prose-a:transition-colors hover:prose-a:text-emerald-600 prose-code:rounded prose-code:bg-neutral-900/5 prose-code:px-1.5 prose-code:py-0.5 prose-code:text-sm prose-code:text-emerald-700 prose-pre:my-6 prose-pre:rounded-lg prose-pre:border prose-pre:border-neutral-200 prose-pre:bg-white prose-pre:px-5 prose-pre:py-4 prose-ul:text-neutral-700 prose-ol:text-neutral-700 prose-li:marker:text-neutral-400 prose-strong:text-neutral-950 dark:prose-invert dark:prose-p:text-neutral-400 dark:prose-a:text-emerald-400 dark:hover:prose-a:text-emerald-300 dark:prose-code:bg-white/5 dark:prose-code:text-emerald-300 dark:prose-pre:border-white/10 dark:prose-pre:bg-[#111] dark:prose-ul:text-neutral-400 dark:prose-ol:text-neutral-400 dark:prose-li:marker:text-neutral-600 dark:prose-strong:text-white">
+      <Content />
+    </article>
+  </article>
+</BlogLayout>

@@ -1,0 +1,35 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import { site } from "../site";
+import DotGridBackground from "./dot-grid-background.astro";
+---
+
+<section class="relative px-6 py-20 sm:px-8 lg:py-28">
+  <DotGridBackground />
+  <div class="relative z-10 mx-auto max-w-5xl rounded-3xl border border-emerald-500/30 bg-emerald-500/[0.06] p-8 text-center shadow-2xl shadow-emerald-950/20 sm:p-12">
+    <h2
+      class="mx-auto max-w-4xl text-2xl leading-tight font-medium tracking-tight text-balance text-foreground dark:text-white sm:text-3xl lg:text-4xl"
+      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+    >
+      {page.finalCta.title}
+    </h2>
+    <p class="mx-auto mt-6 max-w-3xl text-base leading-relaxed text-muted-foreground dark:text-neutral-300 sm:text-lg">
+      {page.finalCta.body}
+    </p>
+    <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+      <a
+        href={site.repository}
+        class="inline-flex items-center justify-center min-h-12 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-black transition-colors hover:bg-emerald-400"
+      >
+        {page.finalCta.primaryCta}
+      </a>
+      <a
+        href="#workflow"
+        class="inline-flex min-h-12 items-center justify-center rounded-xl border border-border dark:border-white/10 bg-muted/60 dark:bg-white/5 px-6 text-sm font-semibold text-foreground dark:text-white transition-colors hover:border-emerald-500/50 hover:bg-muted dark:hover:bg-white/10"
+      >
+        {page.finalCta.secondaryCta}
+      </a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+---
+interface Props {
+  title: string;
+  items: readonly string[];
+  muted?: boolean;
+}
+const { title, items, muted = false } = Astro.props;
+---
+
+<article class="rounded-3xl border border-border dark:border-white/10 bg-muted/50 dark:bg-black/20 p-6">
+  <h3 class="mb-6 text-xl font-semibold text-foreground dark:text-white">
+    {title}
+  </h3>
+  <ul class="space-y-4">
+    {items.map((item) => (
+      <li class="flex gap-3 text-sm leading-relaxed text-muted-foreground dark:text-neutral-300">
+        <span
+          class={
+            muted
+              ? "mt-2 size-1.5 shrink-0 rounded-full bg-neutral-500"
+              : "mt-2 size-1.5 shrink-0 rounded-full bg-emerald-400"
+          }
+        />
+        <span>{item}</span>
+      </li>
+    ))}
+  </ul>
+</article>

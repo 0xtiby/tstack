@@ -1,0 +1,40 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import DotGridBackground from "./dot-grid-background.astro";
+---
+
+<section class="relative px-6 py-20 sm:px-8 lg:py-28">
+  <DotGridBackground />
+  <div class="relative z-10 mx-auto max-w-7xl space-y-10">
+    <h2
+      class="max-w-3xl text-2xl leading-tight font-medium tracking-tight text-balance text-foreground dark:text-white sm:text-3xl lg:text-4xl"
+      style={{ fontFamily: "'JetBrains Mono', monospace" }}
+    >
+      {page.comparison.title}
+    </h2>
+
+    <div class="overflow-hidden rounded-3xl border border-border dark:border-white/10 bg-card dark:bg-white/[0.03]">
+      <div class="grid border-b border-border dark:border-white/10 bg-card dark:bg-white/[0.03] text-sm font-semibold text-foreground dark:text-white sm:grid-cols-2">
+        <div class="border-b border-border dark:border-white/10 p-5 sm:border-r sm:border-b-0">
+          {page.comparison.promptingLabel}
+        </div>
+        <div class="p-5 text-emerald-300">{page.comparison.tstackLabel}</div>
+      </div>
+      {page.comparison.rows.map((row) => (
+        <div class="grid border-b border-border dark:border-white/10 last:border-b-0 sm:grid-cols-2">
+          <div class="border-b border-border dark:border-white/10 p-5 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400 sm:border-r sm:border-b-0">
+            {row.prompting}
+          </div>
+          <div class="p-5 text-sm leading-relaxed text-foreground dark:text-neutral-200">
+            {row.tstack}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <blockquote class="max-w-4xl border-l-2 border-emerald-400 pl-6 text-xl leading-relaxed text-foreground dark:text-white sm:text-2xl">
+      {page.comparison.quote}
+    </blockquote>
+  </div>
+</section>
