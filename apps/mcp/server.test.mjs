@@ -198,3 +198,29 @@ test("concurrent clients reuse IDs without sharing negotiation or request data",
     }),
   );
 });
+
+test("unexpected Effect defects return an empty 500 without internal details", async () => {
+  const faulty = await unstable_dev("test/fixtures/defect-worker.ts", {
+    config: "wrangler.jsonc",
+    local: true,
+    ip: "127.0.0.1",
+    port: 0,
+    inspectorPort: 0,
+    persist: false,
+    logLevel: "error",
+    experimental: { disableExperimentalWarning: true, watch: false },
+  });
+  try {
+    const response = await fetch(`http://127.0.0.1:${faulty.port}/mcp`, {
+      method: "POST",
+    });
+    assert.equal(response.status, 500);
+    assert.equal(await response.text(), "");
+    assert.doesNotMatch(
+      JSON.stringify([...response.headers]),
+      /private-mcp-defect-detail/,
+    );
+  } finally {
+    await faulty.stop();
+  }
+});

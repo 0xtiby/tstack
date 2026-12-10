@@ -1,6 +1,6 @@
 # MCP server
 
-A stateless Streamable HTTP endpoint at `/mcp`, using the official TypeScript MCP SDK on Cloudflare Workers. It advertises no tools, resources or prompts. Unsupported discovery calls return the SDK's method-not-found error.
+A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official TypeScript MCP SDK on Cloudflare Workers. It advertises no tools, resources or prompts. Unsupported discovery calls return the SDK's method-not-found error.
 
 ## Run locally
 
@@ -12,7 +12,16 @@ A stateless Streamable HTTP endpoint at `/mcp`, using the official TypeScript MC
 
 ## Quality checks
 
-Root `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` include this app. Tests start the actual local Worker and connect the standard SDK client over HTTP, then exercise protocol errors and concurrent clients. Typechecking covers runtime and Alchemy separately.
+Root `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` include this app. Tests start the actual local Worker and connect the standard SDK client over HTTP, then exercise protocol errors, concurrent clients and an injected defect. In-process Web-handler tests check request-scope cleanup after body consumption and explicit cancellation; they do not simulate a deployed client's disconnect. Typechecking covers runtime and Alchemy separately.
+
+Normal workspace installation patches TypeScript with the official Effect language service. Like the API, this app blocks `floatingEffect` and `returnEffectInGen` diagnostics while keeping advice non-blocking. Tests compile each invalid fixture independently with the patched compiler and check a valid control.
+
+## Effect runtime
+
+- `src/index.ts` connects Effect's Web HTTP handler to the Worker fetch entrypoint. `src/server.ts` owns HTTP routing and Origin checks.
+- `src/mcp.service.ts` provides the `Mcp` service and its Layer. Its traced `Effect.fn` operation acquires a fresh SDK server in the request scope and closes it when that scope ends. The shared Layer holds no client or session state.
+- The official MCP SDK owns transport, negotiation and protocol errors. Effect owns request execution, interruption and resource cleanup; it does not replace MCP with an Effect RPC or HttpApi protocol.
+- Unexpected SDK promise rejections remain defects, are logged server-side and produce an empty 500 through Effect's HTTP boundary. Protocol errors retain the SDK's responses. Future recoverable application errors belong in the typed error channel; do not turn defects into expected failures or expose internal details to clients.
 
 ## Protocol and security
 
