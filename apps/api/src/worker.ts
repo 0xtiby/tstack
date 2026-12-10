@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Stack } from "alchemy";
 import * as Effect from "effect/Effect";
-import { Health } from "./domain/health/health.ts";
+import { Health } from "./features/health/health.service.ts";
 import { Server } from "./server.ts";
 import { compatibility } from "./worker-config.ts";
 

@@ -1,6 +1,6 @@
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as OpenApi from "effect/http-api/OpenApi";
-import { HealthRoutes } from "./domain/health/routes.ts";
+import { HealthRoutes } from "./features/health/health.routes.ts";
 
 export const Api = HttpApi.make("Api")
   .add(HealthRoutes)

@@ -14,11 +14,11 @@ Alchemy dev uses local workerd providers and local state under `.alchemy/`, with
 
 ## Code organization
 
-- `src/domain/health/schemas.ts` defines the health response schema.
-- `src/domain/health/routes.ts` declares the health HTTP group and endpoints.
-- `src/domain/health/health.ts` provides the Effect health service and its Layer.
-- `src/domain/health/health-handler.ts` connects the HTTP group to the service.
-- `src/api.ts` assembles domain route groups and OpenAPI metadata; `src/server.ts` assembles handler Layers and the HTTP runtime.
+- `src/features/health/health.schema.ts` defines the health response schema.
+- `src/features/health/health.routes.ts` declares the health HTTP group and endpoints.
+- `src/features/health/health.service.ts` provides the Effect health service and its Layer.
+- `src/features/health/health.handler.ts` connects the HTTP group to the service.
+- `src/api.ts` assembles feature route groups and OpenAPI metadata; `src/server.ts` assembles handler Layers and the HTTP runtime.
 - `src/worker.ts` provides service implementations to the server inside the Alchemy Worker; `alchemy.run.ts` owns deployment composition.
 
 ## Checks and contract export
