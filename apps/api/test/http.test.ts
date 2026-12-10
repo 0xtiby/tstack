@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { test } from "node:test";
 import { Miniflare } from "miniflare";
+import { configureSdk, healthGetHealth } from "@tstack/sdk";
 import { build } from "../scripts/build.ts";
 import { openapi } from "../scripts/openapi.ts";
 import { compatibility } from "../src/worker-config.ts";
@@ -35,6 +36,10 @@ test("the bundled Worker serves the health contract", async () => {
       /^application\/json/,
     );
     assert.deepEqual(await response.json(), { status: "ok" });
+    configureSdk((await worker.ready).href);
+    const sdkResponse = await healthGetHealth();
+    assert.equal(sdkResponse.status, 200);
+    assert.deepEqual(sdkResponse.data, { status: "ok" });
     const missing = await worker.dispatchFetch("http://api/missing");
     assert.equal(missing.status, 404);
     const spec = await readFile("generated/openapi.json", "utf8");
@@ -94,6 +99,8 @@ test("unexpected defects return a generic 500 without leaking details", async ()
       JSON.stringify([...response.headers]),
       /private-defect-detail/,
     );
+    configureSdk((await worker.ready).href);
+    await assert.rejects(healthGetHealth(), { status: 500, info: {} });
   } finally {
     await worker.dispose();
     await rm(outdir, { recursive: true, force: true });

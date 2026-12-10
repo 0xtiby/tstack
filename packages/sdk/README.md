@@ -1,0 +1,70 @@
+# SDK
+
+Private workspace package generated with Orval 8.52.0 from the Effect API's committed OpenAPI contract. No npm publication, React dependency on the plain client, Effect runtime, custom transport or authentication layer.
+
+## Use the SDK
+
+Add `"@tstack/sdk": "workspace:*"` to a consuming app's dependencies, then run `pnpm install`. Apps importing the React Query entrypoint also need React and `@tanstack/react-query` v5; these are optional peers so CLI/MCP consumers do not need them.
+
+Build the package with `pnpm --filter @tstack/sdk build` before starting an app directly. Root `pnpm build`, `pnpm typecheck` and `pnpm test` build workspace dependencies through Turbo.
+
+Configure one API target at application startup, before creating query options or making requests:
+
+```ts
+import { configureSdk, healthGetHealth } from "@tstack/sdk";
+
+configureSdk(apiUrl); // A string read and checked by the consuming app.
+const response = await healthGetHealth();
+console.log(response.status, response.data.status);
+```
+
+The URL must be absolute HTTP(S), without a query or fragment. A path prefix is allowed; trailing slashes are removed. There is no implicit localhost or production target.
+
+| Consumer                | Read the value in the app                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| CLI / Node              | `process.env.TSTACK_API_URL`, at runtime                                                   |
+| Web / Vite              | `import.meta.env.VITE_API_URL`, injected at build time                                     |
+| Expo                    | `process.env.EXPO_PUBLIC_API_URL`, with direct dot notation in app code, injected by Metro |
+| MCP / Cloudflare Worker | An app-owned runtime binding, such as `env.API_URL`                                        |
+
+The SDK never reads these environment variables itself. Vite and Expo values are public bundle contents, not secrets. Expo does not inline variables inside `node_modules`. Web server-only bindings remain separate from browser configuration; the plain Vite dev server does not provide Cloudflare bindings.
+
+Configuration is shared by both entrypoints in each JS runtime. Keep the target fixed while requests run; never reconfigure this process-wide value per SSR request or user. Clear app-owned Query caches if deliberately switching targets.
+
+## React Query
+
+```ts
+import { useHealthGetHealth } from "@tstack/sdk/react-query";
+
+// Inside a component under the app's existing Query provider:
+const health = useHealthGetHealth();
+console.log(health.data?.data.status);
+```
+
+For Router loaders and prefetching, use the same generated options with the app's QueryClient:
+
+```ts
+import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
+
+await queryClient.ensureQueryData(getHealthGetHealthQueryOptions());
+```
+
+Orval generates request functions, query keys, options and hooks, not a QueryClient or provider. Web keeps its existing per-router SSR QueryClient; mobile supplies its own provider when it starts consuming API data. No application UI is changed by this package.
+
+## Responses and errors
+
+- Keep Orval's native `{ data, status, headers }` success response. Types follow the API's declared statuses and schemas.
+- Both generated outputs enable the native `forceSuccessResponse: true` option. Non-2xx responses reject with an `Error` carrying `status` and parsed `info`, so React Query enters its error state and applies the app's retry policy. An empty error body produces `info: {}`; an unparseable error body records a parsing `cause` instead.
+- Network, cancellation and success-body parsing errors also reject; they do not necessarily have HTTP `status` or `info` fields.
+- Runtime schema validation remains off. The current health endpoint declares no application errors, so its generated React Query error payload is `unknown`; narrow errors before using them. Future typed errors and login methods must first exist in the API contract. No token storage, refresh or bearer flow is implemented here.
+
+## Change the API and SDK together
+
+1. Change the API's Effect routes and schemas.
+2. Run `pnpm sdk:generate` from the root. It exports OpenAPI locally, then generates both SDK entrypoints. It needs no server, credentials or deployment.
+3. Commit `apps/api/generated/openapi.json` and `packages/sdk/src/generated/**` with the feature. Never edit generated files manually.
+4. Run `pnpm typecheck`, `pnpm test` and `pnpm build` to check affected consumers. Use `pnpm exec turbo run test --filter=@tstack/sdk --filter=@tstack/api` for the focused SDK/API tests.
+
+`pnpm sdk:check` regenerates and fails when Git reports changed, added or deleted contract/SDK files, including untracked files. Run it from a clean checkout after committing generated output. Quality CI runs this uncached check before the normal lint, type, test and build checks. Builds consume committed source; they do not silently regenerate it. Orval is pinned in the workspace lockfile.
+
+This aligns the SDK with the API contract in the same repository revision. It does not establish compatibility with an older deployed API; deployment order and backward-compatible contract changes remain separate concerns.

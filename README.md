@@ -21,6 +21,8 @@ Applications live in `apps/*`; shared packages live in `packages/*`. There is on
 - `pnpm lint`: check root configuration and run project lint checks.
 - `pnpm typecheck`: run project type checks after dependency builds.
 - `pnpm test`: run project tests after dependency builds.
+- `pnpm sdk:generate`: export the API contract and regenerate the private [SDK](packages/sdk/README.md); commit both outputs with API changes.
+- `pnpm sdk:check`: regenerate and reject API/SDK drift, as CI does on a clean checkout.
 
 Shared lint and TypeScript configuration changes invalidate project task caches.
 
