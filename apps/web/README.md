@@ -1,6 +1,6 @@
 # Web
 
-A neutral React application with TanStack Start SSR, file-based Router, Query and Vitest. No auth, business services or SDK client is installed.
+A neutral React application with TanStack Start SSR, file-based Router, Query and Vitest. Interface copy lives in `src/i18n/en.ts`.
 
 ## Local development
 
@@ -38,5 +38,3 @@ Start keeps its built-in client/server entries. Each `getRouter()` creates a Que
 | Delete staging  | `pnpm --filter @tstack/web destroy --stage staging` |
 
 Replace `staging` with `production` only after separate production activation approval. Both stages use the same app-owned stack definition and distinct Worker names. These explicit commands use standard Alchemy authentication, providers and Cloudflare remote state, outside Turbo and quality CI. Before running them, configure the approved Cloudflare account, Alchemy profile/state access and any required secrets outside source control. Even `plan` can bootstrap or write remote state; deletion removes the selected app/stage.
-
-Local validation covers Start SSR, browser hydration/navigation, server-only import protection and the pinned provider's build-only packaging path. This does not prove deployment, live bindings or asset delivery on Cloudflare. Remote bootstrap, staging activation and live smoke checks remain separate; no remote plan or deployment is part of local setup.

@@ -7,6 +7,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { en } from "../i18n/en";
 import "../styles.css";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -15,30 +16,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "TStack | Web" },
+        { title: en.pageTitle },
         {
           name: "description",
-          content: "A starting point for your application.",
+          content: en.home.description,
         },
       ],
     }),
     shellComponent: Document,
     component: Layout,
-    pendingComponent: () => <p role="status">Loading…</p>,
+    pendingComponent: () => <p role="status">{en.pending}</p>,
     errorComponent: ({ reset }) => (
       <section role="alert">
-        <h1>Something went wrong</h1>
-        <p>Please try again.</p>
+        <h1>{en.error.heading}</h1>
+        <p>{en.error.description}</p>
         <button type="button" onClick={reset}>
-          Try again
+          {en.error.retry}
         </button>
       </section>
     ),
     notFoundComponent: () => (
       <section>
-        <h1>Page not found</h1>
-        <p>This page does not exist.</p>
-        <Link to="/">Back to home</Link>
+        <h1>{en.notFound.heading}</h1>
+        <p>{en.notFound.description}</p>
+        <Link to="/">{en.notFound.back}</Link>
       </section>
     ),
   },
@@ -48,8 +49,8 @@ function Layout() {
   return (
     <>
       <header>
-        <nav aria-label="Main navigation">
-          <Link to="/">Home</Link>
+        <nav aria-label={en.navigation.main}>
+          <Link to="/">{en.navigation.home}</Link>
         </nav>
       </header>
       <main>
@@ -61,7 +62,7 @@ function Layout() {
 
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang={en.locale}>
       <head>
         <HeadContent />
       </head>
