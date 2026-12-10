@@ -1,0 +1,15 @@
+---
+import BlogLayout from "../layouts/blog-layout.astro";
+import { en } from "../i18n/en";
+---
+
+<BlogLayout
+  title={`${en.notFound.title} — TStack`}
+  description={en.notFound.description}
+>
+  <h1 class="mb-6 font-mono text-3xl">404 · {en.notFound.title}</h1>
+  <p class="mb-6">{en.notFound.description}</p>
+  <a class="text-emerald-700 underline dark:text-emerald-400" href="/">
+    {en.notFound.back}
+  </a>
+</BlogLayout>

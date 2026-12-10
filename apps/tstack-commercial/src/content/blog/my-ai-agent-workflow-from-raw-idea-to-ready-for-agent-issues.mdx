@@ -1,0 +1,259 @@
+---
+title: "My AI Agent Workflow: From Raw Idea to Ready-for-Agent Issues"
+description: "A practical workflow for turning fuzzy product ideas into clear PRDs, vertical slices, and GitHub issues that AI agents can actually implement safely."
+date: "2026-06-04"
+draft: false
+tags: ["ai-agents", "workflow", "prd", "github-issues", "tstack"]
+slug: my-ai-agent-workflow-from-raw-idea-to-ready-for-agent-issues
+---
+
+import FreeAccessCta from "../../components/free-access-cta.astro";
+
+Most developers use AI agents like this:
+
+They get an idea, open a coding agent, paste a prompt, and hope the output is good.
+
+Sometimes it works.
+
+Most of the time, it creates a mess.
+
+Not because the agent is useless. Not because the model is too dumb. But because the work was never shaped before implementation.
+
+A raw idea is not an executable task.
+
+```text
+Add billing.
+Build onboarding.
+Make the dashboard better.
+Improve the auth flow.
+```
+
+These are not tasks. They are fuzzy intentions.
+
+If you give fuzzy intent to an agent, you get fuzzy software back.
+
+My workflow is different:
+
+```text
+Idea
+→ Clarify
+→ Add project context
+→ Write a PRD
+→ Break into vertical issues
+→ Implement
+→ Verify
+→ Review
+```
+
+The important part is that the agent does not start by coding.
+
+It starts by helping shape the work.
+
+## The mistake: idea → prompt → code
+
+The default AI coding workflow is too short:
+
+```text
+Idea → Prompt → Code
+```
+
+It feels fast, but it skips the work that makes implementation safe.
+
+When the task is vague, the agent has to invent missing details. What problem is this solving? Who is it for? What should happen in the happy path? What should not be included? How will we know it is done?
+
+If the human does not answer those questions, the agent still will.
+
+It will guess.
+
+And confident guessing is one of the most dangerous failure modes of AI-assisted development.
+
+## Step 1: capture the raw idea
+
+The first step is not to make the idea perfect.
+
+It is just to capture it.
+
+Raw ideas are allowed to be messy:
+
+```text
+Maybe add a way for users to invite teammates.
+Could be useful for small teams.
+Probably needs email invites.
+Maybe later permissions too, but not sure.
+```
+
+At this stage, the goal is momentum. Preserve the thought before it disappears.
+
+But do not hand this directly to a coding agent and ask it to build.
+
+This is source material, not a build task.
+
+## Step 2: clarify the intent
+
+Next, the idea needs to be clarified.
+
+This is where an agent is useful before it writes code. It can interview you, expose gaps, and force decisions.
+
+For example:
+
+- Why does this feature need to exist?
+- Who uses it first?
+- What is the smallest useful version?
+- What can be deferred?
+- What decisions require human judgment?
+
+The point is not bureaucracy.
+
+The point is to stop the agent from silently making product decisions while pretending to implement.
+
+A good clarification step turns fuzzy intent into shared understanding.
+
+## Step 3: ground it in project context
+
+A feature does not live in isolation.
+
+It lives inside a codebase, a product, a domain, and a set of engineering rules.
+
+That context matters.
+
+Before writing a spec, the agent should understand the language of the project: the architecture, domain concepts, coding standards, existing UX patterns, and previous decisions.
+
+Without that context, the agent may build something that looks reasonable in a vacuum but does not fit the product.
+
+This is why reusable project context matters. You should not have to explain the whole project every time you start a feature.
+
+## Step 4: write a PRD
+
+Once the idea is clear and grounded in project context, I turn it into a PRD.
+
+Not a giant corporate document.
+
+Just a durable specification that says what should be true before code starts:
+
+- problem
+- goals
+- non-goals
+- expected behavior
+- acceptance criteria
+- edge cases
+- constraints
+- open questions
+
+The PRD becomes shared memory.
+
+A prompt disappears after the interaction. A PRD stays attached to the work. It can be reviewed, revised, linked, split, and referenced later.
+
+For agentic development, that durability matters.
+
+## Step 5: split it into vertical issues
+
+A PRD is still too large to hand to an agent as one implementation task.
+
+The next step is to split it into small vertical slices.
+
+Bad task breakdowns are horizontal:
+
+```text
+Create database tables.
+Build API routes.
+Build frontend components.
+Write tests.
+```
+
+Better task breakdowns are vertical:
+
+```text
+User can send a teammate invite end-to-end.
+Invited teammate can accept an invite end-to-end.
+Owner can revoke a pending invite end-to-end.
+```
+
+Each issue should produce a thin, verifiable piece of behavior.
+
+That makes the work easier to implement, test, review, and merge.
+
+You are no longer asking the agent to “build onboarding.”
+
+You are asking it to deliver one specific behavior with a clear definition of done.
+
+## Step 6: implement, verify, review
+
+Only now does implementation begin.
+
+By this point, the agent has the project context, the PRD, a small vertical issue, acceptance criteria, constraints, and validation expectations.
+
+That changes the quality of the work.
+
+The agent is not exploring randomly. It is executing against a defined slice.
+
+After implementation, the workflow is still not done.
+
+The agent needs to verify the change with tests, type checks, linting, or manual inspection when needed. Then the work needs review.
+
+Review is not just “does this compile?”
+
+It should ask:
+
+- Does the change satisfy the issue?
+- Did the agent add anything speculative?
+- Are edge cases handled?
+- Are tests meaningful?
+- Is the design consistent with the codebase?
+
+The output of an agent is not done when code appears.
+
+It is done when the behavior is verified and reviewable.
+
+## The workflow is the harness
+
+This is the part people miss.
+
+The real improvement is not one magical prompt.
+
+It is the workflow around the prompt.
+
+```text
+Raw idea → clarified intent → project context → PRD → vertical issues → verified implementation
+```
+
+That workflow gives the agent a path from fuzzy thinking to executable work.
+
+It also gives the human better control.
+
+You decide the intent before implementation. You approve the spec before slicing. You choose which issues are safe to delegate. You review behavior instead of trying to reverse-engineer what the agent guessed.
+
+This is what I mean when I say AI agents need an engineering harness.
+
+Not just tools.
+
+Not just bigger context windows.
+
+Not just better prompts.
+
+They need a repeatable way to turn product intent into high-quality software delivery.
+
+## TStack packages this workflow
+
+I am building TStack around this exact process.
+
+The goal is to give agents reusable skills for the software delivery loop:
+
+```text
+ideate
+→ clarify with context
+→ write PRDs
+→ break work into vertical issues
+→ implement
+→ verify
+→ review
+```
+
+So instead of relying on one-off prompting, the workflow becomes part of the project harness.
+
+The agent knows how to move from idea to issue.
+
+The human stays in control of the decisions.
+
+And implementation starts from clear, reviewable work instead of vague intent.
+
+<FreeAccessCta />
