@@ -1,0 +1,81 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import SectionHeading from "./section-heading.astro";
+---
+
+<section class="bg-muted/40 dark:bg-[#0d0d0d] px-6 py-20 sm:px-8 lg:py-28">
+  <div class="mx-auto max-w-7xl space-y-12">
+    <SectionHeading
+      title={page.included.title}
+      description={page.included.description}
+      centered
+    />
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      {page.included.groups.map((group) => {
+        const isComingSoon = group.availability === "comingSoon";
+
+        return (
+          <article
+            aria-disabled={isComingSoon}
+            class:list={[
+              "rounded-3xl border p-6",
+              isComingSoon
+                ? "border-border/60 dark:border-white/5 bg-muted/30 dark:bg-black/10 opacity-55"
+                : "border-border dark:border-white/10 bg-muted/50 dark:bg-black/20",
+            ]}
+          >
+            <div class="mb-3 flex items-start justify-between gap-4">
+              <h3
+                class:list={[
+                  "text-xl font-semibold",
+                  isComingSoon
+                    ? "text-muted-foreground dark:text-neutral-500"
+                    : "text-foreground dark:text-white",
+                ]}
+              >
+                {group.title}
+              </h3>
+              {isComingSoon ? (
+                <span class="rounded-full border border-border dark:border-white/10 px-3 py-1 font-mono text-xs text-muted-foreground dark:text-neutral-500">
+                  {page.included.comingSoonLabel}
+                </span>
+              ) : null}
+            </div>
+            <p
+              class:list={[
+                "mb-6 text-sm leading-relaxed",
+                isComingSoon
+                  ? "text-muted-foreground dark:text-neutral-600"
+                  : "text-muted-foreground dark:text-neutral-400",
+              ]}
+            >
+              {group.description}
+            </p>
+            <ul class="space-y-3">
+              {group.items.map((item) => (
+                <li
+                  class:list={[
+                    "flex gap-3 text-sm leading-relaxed",
+                    isComingSoon
+                      ? "text-muted-foreground dark:text-neutral-600"
+                      : "text-muted-foreground dark:text-neutral-300",
+                  ]}
+                >
+                  <span
+                    class:list={[
+                      "mt-2 size-1.5 shrink-0 rounded-full",
+                      isComingSoon ? "bg-neutral-600" : "bg-emerald-400",
+                    ]}
+                  />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>

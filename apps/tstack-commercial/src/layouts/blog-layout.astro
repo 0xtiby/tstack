@@ -1,0 +1,25 @@
+---
+import SiteLayout from "./site-layout.astro";
+import SiteNavbar from "../components/site-navbar.astro";
+import type { ComponentProps } from "astro/types";
+type Props = ComponentProps<typeof SiteLayout>;
+---
+
+<SiteLayout {...Astro.props}>
+  <div class="relative min-h-svh bg-[#f7f7f3] text-neutral-950 dark:bg-[#0a0a0a] dark:text-foreground">
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 opacity-[0.18] dark:opacity-[0.08]"
+      style="background-image:radial-gradient(circle,currentColor 1px,transparent 1px);background-size:24px 24px"
+    ></div>
+    <nav class="absolute top-0 left-1/2 z-20 w-full max-w-7xl -translate-x-1/2">
+      <SiteNavbar />
+    </nav>
+    <main
+      id="main-content"
+      class="relative z-10 mx-auto max-w-3xl px-6 pt-24 pb-20 sm:px-8"
+    >
+      <slot />
+    </main>
+  </div>
+</SiteLayout>
