@@ -10,7 +10,16 @@ An Effect HttpApi running on a Cloudflare Worker. `GET /health` returns `200 app
 
 Alchemy dev uses local workerd providers and local state under `.alchemy/`, without Cloudflare credentials or profiles. The stack selects `localState()` only when `AlchemyContext.dev` is true. Other Alchemy commands retain their standard Cloudflare provider/state behavior.
 
-`src/worker-config.ts` pins compatibility to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime. No Node compatibility flag is required.
+`src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. It pins the date to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime, so these entrypoints cannot drift. No Node compatibility flag is required.
+
+## Code organization
+
+- `src/domain/health/schemas.ts` defines the health response schema.
+- `src/domain/health/routes.ts` declares the health HTTP group and endpoints.
+- `src/domain/health/health.ts` provides the Effect health service and its Layer.
+- `src/domain/health/health-handler.ts` connects the HTTP group to the service.
+- `src/api.ts` assembles domain route groups and OpenAPI metadata; `src/server.ts` assembles handler Layers and the HTTP runtime.
+- `src/worker.ts` provides service implementations to the server inside the Alchemy Worker; `alchemy.run.ts` owns deployment composition.
 
 ## Checks and contract export
 

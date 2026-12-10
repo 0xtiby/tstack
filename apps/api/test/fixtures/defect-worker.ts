@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { Health } from "../../src/health.ts";
+import { Health } from "../../src/domain/health/health.ts";
 import { Server } from "../../src/server.ts";
 
 export default Cloudflare.Worker(

@@ -4,14 +4,7 @@ import * as Layer from "effect/Layer";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { Api } from "./api.ts";
-import { Health } from "./health.ts";
-
-const HealthHandlers = HttpApiBuilder.group(Api, "health", (handlers) =>
-  Effect.gen(function* () {
-    const health = yield* Health;
-    return handlers.handle("getHealth", () => health.check);
-  }),
-);
+import { HealthHandlers } from "./domain/health/health-handler.ts";
 
 export const Server = HttpRouter.toHttpEffect(
   HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
