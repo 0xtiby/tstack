@@ -1,0 +1,33 @@
+---
+import { en } from "../i18n/en";
+import { site } from "../site";
+import ThemeSelector from "./theme-selector.astro";
+---
+
+<div class="flex items-center justify-between px-6 py-5 sm:px-8">
+  <a
+    href={"/"}
+    class="inline-flex items-center gap-2.5 transition-opacity hover:opacity-80"
+  >
+    <img
+      src={site.logo}
+      alt={site.name}
+      class="h-11 w-auto"
+      width={44}
+      height={44}
+    />
+    <span class="font-mono text-lg font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+      {site.brandLabel}
+    </span>
+  </a>
+
+  <div class="flex items-center gap-4">
+    <ThemeSelector />
+    <a
+      href={"/blog/"}
+      class="text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+    >
+      {en.SiteNavbar.blog}
+    </a>
+  </div>
+</div>

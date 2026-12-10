@@ -1,0 +1,68 @@
+---
+import SiteLayout from "../../layouts/site-layout.astro";
+import SiteNavbar from "../../components/site-navbar.astro";
+import { en } from "../../i18n/en";
+const copy = en.StopVibeCodingGuidePage;
+---
+
+<SiteLayout {...copy.metadata} socialImage="/stop-vibe-coding-og.png">
+  <main
+    id="main-content"
+    class="min-h-svh overflow-hidden bg-[#f7f7f3] text-neutral-950 dark:bg-[#0a0a0a] dark:text-foreground"
+  >
+    <nav class="absolute top-0 left-1/2 z-20 w-full max-w-7xl -translate-x-1/2">
+      <SiteNavbar />
+    </nav>
+    <section class="relative flex min-h-svh w-full items-center px-6 pt-28 pb-20 sm:px-8">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 opacity-[0.18] dark:opacity-[0.08]"
+        style="background-image:radial-gradient(circle,currentColor 1px,transparent 1px);background-size:24px 24px"
+      ></div>
+      <div class="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(18rem,0.85fr)] lg:gap-12">
+        <div class="space-y-8">
+          <div class="inline-flex items-center gap-2 rounded-md border border-neutral-900/10 bg-white/70 px-4 py-2 font-mono text-sm text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-emerald-400">
+            <span class="text-neutral-500 dark:text-white/40">$</span>
+            <span>{copy.eyebrow}</span>
+          </div>
+          <div class="space-y-6">
+            <div class="space-y-3">
+              <h1 class="text-3xl leading-[1.15] font-semibold text-balance text-neutral-950 dark:text-white sm:text-4xl lg:text-5xl">
+                {copy.heroTitle}
+              </h1>
+              <h2 class="max-w-3xl text-xl leading-snug font-medium text-balance text-neutral-800 dark:text-white/80 sm:text-2xl lg:text-3xl">
+                {copy.heroSubtitle}
+              </h2>
+            </div>
+            <p class="max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+              {copy.heroDescription}
+            </p>
+            <p class="max-w-2xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+              {copy.promise}
+            </p>
+          </div>
+          <p class="text-sm text-neutral-500">
+            {copy.availabilityNote}{" "}
+            <a
+              class="text-emerald-700 underline dark:text-emerald-400"
+              href="/blog/"
+            >
+              {en.BlogPage.title}
+            </a>
+          </p>
+        </div>
+        <div class="flex justify-center lg:justify-end">
+          <div class="relative w-full max-w-xs rounded-3xl border border-neutral-900/10 bg-white/70 p-4 shadow-2xl shadow-emerald-950/10 dark:border-white/10 dark:bg-white/5 dark:shadow-emerald-950/30 sm:max-w-sm">
+            <img
+              alt={copy.mockupAlt}
+              class="h-auto w-full rounded-2xl object-cover"
+              src="/stop-vibe-coding-book.png"
+              width="864"
+              height="1232"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</SiteLayout>

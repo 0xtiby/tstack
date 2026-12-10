@@ -1,0 +1,19 @@
+---
+import { en } from "../i18n/en";
+import { site } from "../site";
+---
+
+<div class="not-prose my-10 rounded-2xl border border-emerald-500/20 bg-white/80 p-6 shadow-sm dark:bg-[#111] sm:p-8">
+  <h3 class="font-mono text-lg font-semibold text-neutral-950 dark:text-white sm:text-xl">
+    {en.FreeAccessCta.title}
+  </h3>
+  <p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+    {en.FreeAccessCta.description}
+  </p>
+  <a
+    href={site.repository}
+    class="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-medium text-emerald-950 hover:bg-emerald-400"
+  >
+    {en.FreeAccessCta.label}
+  </a>
+</div>
