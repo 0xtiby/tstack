@@ -8,10 +8,12 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "lint": "eslint *.mjs && turbo run lint",
+    "lint": "eslint *.mjs scripts && turbo run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "effect-language-service patch",
+    "sdk:generate": "pnpm --filter @tstack/api openapi && pnpm --filter @tstack/sdk generate",
+    "sdk:check": "pnpm sdk:generate && node scripts/check-sdk.mjs",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"
   },

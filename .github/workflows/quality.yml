@@ -19,6 +19,8 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: API and SDK contract drift
+        run: pnpm sdk:check
       - name: Formatting
         run: pnpm format:check
       - name: Correctness lint
