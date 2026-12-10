@@ -6,6 +6,9 @@ node_modules/
 dist/
 coverage/
 .amp/
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
 .env
 .env.*
 !.env.example
