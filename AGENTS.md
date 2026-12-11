@@ -1,3 +1,15 @@
+# TStack Agent Instructions
+
+## Project guidance
+
+- Read [coding standards](docs/coding-standards.md) before changing code and [project context](docs/context.md) for product behavior or domain language.
+- Load only the relevant [engineering doctrine](docs/engineering/index.md). Check `docs/adr/` before changing an established architectural decision.
+- Use the [harness skills](packages/harness/README.md#skills-by-phase) independently; a small change does not require a PRD or issue breakdown.
+- Make the smallest change that delivers the requested outcome. Keep unrelated cleanup out of the diff and follow existing workspace patterns.
+- Verify affected behavior with the configured checks. Report any unverified risk.
+- Publish issues, reviews, labels or code only when authorized by the user.
+- Root `.agents` and `docs/engineering` link to the generic harness in `packages/harness/templates/default`. Edit those sources; keep project context, coding standards and ADRs as real project-owned files. Standalone copies must not depend on monorepo symlinks.
+
 ## Documentation
 
 - Write concise, task-focused documentation in English.
