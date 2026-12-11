@@ -1,13 +1,30 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { unstable_dev } from "wrangler";
 
 let worker;
 let endpoint;
+let api;
+let apiStatus = 200;
 
 before(async () => {
+  api = createServer((request, response) => {
+    assert.equal(request.url, "/health");
+    response.writeHead(apiStatus, { "Content-Type": "application/json" });
+    response.end(
+      JSON.stringify(
+        apiStatus === 200
+          ? { status: "ok" }
+          : { message: "private-upstream-detail" },
+      ),
+    );
+  });
+  api.listen(0, "127.0.0.1");
+  await once(api, "listening");
   worker = await unstable_dev("src/index.ts", {
     config: "wrangler.jsonc",
     local: true,
@@ -16,6 +33,7 @@ before(async () => {
     inspectorPort: 0,
     persist: false,
     logLevel: "error",
+    vars: { API_URL: `http://127.0.0.1:${api.address().port}` },
     experimental: { disableExperimentalWarning: true, watch: false },
   });
   endpoint = new URL(`http://127.0.0.1:${worker.port}/mcp`);
@@ -23,6 +41,7 @@ before(async () => {
 
 after(async () => {
   await worker?.stop();
+  await new Promise((resolve) => api?.close(resolve));
 });
 
 function post(message, headers = {}) {
@@ -37,26 +56,53 @@ function post(message, headers = {}) {
   });
 }
 
-test("the SDK client negotiates an empty, stateless MCP server", async () => {
+test("the SDK client discovers health and calls the API without sharing sessions", async () => {
   const client = new Client({ name: "local-test", version: "1.0.0" });
   const transport = new StreamableHTTPClientTransport(endpoint);
   try {
     await client.connect(transport);
-    assert.deepEqual(client.getServerCapabilities(), {});
+    assert.deepEqual(client.getServerCapabilities(), {
+      tools: { listChanged: true },
+    });
     assert.deepEqual(client.getServerVersion(), {
       name: "@tstack/mcp",
       version: "0.0.0",
     });
     assert.equal(transport.sessionId, undefined);
     assert.deepEqual(await client.ping(), {});
+    const { tools } = await client.listTools();
+    assert.deepEqual(
+      tools.map((tool) => tool.name),
+      ["health"],
+    );
+    const result = await client.callTool({ name: "health", arguments: {} });
+    assert.notEqual(result.isError, true);
+    assert.deepEqual(result.structuredContent, { status: "ok" });
     for (const discover of [
-      () => client.listTools(),
       () => client.listResources(),
       () => client.listPrompts(),
     ]) {
       await assert.rejects(discover, { code: -32601 });
     }
   } finally {
+    await client.close();
+  }
+});
+
+test("health reports an API failure without leaking its payload", async () => {
+  apiStatus = 503;
+  const client = new Client({ name: "failure-test", version: "1.0.0" });
+  try {
+    await client.connect(new StreamableHTTPClientTransport(endpoint));
+    const result = await client.callTool({ name: "health", arguments: {} });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /health check failed/i);
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /private-upstream-detail|127\.0\.0\.1|stack/,
+    );
+  } finally {
+    apiStatus = 200;
     await client.close();
   }
 });
@@ -179,7 +225,9 @@ test("concurrent clients reuse IDs without sharing negotiation or request data",
         body.result.protocolVersion,
         protocolVersion === "2099-01-01" ? "2025-11-25" : protocolVersion,
       );
-      assert.deepEqual(body.result.capabilities, {});
+      assert.deepEqual(body.result.capabilities, {
+        tools: { listChanged: true },
+      });
       assert.doesNotMatch(
         JSON.stringify(body),
         /client-\d|private-client|untrusted/,

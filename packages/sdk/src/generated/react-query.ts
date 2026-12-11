@@ -5,7 +5,9 @@
  * OpenAPI spec version: 0.0.0
  */
 import {
-  useQuery
+  queryOptions as queryOptionsBuilder,
+  useQuery,
+  useSuspenseQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
@@ -16,7 +18,9 @@ import type {
   QueryKey,
   UndefinedInitialDataOptions,
   UseQueryOptions,
-  UseQueryResult
+  UseQueryResult,
+  UseSuspenseQueryOptions,
+  UseSuspenseQueryResult
 } from '@tanstack/react-query';
 
 import {
@@ -153,6 +157,57 @@ export function useHealthGetHealth<TData = Awaited<ReturnType<typeof healthGetHe
   const queryOptions = getHealthGetHealthQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getHealthGetHealthSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof healthGetHealth>>, TError = globalThis.Error & { info?: unknown; status?: number }>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getHealthGetHealthQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof healthGetHealth>>> = ({ signal }) => healthGetHealth({ signal, ...fetchOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type HealthGetHealthSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof healthGetHealth>>>
+export type HealthGetHealthSuspenseQueryError = globalThis.Error & { info?: unknown; status?: number }
+
+
+export function useHealthGetHealthSuspense<TData = Awaited<ReturnType<typeof healthGetHealth>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthGetHealthSuspense<TData = Awaited<ReturnType<typeof healthGetHealth>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthGetHealthSuspense<TData = Awaited<ReturnType<typeof healthGetHealth>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useHealthGetHealthSuspense<TData = Awaited<ReturnType<typeof healthGetHealth>>, TError = globalThis.Error & { info?: unknown; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof healthGetHealth>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getHealthGetHealthSuspenseQueryOptions(options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

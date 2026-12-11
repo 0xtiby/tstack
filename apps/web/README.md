@@ -4,7 +4,9 @@ A neutral React application with TanStack Start SSR, file-based Router, Query an
 
 ## Local development
 
-Use the [workspace toolchain](../../README.md#setup), then run these commands from the repository root:
+Use the [workspace toolchain](../../README.md#setup). Build the SDK with `pnpm --filter @tstack/sdk build`, then copy `.env.example` to `.env` in this directory and set `VITE_API_URL` to the running API's absolute base URL. The same public URL must be reachable from SSR and the browser. Restart Vite after changing it; production builds embed it.
+
+Run these commands from the repository root:
 
 | Action             | Command                                |
 | ------------------ | -------------------------------------- |
@@ -21,11 +23,13 @@ Open the address Vite prints. Local development, preview, builds and tests requi
 
 Root `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` include this app. Vitest uses its own config without Start or deployment plugins. Tests cover accessible home content, per-request Query cache isolation and the official SSR Query hydration/provider path without a duplicate fetch. The committed `src/generated/route-tree.ts` lets typechecking work before a build; Start regenerates it during dev/build and ignores `*.test.*` route files. Generated output is excluded from lint/format, while its consumers are checked.
 
-## Server boundaries
+## Health example
 
-Start keeps its built-in client/server entries. Each `getRouter()` creates a QueryClient; `setupRouterSsrQueryIntegration` owns its provider and hydration. Add real queries only when a feature requires them.
+Open `/health` to see the API status. The route preloads the SDK query during SSR and navigation; `HealthPage` reads the hydrated cache. A route skeleton covers pending navigation, and API failures use the error boundary.
 
-`src/env.server.ts` exposes lazy runtime bindings typed with `Cloudflare.InferEnv<typeof Website>`. Import it only in server code; Start rejects `.server.ts` imports from client code. There are no application bindings yet, only Alchemy's static-asset binding. Keep secrets out of browser imports, query data and `VITE_` variables, which are public. The plain Vite local workflow does not supply Cloudflare bindings.
+Feature structure, data loading and server boundaries follow the [web coding standards](../../docs/coding-standards.md#web).
+
+`src/env.server.ts` exposes lazy runtime bindings typed with `Cloudflare.InferEnv<typeof Website>`. There are no application bindings yet, only Alchemy's static-asset binding. The plain Vite local workflow does not supply Cloudflare bindings.
 
 ## Cloudflare deployment
 

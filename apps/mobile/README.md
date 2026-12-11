@@ -1,22 +1,28 @@
 # Mobile
 
-A minimal Expo iOS/Android app generated with Create Expo App's `blank-typescript` template, without routing.
+A minimal Expo iOS/Android app with an API health screen, without routing.
+
+## Health example
+
+The health screen queries the API on mount and shows pending, success or a generic error. Automatic retries are disabled. Missing or invalid API URLs show configuration guidance instead.
+
+Feature structure and SDK usage follow the [mobile coding standards](../../docs/coding-standards.md#mobile).
 
 ## Run locally
 
 1. Follow the [workspace setup](../../README.md#setup).
-2. Copy `.env.example` to `.env` in this directory and set your `IOS_BUNDLE_IDENTIFIER` and `ANDROID_PACKAGE`.
-3. From the repository root, run `pnpm --filter @tstack/mobile android` for a connected Android device/emulator, or `pnpm --filter @tstack/mobile ios --device` and choose an iOS simulator.
-4. For an already-installed development build, restart Metro with `pnpm --filter @tstack/mobile dev`.
+2. Copy `.env.example` to `.env` in this directory. Set `IOS_BUNDLE_IDENTIFIER`, `ANDROID_PACKAGE` and `EXPO_PUBLIC_API_URL` to an API base URL reachable from your device (without `/health`, a query or a fragment).
+3. From the repository root, build the generated SDK with `pnpm --filter @tstack/sdk build`, then start the API with `pnpm --filter @tstack/api dev`.
+4. Run `pnpm --filter @tstack/mobile android` for a connected Android device/emulator, or `pnpm --filter @tstack/mobile ios` for an iOS simulator. Use `pnpm --filter @tstack/mobile ios --device` to select a device.
+5. For an already-installed development build, restart Metro with `pnpm --filter @tstack/mobile dev`.
 
 Android requires [Android Studio, the SDK and a supported JDK](https://docs.expo.dev/workflow/android-studio-emulator/). iOS requires macOS, Xcode and CocoaPods. Local simulator builds do not require an Expo account or signing setup.
 
-## Customize
+Use the API port printed by Alchemy: Android emulators reach the host at `10.0.2.2`; iOS simulators on the API's Mac host can use `localhost`. For example, if the API listens on port 3000, use `http://10.0.2.2:3000` on an Android emulator. Physical devices need a reachable LAN/HTTPS address. Prefer HTTPS for device builds; native platform network policies can reject cleartext HTTP. Do not globally weaken those policies to make a preview pass.
 
-- Edit `App.tsx` for the screen and `assets/` for icons.
-- Edit `app.json` for Expo defaults and `app.config.ts` for app identity, environment inputs and plugins. Native config changes require rebuilding.
-- Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/mobile prebuild --clean` from the root. This deletes generated native files; do not edit them directly.
-- Integrate the real Orval HTTP SDK when available, with an explicit public API URL; TanStack Query is optional. Android emulators reach the host at `10.0.2.2`, iOS simulators at the Mac's `localhost`; physical devices need a reachable LAN/HTTPS address. Public Expo variables are bundled into the app, so never put server secrets in them.
+Expo inlines public variables into the JavaScript bundle: never put secrets in `EXPO_PUBLIC_API_URL`. After changing it, restart Metro and reload the app; distributed builds need a new bundle with the updated value. Supply it in the selected EAS build environment for remote builds.
+
+Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/mobile prebuild --clean` from the root. This deletes generated native files; do not edit them directly.
 
 ## Quality checks
 
@@ -27,7 +33,7 @@ Android requires [Android Studio, the SDK and a supported JDK](https://docs.expo
 
 Run these commands from the repository root; see the [shared quality policy](../../README.md#quality-policy).
 
-Exports do not compile native code. Run both development builds using the local commands above and verify the centered `Open up App.tsx to start working on your app!` text without a navigation header or error overlay. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
+Exports do not compile native code. Native Android validation remains open; JavaScript exports do not establish native correctness. On both development builds, verify missing/invalid URL guidance, the pending skeleton on a slow request, `API status: ok` with a reachable API, and the generic error with an unreachable API. Confirm there is no navigation header or error overlay. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
 
 ## Deployment
 
