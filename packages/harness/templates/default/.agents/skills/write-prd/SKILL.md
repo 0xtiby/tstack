@@ -1,8 +1,6 @@
 ---
 name: write-prd
 description: Turns an understood need into a concise behavior specification. Use when asked for a PRD or a feature specification, including publication as an issue when requested.
-metadata:
-  phase: plan
 ---
 
 # Write PRD

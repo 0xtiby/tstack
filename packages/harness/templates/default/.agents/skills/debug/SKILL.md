@@ -1,8 +1,6 @@
 ---
 name: debug
 description: Reproduces a failure, tests hypotheses and fixes its confirmed cause. Use for bugs, failing checks or performance regressions during development or operation.
-metadata:
-  phase: operate
 ---
 
 # Debug

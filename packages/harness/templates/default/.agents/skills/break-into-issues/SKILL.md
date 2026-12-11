@@ -1,8 +1,6 @@
 ---
 name: break-into-issues
 description: Splits a specification, product plan or architecture improvement into small verifiable issues. Use when asked to break down work; architecture work needs no product PRD.
-metadata:
-  phase: plan
 ---
 
 # Break Into Issues

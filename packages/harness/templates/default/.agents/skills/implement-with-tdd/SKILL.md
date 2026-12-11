@@ -1,8 +1,6 @@
 ---
 name: implement-with-tdd
 description: Implements specified behavior through red-green-refactor cycles. Use when adding behavior test-first or turning a reproduced bug into regression coverage.
-metadata:
-  phase: build
 ---
 
 # Implement With TDD

@@ -8,7 +8,7 @@ Tests protect behavior callers rely on, so internal refactors should not require
 - Cover the important success path, boundaries and failures of the changed behavior. Choose inputs that distinguish the intended behavior from a plausible wrong implementation.
 - Add a regression test for a bug when a stable interface can reproduce it; confirm it fails without the fix.
 - Keep fixtures small and expected results independent from the implementation. Control clocks, randomness and shared state so failures are reproducible.
-- Keep existing behavior checks green during refactoring. Protect risky untested behavior before moving it.
+- Keep existing behavior checks green during refactoring. Protect risky untested behavior with characterization tests before changing or moving it.
 
 ## TDD
 

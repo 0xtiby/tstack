@@ -1,8 +1,6 @@
 ---
 name: refactor-safely
 description: Improves code structure within an agreed scope while preserving observable behavior. Use for targeted refactoring, including risky or untested code.
-metadata:
-  phase: build
 ---
 
 # Refactor Safely

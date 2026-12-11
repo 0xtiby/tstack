@@ -9,6 +9,7 @@
 - Verify affected behavior with the configured checks. Report any unverified risk.
 - Publish issues, reviews, labels or code only when authorized by the user.
 - Root `.agents` and `docs/engineering` link to the generic harness in `packages/harness/templates/default`. Edit those sources; keep project context, coding standards and ADRs as real project-owned files. Standalone copies must not depend on monorepo symlinks.
+- When maintaining the harness here, its template instructions and placeholder docs are distributable content. Use the real root context and coding standards for TStack repository work.
 
 ## Documentation
 

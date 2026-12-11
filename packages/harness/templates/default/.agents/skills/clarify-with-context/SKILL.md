@@ -1,8 +1,6 @@
 ---
 name: clarify-with-context
 description: Clarifies a feature or plan against project vocabulary, decisions and code. Use when a concrete need still has unresolved behavior or scope before specification.
-metadata:
-  phase: plan
 ---
 
 # Clarify With Context

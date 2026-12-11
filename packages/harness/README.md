@@ -12,7 +12,7 @@ Reusable agent guidance, simplified from the generic harness on `main`. The payl
 
 ## Skills by phase
 
-Phases classify skills; they do not impose a delivery pipeline. Use only the skills the task needs. Each skill declares `metadata.phase` and remains directly under `.agents/skills/` for discovery. A skill can serve other phases: debugging also applies during Build.
+This table is a navigation aid, not a delivery pipeline. Use only the skills the task needs; debugging also applies during Build. Skills remain directly under `.agents/skills/` for discovery. Detailed lifecycle guidance belongs in the product documentation; the template carries no phase metadata or separate catalog.
 
 | Phase   | Skill                                                                                  | Purpose                                                    |
 | ------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |

@@ -1,8 +1,6 @@
 ---
 name: issues-triage
 description: Qualifies incoming bugs and feature requests and recommends the next action. Use for issue readiness and backlog triage, not deep debugging or implementation.
-metadata:
-  phase: operate
 ---
 
 # Issues Triage

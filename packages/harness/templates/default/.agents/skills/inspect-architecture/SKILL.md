@@ -1,8 +1,6 @@
 ---
 name: inspect-architecture
 description: Inspects an area for recurring architectural friction and proposes focused improvement issues. Use for ongoing maintainability checks after feature work, without performing the refactor.
-metadata:
-  phase: operate
 ---
 
 # Inspect Architecture

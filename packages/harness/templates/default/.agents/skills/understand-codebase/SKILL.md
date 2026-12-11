@@ -1,8 +1,6 @@
 ---
 name: understand-codebase
 description: Explains how an existing area works by tracing its code, callers and tests. Use for codebase orientation before implementation, without turning exploration into a refactor.
-metadata:
-  phase: build
 ---
 
 # Understand Codebase

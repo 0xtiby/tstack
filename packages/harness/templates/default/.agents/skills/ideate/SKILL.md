@@ -1,8 +1,6 @@
 ---
 name: ideate
 description: Explores an early idea until it can be specified, tested, rejected or parked. Use for open-ended discovery before committing to delivery.
-metadata:
-  phase: misc
 ---
 
 # Ideate

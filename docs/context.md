@@ -14,7 +14,7 @@ TStack is a cross-platform SaaS starter for launching products quickly with agen
 
 - Harness: agent-facing instructions, task skills and shared engineering doctrine.
 - Doctrine: coding principles used across tasks, loaded for the relevant subject.
-- Skill: a task method, classified as Plan, Build, Release, Operate or Misc. Categories do not require a sequential workflow.
+- Skill: a reusable task method, independent from other skills.
 
 ## Current limits
 

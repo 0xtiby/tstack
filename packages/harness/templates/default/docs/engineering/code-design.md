@@ -13,6 +13,7 @@ Keep business meaning visible and hide technical complexity behind interfaces th
 
 - Follow existing feature boundaries. Keep one business responsibility together instead of scattering its rules across callers.
 - Separate business policy from transport, frameworks and providers when that separation makes behavior easier to change or test. Keep simple flows simple; do not generate layers, repositories or adapters by default.
+- Adapters depend on business policy; business rules do not import infrastructure implementations.
 - Keep external SDK types and technical representations at their boundary unless the project deliberately accepts that coupling.
 - Introduce an abstraction when it hides a decision or business rule that callers would otherwise repeat. Similar syntax alone does not justify one.
 - Avoid wrappers that only forward calls. A module should hide more complexity than its interface introduces.
