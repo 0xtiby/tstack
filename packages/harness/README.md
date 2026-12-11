@@ -1,6 +1,6 @@
 # Harness
 
-Reusable agent guidance, simplified from the generic harness on `main`. The payload lives in `templates/default`; it contains no application code, installer or release automation.
+Reusable agent guidance: instructions, engineering doctrine and independent skills. The payload lives in `templates/default`; it contains no application code, installer or release automation.
 
 ## Shared guidance
 
@@ -29,12 +29,12 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 | Operate | [issues-triage](templates/default/.agents/skills/issues-triage/SKILL.md)               | Qualify incoming work and identify the next action.        |
 | Misc    | [ideate](templates/default/.agents/skills/ideate/SKILL.md)                             | Explore an idea before committing to delivery.             |
 
-## Removed from the main harness
+## Skills not included
 
 | Skill                            | Replacement                                                                                        |
 | -------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `break-architecture-into-issues` | `inspect-architecture` proposes focused issues directly; `break-into-issues` handles larger plans. |
-| `fix-code-review`                | Apply valid review feedback as normal implementation work under the shared doctrine.               |
+| `fix-code-review`                | `code-review` assesses the feedback; apply valid comments as normal implementation work.           |
 
 ## Use in a project
 
