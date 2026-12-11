@@ -12,6 +12,4 @@
 
 Run commands from the repository root. Use the affected workspace's scripts for a narrow check, then broaden validation for shared changes. The [quality policy](../README.md#quality-policy) defines root lint, formatting, type, test and build checks. Use its commands directly.
 
-For harness-only edits, run `pnpm format:check` and, when Amp is available, `amp skills list` to check discovery. Review names, descriptions and relative links. When changing the payload or its packaging, run `pnpm --filter @tstack/harness pack --pack-destination "$PWD/.amp/in/orb-backup/harness-pack"` and check that the extracted template includes `.agents` and works without monorepo symlinks. Agent behavior must be evaluated separately; structural checks do not establish that an agent follows the instructions.
-
 Local checks do not authorize cloud operations. Deployment and native build prerequisites stay in the relevant app docs.
