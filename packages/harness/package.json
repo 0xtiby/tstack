@@ -1,0 +1,10 @@
+{
+  "name": "@tstack/harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "TStack agent instructions, engineering doctrine and skills.",
+  "license": "UNLICENSED",
+  "files": [
+    "templates"
+  ]
+}

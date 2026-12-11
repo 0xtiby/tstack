@@ -26,6 +26,10 @@ Applications live in `apps/*`; shared packages live in `packages/*`. There is on
 
 Shared lint and TypeScript configuration changes invalidate project task caches.
 
+## Agent harness
+
+The [harness](packages/harness/README.md) provides shared engineering doctrine and skills grouped into Plan, Build, Release, Operate and Misc. Start with [AGENTS.md](AGENTS.md); project-specific context and conventions live in `docs/`.
+
 ## Workspace applications
 
 - [Consumer frontend](apps/consumer-frontend/README.md): static Astro/Nimbus commercial-site template with example pricing, an MDX blog and documentation.

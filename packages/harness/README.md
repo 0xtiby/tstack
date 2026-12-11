@@ -1,0 +1,43 @@
+# Harness
+
+Reusable agent guidance: instructions, engineering doctrine and independent skills. The payload lives in `templates/default`; it contains no application code, installer or release automation.
+
+## Shared guidance
+
+- [AGENTS.md](templates/default/AGENTS.md): entrypoint and working rules.
+- [Project context](templates/default/docs/context.md): product meaning and vocabulary, filled in by each project.
+- [Coding standards](templates/default/docs/coding-standards.md): project conventions and validation commands.
+- [Engineering doctrine](templates/default/docs/engineering/index.md): code design, testing, data and security. Skills link to these rules instead of repeating them.
+- [ADR template](templates/default/docs/adr/0000-template.md): significant decisions and their rationale.
+
+## Skills by phase
+
+This table is a navigation aid, not a delivery pipeline. Use only the skills the task needs; debugging also applies during Build. Skills remain directly under `.agents/skills/` for discovery. Detailed lifecycle guidance belongs in the product documentation; the template carries no phase metadata or separate catalog.
+
+| Phase   | Skill                                                                                  | Purpose                                                    |
+| ------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Plan    | [clarify-with-context](templates/default/.agents/skills/clarify-with-context/SKILL.md) | Clarify a need against project context and code.           |
+| Plan    | [write-prd](templates/default/.agents/skills/write-prd/SKILL.md)                       | Specify behavior and acceptance criteria.                  |
+| Plan    | [break-into-issues](templates/default/.agents/skills/break-into-issues/SKILL.md)       | Split product or architecture work into verifiable tasks.  |
+| Build   | [understand-codebase](templates/default/.agents/skills/understand-codebase/SKILL.md)   | Explain the existing code before changing it.              |
+| Build   | [implement-with-tdd](templates/default/.agents/skills/implement-with-tdd/SKILL.md)     | Implement one tested behavior at a time.                   |
+| Build   | [refactor-safely](templates/default/.agents/skills/refactor-safely/SKILL.md)           | Improve structure while preserving behavior.               |
+| Build   | [code-review](templates/default/.agents/skills/code-review/SKILL.md)                   | Review correctness, maintainability and risk.              |
+| Release | None yet                                                                               | No deployment or versioning workflow in this version.      |
+| Operate | [debug](templates/default/.agents/skills/debug/SKILL.md)                               | Reproduce a failure and fix its confirmed cause.           |
+| Operate | [inspect-architecture](templates/default/.agents/skills/inspect-architecture/SKILL.md) | Inspect recurring friction and propose improvement issues. |
+| Operate | [issues-triage](templates/default/.agents/skills/issues-triage/SKILL.md)               | Qualify incoming work and identify the next action.        |
+| Misc    | [ideate](templates/default/.agents/skills/ideate/SKILL.md)                             | Explore an idea before committing to delivery.             |
+
+## Skills not included
+
+| Skill                            | Replacement                                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `break-architecture-into-issues` | `inspect-architecture` proposes focused issues directly; `break-into-issues` handles larger plans. |
+| `fix-code-review`                | `code-review` assesses the feedback; apply valid comments as normal implementation work.           |
+
+## Use in a project
+
+Copy the payload, including `.agents`, into the target repository. Merge `AGENTS.md` with existing guidance and fill in context and coding standards; template prompts are not product facts. Standalone projects must receive real files, not links back to this monorepo.
+
+TStack itself links root `.agents` and `docs/engineering` to this payload. Root `AGENTS.md`, context and coding standards are real project-owned files. Skills keep their own task methods; add a skill reference file only when the detail no longer fits a short `SKILL.md`.
