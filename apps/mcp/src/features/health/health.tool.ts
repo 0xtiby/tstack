@@ -1,12 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { healthGetHealth } from "@tstack/sdk";
+import { en } from "../../i18n/en.ts";
 
 export function registerHealthTool(server: McpServer) {
   server.registerTool(
     "health",
     {
-      description:
-        "Check whether the TStack API responds with its health status. No authentication or input is required.",
+      description: en.health.description,
       inputSchema: {},
       annotations: {
         readOnlyHint: true,
@@ -28,7 +28,7 @@ export function registerHealthTool(server: McpServer) {
           content: [
             {
               type: "text",
-              text: "The API health check failed. Check API_URL and API availability.",
+              text: en.health.requestFailed,
             },
           ],
         };

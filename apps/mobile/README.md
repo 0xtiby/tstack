@@ -1,10 +1,6 @@
 # Mobile
 
-A minimal Expo iOS/Android app with an API health screen, without routing.
-
-## Health example
-
-The health screen queries the API on mount and shows pending, success or a generic error. Automatic retries are disabled. Missing or invalid API URLs show configuration guidance instead.
+A minimal Expo iOS/Android app without routing.
 
 Feature structure and SDK usage follow the [mobile coding standards](../../docs/coding-standards.md#mobile).
 
@@ -33,7 +29,7 @@ Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/mo
 
 Run these commands from the repository root; see the [shared quality policy](../../README.md#quality-policy).
 
-Exports do not compile native code. Native Android validation remains open; JavaScript exports do not establish native correctness. On both development builds, verify missing/invalid URL guidance, the pending skeleton on a slow request, `API status: ok` with a reachable API, and the generic error with an unreachable API. Confirm there is no navigation header or error overlay. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
+Exports do not compile native code. Native Android validation remains open; JavaScript exports do not establish native correctness. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
 
 ## Deployment
 

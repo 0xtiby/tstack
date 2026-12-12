@@ -1,12 +1,12 @@
 # MCP server
 
-A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official TypeScript MCP SDK on Cloudflare Workers. Its read-only `health` tool calls the API through the generated HTTP SDK. It advertises no resources or prompts.
+A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official TypeScript MCP SDK on Cloudflare Workers. Tools call the API through the generated HTTP SDK. It advertises no resources or prompts.
 
 ## Run locally
 
 1. Follow the [workspace setup](../../README.md#setup).
-2. Build the SDK with `pnpm --filter @tstack/sdk build`, start the API, then run `pnpm --filter @tstack/mcp dev --var API_URL:<api-base-url>`. Replace `<api-base-url>` with its absolute HTTP(S) URL. Wrangler runs the Worker locally on loopback, without Cloudflare credentials or remote bindings.
-3. Connect a Streamable HTTP MCP client to `http://127.0.0.1:8787/mcp`, or use [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) in its proxy mode with that URL. List tools and call `health` with `{}`: success returns `{"status":"ok"}` as text and structured content. API failures return `isError: true` with a safe message.
+2. Build the SDK with `pnpm --filter @tstack/sdk build`, then run `pnpm --filter @tstack/mcp dev`. Set `API_URL` in `wrangler.jsonc` or pass `--var API_URL:<api-base-url>` to target an API. Wrangler runs locally without Cloudflare credentials or remote bindings.
+3. Connect a Streamable HTTP MCP client to `http://127.0.0.1:8787/mcp`, or use [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) in its proxy mode with that URL.
 
 `pnpm --filter @tstack/mcp build` bundles the Worker into `dist/` with Wrangler's local dry run; it does not upload. `wrangler.jsonc` configures local development and packaging only. Alchemy owns cloud deployment.
 
@@ -32,11 +32,11 @@ After changing local bindings, regenerate their types with `pnpm --filter @tstac
 - Each request gets a new server and transport. No session IDs, event store or persistent resources exist.
 - POST uses the SDK's JSON response mode; standalone GET streams and DELETE sessions are not offered (405).
 - Requests without `Origin` support server-to-server clients. A present `Origin` must exactly match the endpoint's origin; cross-origin browser access, including `null`, is rejected with 403. No permissive CORS policy is installed.
-- The public health tool has no authentication and grants no private SaaS access. Before adding private operations, agree identity, token audience and permissions. Business calls must use the API's generated HTTP SDK.
+- Authentication is not implemented. Before adding private operations, agree identity, token audience and permissions. Business calls must use the API's generated HTTP SDK.
 
 ## Deployment
 
-`alchemy.run.ts` declares one Worker, with no Domain or storage. The root package name supplies the technical prefix: stack `${name}-mcp`, Worker `${name}-mcp-${stage}`. Before cloud activation, wire the approved API's URL into the Worker's `API_URL` binding; local command-line variables do not configure deployments.
+`alchemy.run.ts` declares one Worker, with no Domain or storage. The root package name supplies the technical prefix: stack `${name}-mcp`, Worker `${name}-mcp-${stage}`. Cloud API binding configuration remains deferred with activation.
 
 | Action                | Command from repository root                        |
 | --------------------- | --------------------------------------------------- |

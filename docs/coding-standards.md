@@ -6,7 +6,7 @@
 - Follow the four [engineering doctrines](engineering/index.md), loading only the documents the task needs. Documentation and filename rules live in [AGENTS.md](../AGENTS.md).
 - Keep feature code under `src/features/<feature>/` in API, web, mobile and MCP. Create only files the feature needs, not empty layers to complete a structure.
 - Keep business rules and persistence in the API. Clients call the generated SDK directly and reuse its contract types; do not add forwarding query, service or hook modules. Extract local hooks for repeated or complex interaction logic; keep feature-specific form schemas and pure helpers near their use.
-- Keep web and mobile user-facing copy, validation messages, metadata and accessibility labels in each app's `src/i18n/en.ts`. Display expected API failures as localized feedback, never raw upstream errors or response bodies.
+- Keep application-owned human-readable messages in each app's `src/i18n/en.ts`: UI copy, validation messages, metadata, accessibility labels, CLI help/errors and MCP tool descriptions/errors. Keep technical identifiers and machine-readable payloads in code. Display expected API failures as safe localized feedback, never raw upstream errors or response bodies.
 - API contract changes regenerate OpenAPI and both SDK entrypoints together. Follow the [SDK procedure](../packages/sdk/README.md#change-the-api-and-sdk-together); never edit generated files manually.
 - Ask before adding a runtime dependency and explain why existing tools do not cover the need. Ask before introducing an architecture layer outside the requested behavior.
 

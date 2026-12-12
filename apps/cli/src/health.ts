@@ -1,12 +1,11 @@
 import { configureSdk, healthGetHealth } from "@tstack/sdk";
+import { en } from "./i18n/en.js";
 
 export async function health(): Promise<void> {
   try {
     configureSdk(process.env.TSTACK_API_URL ?? "");
   } catch {
-    console.error(
-      "error: Set TSTACK_API_URL to an absolute HTTP(S) API URL without a query or fragment.",
-    );
+    console.error(en.health.invalidApiUrl);
     process.exitCode = 1;
     return;
   }
@@ -19,11 +18,9 @@ export async function health(): Promise<void> {
       error instanceof Error &&
       "status" in error &&
       typeof error.status === "number"
-        ? ` (HTTP ${error.status})`
-        : "";
-    console.error(
-      `error: API health request failed${status}. Check TSTACK_API_URL and API availability, then retry.`,
-    );
+        ? error.status
+        : undefined;
+    console.error(en.health.requestFailed(status));
     process.exitCode = 1;
   }
 }
