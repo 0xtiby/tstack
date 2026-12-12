@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import packageJson from "../package.json" with { type: "json" };
+import { registerHealthTool } from "./features/health/health.tool.ts";
 
 export class Mcp extends Context.Service<
   Mcp,
@@ -29,6 +30,7 @@ export class Mcp extends Context.Service<
           ),
           (server) => Effect.promise(() => server.close()),
         );
+        registerHealthTool(server);
         const transport = new WebStandardStreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
           enableJsonResponse: true,

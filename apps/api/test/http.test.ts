@@ -31,6 +31,11 @@ test("the bundled Worker serves the health contract", async () => {
   try {
     const response = await worker.dispatchFetch("http://api/health");
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), "*");
+    assert.equal(
+      response.headers.get("access-control-allow-credentials"),
+      null,
+    );
     assert.match(
       response.headers.get("content-type") ?? "",
       /^application\/json/,

@@ -5,6 +5,7 @@ import {
   Link,
   Outlet,
   Scripts,
+  useRouter,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { en } from "../i18n/en";
@@ -26,15 +27,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     shellComponent: Document,
     component: Layout,
     pendingComponent: () => <p role="status">{en.pending}</p>,
-    errorComponent: ({ reset }) => (
-      <section role="alert">
-        <h1>{en.error.heading}</h1>
-        <p>{en.error.description}</p>
-        <button type="button" onClick={reset}>
-          {en.error.retry}
-        </button>
-      </section>
-    ),
+    errorComponent: ErrorPage,
     notFoundComponent: () => (
       <section>
         <h1>{en.notFound.heading}</h1>
@@ -45,12 +38,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   },
 );
 
+function ErrorPage() {
+  const router = useRouter();
+
+  return (
+    <section role="alert">
+      <h1>{en.error.heading}</h1>
+      <p>{en.error.description}</p>
+      <button type="button" onClick={() => void router.invalidate()}>
+        {en.error.retry}
+      </button>
+    </section>
+  );
+}
+
 function Layout() {
   return (
     <>
       <header>
         <nav aria-label={en.navigation.main}>
           <Link to="/">{en.navigation.home}</Link>
+          {" · "}
+          <Link to="/health">{en.navigation.health}</Link>
         </nav>
       </header>
       <main>

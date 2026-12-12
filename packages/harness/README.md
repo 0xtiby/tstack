@@ -41,3 +41,9 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 Copy the payload, including `.agents`, into the target repository. Merge `AGENTS.md` with existing guidance and fill in context and coding standards; template prompts are not product facts. Standalone projects must receive real files, not links back to this monorepo.
 
 TStack itself links root `.agents` and `docs/engineering` to this payload. Root `AGENTS.md`, context and coding standards are real project-owned files. Skills keep their own task methods; add a skill reference file only when the detail no longer fits a short `SKILL.md`.
+
+## Maintain the harness
+
+- Run `pnpm format:check` from the repository root. Review skill names, descriptions and relative links.
+- When changing the payload or packaging, run `pnpm --filter @tstack/harness pack` and inspect the archive. The extracted template must include `.agents` and work without monorepo symlinks.
+- Evaluate agent behavior separately; structural checks do not establish that an agent follows the instructions.
