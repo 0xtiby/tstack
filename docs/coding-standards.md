@@ -19,7 +19,7 @@
 ## Web
 
 - `src/routes/` owns URLs, parameter/search validation, loaders, metadata and pending/error boundaries. Keep route files focused on wiring screens and layouts. Use Router's typed links and navigation.
-- `src/features/<feature>/components/screens/` owns page composition and its skeletons. Other feature components and feature-specific layouts live in `components/`; shared UI and application layouts belong in `src/components/`.
+- `src/features/<feature>/screens/` owns page composition and its skeletons. Name page modules `<name>.page.tsx`. Feature components and feature-specific layouts live in the sibling `components/` directory; shared UI and application layouts belong in `src/components/`.
 - Nested route layouts render children through `Outlet`. Use a pathless layout when the layout must not add a URL segment; keep visual layout composition in components.
 - Default to route preloading and generated Suspense hooks for data required by a page. Await `queryClient.ensureQueryData` with generated options in the loader; screens and their components read the same generated cache keys directly. Start independent required queries together with `await Promise.all([...])`, not sequential awaits.
 - The route's `pendingComponent` owns the page skeleton, and its own or an ancestor's `errorComponent` handles initial loading failures. Do not duplicate that skeleton in screen-level pending branches or additional Suspense fallbacks for the same preloaded data.
@@ -30,7 +30,7 @@
 
 ## Mobile
 
-- Use the same feature screens/components organization as web. `App.tsx` provides a stable QueryClient; screens call generated hooks directly and own their pending, success and error states. The current app has no routing, SSR loaders or query hydration.
+- Use the same sibling `screens/` and `components/` directories as web; name screen modules `<name>.screen.tsx`. `App.tsx` provides a stable QueryClient; screens call generated hooks directly and own their pending, success and error states. The current app has no routing, SSR loaders or query hydration.
 - Read `process.env.EXPO_PUBLIC_API_URL` directly at startup so Expo can inline it; configure the SDK once. Missing or invalid configuration renders guidance without mounting query screens. Public Expo variables contain no secrets.
 - Keep native defaults in `app.json` and app identity, environment inputs and plugins in `app.config.ts`. Rebuild after native configuration changes; do not edit generated native projects.
 

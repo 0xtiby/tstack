@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { configureSdk } from "@tstack/sdk";
 import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, View } from "react-native";
-import { HealthScreen } from "./src/features/health/components/screens/health-screen";
+import { HealthScreen } from "./src/features/health/screens/health.screen";
 import { en } from "./src/i18n/en";
 
 const queryClient = new QueryClient();

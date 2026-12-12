@@ -4,7 +4,7 @@ import { attachRouterServerSsrUtils } from "@tanstack/react-router/ssr/server";
 import { configureSdk } from "@tstack/sdk";
 import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
 import { afterEach, expect, test, vi } from "vitest";
-import { HealthPage } from "./features/health/components/screens/health-page";
+import { HealthPage } from "./features/health/screens/health.page";
 import { getRouter } from "./router";
 
 afterEach(cleanup);

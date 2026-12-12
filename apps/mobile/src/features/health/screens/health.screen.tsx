@@ -1,6 +1,6 @@
 import { useHealthGetHealth } from "@tstack/sdk/react-query";
 import { StyleSheet, Text, View } from "react-native";
-import { en } from "../../../../i18n/en";
+import { en } from "../../../i18n/en";
 
 export function HealthScreen() {
   const health = useHealthGetHealth({ query: { retry: false } });

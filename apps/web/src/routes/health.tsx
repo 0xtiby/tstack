@@ -3,7 +3,7 @@ import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
 import {
   HealthPage,
   HealthPageSkeleton,
-} from "../features/health/components/screens/health-page";
+} from "../features/health/screens/health.page";
 import { en } from "../i18n/en";
 
 export const Route = createFileRoute("/health")({

@@ -1,5 +1,5 @@
 import { useHealthGetHealthSuspense } from "@tstack/sdk/react-query";
-import { en } from "../../../../i18n/en";
+import { en } from "../../../i18n/en";
 
 export function HealthPage() {
   const { data } = useHealthGetHealthSuspense();
