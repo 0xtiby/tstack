@@ -1,12 +1,12 @@
 # MCP server
 
-A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official TypeScript MCP SDK on Cloudflare Workers. It advertises no tools, resources or prompts. Unsupported discovery calls return the SDK's method-not-found error.
+A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official TypeScript MCP SDK on Cloudflare Workers. Tools call the API through the generated HTTP SDK. It advertises no resources or prompts.
 
 ## Run locally
 
 1. Follow the [workspace setup](../../README.md#setup).
-2. Run `pnpm --filter @tstack/mcp dev`. Wrangler runs the Worker locally on loopback, without Cloudflare credentials or remote bindings.
-3. Connect a Streamable HTTP MCP client to `http://127.0.0.1:8787/mcp`, or use [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) in its proxy mode with that URL. Initialization returns empty capabilities; ping succeeds.
+2. Build the SDK with `pnpm --filter @tstack/sdk build`, then run `pnpm --filter @tstack/mcp dev`. Set `API_URL` in `wrangler.jsonc` or pass `--var API_URL:<api-base-url>` to target an API. Wrangler runs locally without Cloudflare credentials or remote bindings.
+3. Connect a Streamable HTTP MCP client to `http://127.0.0.1:8787/mcp`, or use [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) in its proxy mode with that URL.
 
 `pnpm --filter @tstack/mcp build` bundles the Worker into `dist/` with Wrangler's local dry run; it does not upload. `wrangler.jsonc` configures local development and packaging only. Alchemy owns cloud deployment.
 
@@ -15,6 +15,10 @@ A stateless Streamable HTTP endpoint at `/mcp`, using Effect and the official Ty
 Root `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` include this app. Tests start the actual local Worker and connect the standard SDK client over HTTP, then exercise protocol errors, concurrent clients and an injected defect. In-process Web-handler tests check request-scope cleanup after body consumption and explicit cancellation; they do not simulate a deployed client's disconnect. Typechecking covers runtime and Alchemy separately.
 
 Normal workspace installation patches TypeScript with the official Effect language service. Like the API, this app blocks `floatingEffect` and `returnEffectInGen` diagnostics while keeping advice non-blocking. Tests compile each invalid fixture independently with the patched compiler and check a valid control.
+
+Tool structure, SDK usage and API configuration boundaries follow the [MCP coding standards](../../docs/coding-standards.md#mcp).
+
+After changing local bindings, regenerate their types with `pnpm --filter @tstack/mcp exec wrangler types src/generated/worker-env.d.ts --include-runtime false --strict-vars false` from the root; never edit generated declarations manually.
 
 ## Effect runtime
 
@@ -28,11 +32,11 @@ Normal workspace installation patches TypeScript with the official Effect langua
 - Each request gets a new server and transport. No session IDs, event store or persistent resources exist.
 - POST uses the SDK's JSON response mode; standalone GET streams and DELETE sessions are not offered (405).
 - Requests without `Origin` support server-to-server clients. A present `Origin` must exactly match the endpoint's origin; cross-origin browser access, including `null`, is rejected with 403. No permissive CORS policy is installed.
-- This empty endpoint has no authentication and grants no SaaS access. Before adding private operations, agree identity, token audience and permissions. Business calls must use the API's generated HTTP SDK; this app neither implements nor depends on that future SDK yet.
+- Authentication is not implemented. Before adding private operations, agree identity, token audience and permissions. Business calls must use the API's generated HTTP SDK.
 
 ## Deployment
 
-`alchemy.run.ts` declares one Worker, with no Domain or storage. The root package name supplies the technical prefix: stack `${name}-mcp`, Worker `${name}-mcp-${stage}`.
+`alchemy.run.ts` declares one Worker, with no Domain or storage. The root package name supplies the technical prefix: stack `${name}-mcp`, Worker `${name}-mcp-${stage}`. Cloud API binding configuration remains deferred with activation.
 
 | Action                | Command from repository root                        |
 | --------------------- | --------------------------------------------------- |

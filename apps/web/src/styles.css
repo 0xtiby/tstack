@@ -52,3 +52,10 @@ button {
   outline: 2px solid #235b77;
   outline-offset: 4px;
 }
+
+.health-skeleton {
+  width: min(100%, 24rem);
+  height: 6rem;
+  border-radius: 0.5rem;
+  background: #e5e8e9;
+}

@@ -5,10 +5,18 @@ export const en = {
   navigation: {
     main: "Main navigation",
     home: "Home",
+    health: "API health",
   },
   home: {
     heading: "Web application",
     description: "A starting point for your application.",
+  },
+  health: {
+    title: "API health | TStack",
+    heading: "API health",
+    description: "Live status from the API, loaded through the generated SDK.",
+    status: "Status",
+    pending: "Checking API health…",
   },
   pending: "Loading…",
   error: {

@@ -20,6 +20,7 @@ export default defineConfig({
       ...output,
       target: "./src/generated/react-query.ts",
       client: "react-query",
+      override: { ...output.override, query: { useSuspenseQuery: true } },
     },
   },
 });

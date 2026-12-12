@@ -31,11 +31,21 @@ test("the bundled Worker serves the health contract", async () => {
   try {
     const response = await worker.dispatchFetch("http://api/health");
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+    assert.equal(
+      response.headers.get("access-control-allow-credentials"),
+      null,
+    );
     assert.match(
       response.headers.get("content-type") ?? "",
       /^application\/json/,
     );
     assert.deepEqual(await response.json(), { status: "ok" });
+    const crossOrigin = await worker.dispatchFetch("http://api/health", {
+      headers: { Origin: "https://app.example.com" },
+    });
+    assert.equal(crossOrigin.status, 200);
+    assert.equal(crossOrigin.headers.get("access-control-allow-origin"), null);
     configureSdk((await worker.ready).href);
     const sdkResponse = await healthGetHealth();
     assert.equal(sdkResponse.status, 200);
@@ -69,6 +79,129 @@ test("the bundled Worker serves the health contract", async () => {
   }
 });
 
+test("CORS permits only configured exact origins, including preflights", async () => {
+  await build();
+  const worker = new Miniflare({
+    workers: [
+      {
+        config: {
+          name: "cors",
+          compatibilityDate: compatibility.date,
+          env: {
+            CORS_ALLOWED_ORIGINS: {
+              type: "text",
+              value: '["https://app.example.com","http://localhost:4100"]',
+            },
+          },
+          manifest: {
+            mainModule: "worker.js",
+            modules: {
+              "worker.js": {
+                type: "esm",
+                contents: await readFile("dist/worker.js", "utf8"),
+              },
+            },
+          },
+        },
+      },
+    ],
+  });
+  try {
+    for (const [origin, allowed] of [
+      ["https://app.example.com", true],
+      ["http://localhost:4100", true],
+      ["https://app.example.com.attacker.test", false],
+      ["https://sub.app.example.com", false],
+      ["http://app.example.com", false],
+      ["https://app.example.com:8443", false],
+      ["null", false],
+    ] as const) {
+      for (const method of ["GET", "OPTIONS"]) {
+        const response = await worker.dispatchFetch("http://api/health", {
+          method,
+          headers: {
+            Origin: origin,
+            ...(method === "OPTIONS"
+              ? {
+                  "Access-Control-Request-Method": "GET",
+                  "Access-Control-Request-Headers": "content-type",
+                }
+              : {}),
+          },
+        });
+        assert.equal(response.status, method === "GET" ? 200 : 204);
+        assert.equal(
+          response.headers.get("access-control-allow-origin"),
+          allowed ? origin : null,
+          `${method} from ${origin}`,
+        );
+        assert.match(response.headers.get("vary") ?? "", /\bOrigin\b/i);
+        assert.equal(
+          response.headers.get("access-control-allow-credentials"),
+          null,
+        );
+        if (method === "OPTIONS" && allowed) {
+          assert.equal(
+            response.headers.get("access-control-allow-methods"),
+            "GET, HEAD",
+          );
+          assert.equal(
+            response.headers.get("access-control-allow-headers"),
+            "content-type",
+          );
+        }
+      }
+    }
+    const nativeResponse = await worker.dispatchFetch("http://api/health");
+    assert.equal(nativeResponse.status, 200);
+    assert.equal(
+      nativeResponse.headers.get("access-control-allow-origin"),
+      null,
+    );
+    assert.deepEqual(await nativeResponse.json(), { status: "ok" });
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test("empty or invalid CORS configuration never enables wildcard access", async () => {
+  await build();
+  const contents = await readFile("dist/worker.js", "utf8");
+  for (const value of [
+    "[]",
+    '["*"]',
+    '["https://*.example.com"]',
+    '["https://app.example.com/path"]',
+    '["https://app.example.com","null"]',
+    "not-json",
+  ]) {
+    const worker = new Miniflare({
+      workers: [
+        {
+          config: {
+            name: "cors-config",
+            compatibilityDate: compatibility.date,
+            env: { CORS_ALLOWED_ORIGINS: { type: "text", value } },
+            manifest: {
+              mainModule: "worker.js",
+              modules: { "worker.js": { type: "esm", contents } },
+            },
+          },
+        },
+      ],
+    });
+    try {
+      const response = await worker.dispatchFetch("http://api/health", {
+        headers: { Origin: "https://app.example.com" },
+      });
+      assert.equal(response.status, value === "[]" ? 200 : 500, value);
+      assert.equal(response.headers.get("access-control-allow-origin"), null);
+    } finally {
+      await worker.dispose();
+    }
+  }
+});
+
 test("unexpected defects return a generic 500 without leaking details", async () => {
   const outdir = await mkdtemp("dist/defect-");
   await build("test/fixtures/defect-worker.ts", outdir);
@@ -78,6 +211,12 @@ test("unexpected defects return a generic 500 without leaking details", async ()
         config: {
           name: "defect",
           compatibilityDate: compatibility.date,
+          env: {
+            CORS_ALLOWED_ORIGINS: {
+              type: "text",
+              value: '["https://app.example.com"]',
+            },
+          },
           manifest: {
             mainModule: "worker.js",
             modules: {
@@ -92,8 +231,14 @@ test("unexpected defects return a generic 500 without leaking details", async ()
     ],
   });
   try {
-    const response = await worker.dispatchFetch("http://api/health");
+    const response = await worker.dispatchFetch("http://api/health", {
+      headers: { Origin: "https://app.example.com" },
+    });
     assert.equal(response.status, 500);
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      "https://app.example.com",
+    );
     assert.equal(await response.text(), "");
     assert.doesNotMatch(
       JSON.stringify([...response.headers]),

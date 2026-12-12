@@ -49,7 +49,9 @@ import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
 await queryClient.ensureQueryData(getHealthGetHealthQueryOptions());
 ```
 
-Orval generates request functions, query keys, options and hooks, not a QueryClient or provider. Web keeps its existing per-router SSR QueryClient; mobile supplies its own provider when it starts consuming API data. No application UI is changed by this package.
+Orval generates request functions, query keys, options and hooks, not a QueryClient or provider. Web owns its per-router SSR QueryClient; mobile owns its application provider.
+
+Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `getHealthGetHealthSuspenseQueryOptions`. Use them for screens whose route preloads the query. The regular and Suspense variants share the same generated key; regular hooks remain suitable for components that handle their own initial loading state.
 
 ## Responses and errors
 

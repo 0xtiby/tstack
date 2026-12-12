@@ -20,6 +20,7 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-router-ssr-query": "1.167.3",
     "@tanstack/react-start": "1.170.1",
+    "@tstack/sdk": "workspace:*",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
