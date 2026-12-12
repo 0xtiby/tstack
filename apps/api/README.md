@@ -14,6 +14,19 @@ Alchemy dev uses local workerd providers and local state under `.alchemy/`, with
 
 Feature structure, contracts and Effect service boundaries follow the [API coding standards](../../docs/coding-standards.md#api).
 
+## Browser access (CORS)
+
+Set `CORS_ALLOWED_ORIGINS` to a JSON array of exact browser origins (scheme, hostname and optional port), without paths or trailing slashes. Alchemy binds this environment variable to the Worker. For local development, replace the example with the origin printed by the web dev server:
+
+```sh
+CORS_ALLOWED_ORIGINS='["http://localhost:3000"]' pnpm --filter @tstack/api dev
+```
+
+- Missing configuration or `[]` grants no cross-origin browser access. Same-origin requests, SSR, CLI, MCP and native Expo calls still work; Expo Web requires an allowed origin.
+- Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
+- The current read-only API permits `GET`/`HEAD` and the `Content-Type` request header, handles preflight requests and varies responses by `Origin`. Cross-origin credentials are disabled; revisit the policy when adding authentication or write endpoints.
+- CORS controls browser access to responses, not caller authentication or authorization. Configure a separate allowlist for each environment before an authorized cloud activation.
+
 ## Checks and contract export
 
 - `pnpm --filter @tstack/api build` bundles the real Effect Worker with Alchemy's Worker bundler into `dist/worker.js`. It does not evaluate the deployment stack or provision resources.
