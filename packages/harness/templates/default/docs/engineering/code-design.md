@@ -16,11 +16,11 @@ Keep business meaning visible and hide technical complexity behind interfaces th
 - Adapters depend on business policy; business rules do not import infrastructure implementations.
 - Keep external SDK types and technical representations at their boundary unless the project deliberately accepts that coupling.
 - Introduce an abstraction when it hides a decision or business rule that callers would otherwise repeat. Similar syntax alone does not justify one.
-- Avoid wrappers that only forward calls. A module should hide more complexity than its interface introduces.
+- Avoid wrappers that only forward calls. A module should hide more complexity than its interface introduces. Judge it by how little callers must know and how few places must change when a business rule evolves.
 
 ## Interfaces
 
-- Design from the caller's goal. Export the smallest contract needed, with explicit dependencies, results and failure modes.
+- Export the smallest contract callers need. Make dependencies, results, failure modes and constraints beyond the signature explicit, such as required ordering or configuration. Hide requirements the module can handle itself.
 - Prefer names that describe behavior over boolean mode flags and internal sequencing requirements.
 - Keep contracts stable; change affected callers and behavior tests together when a contract changes.
-- Treat excessive test setup as design feedback. Put test seams at real system boundaries rather than exposing internals for tests.
+- Treat excessive test setup as design feedback. Put test seams at real system boundaries. Keep implementation-specific seams private unless callers also need that variation.
