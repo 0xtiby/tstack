@@ -18,7 +18,9 @@ Tests protect behavior callers rely on, so internal refactors should not require
 
 ## Test doubles
 
-- Replace external or nondeterministic boundaries, such as providers, clocks and file systems, when isolation is needed. Do not mock project-owned modules merely to simplify setup.
-- Prefer a small fake or in-memory implementation when it represents the boundary more clearly than a mock.
-- Verify an interaction only when that interaction is itself the observable contract. Keep simulated responses and failures realistic.
+- Run deterministic code directly. When isolation is needed, replace external or nondeterministic dependencies such as providers or clocks. Do not mock project-owned modules merely to simplify setup.
+- For local resources, use an isolated instance or a small fake that preserves the behavior under test. An in-memory store cannot prove a database constraint it does not implement.
+- If a business rule can be tested without a network call to another project service, substitute the transport at an existing boundary. Check the real integration separately.
+- For third parties, derive simulated successes and failures from provider documentation, contract tests or sanitized examples. Recheck those sources when the provider version changes so doubles do not drift from reality.
+- Verify an interaction only when that interaction is itself the observable contract.
 - Include integration checks at external boundaries where doubles cannot establish compatibility. A mocked test alone does not prove the real integration works.
