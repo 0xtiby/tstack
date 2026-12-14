@@ -17,17 +17,21 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 | Phase   | Skill                                                                                  | Purpose                                                    |
 | ------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Plan    | [clarify-with-context](templates/default/.agents/skills/clarify-with-context/SKILL.md) | Clarify a need against project context and code.           |
+| Plan    | [technical-research](templates/default/.agents/skills/technical-research/SKILL.md)     | Check technical claims against primary sources.            |
 | Plan    | [write-prd](templates/default/.agents/skills/write-prd/SKILL.md)                       | Specify behavior and acceptance criteria.                  |
 | Plan    | [break-into-issues](templates/default/.agents/skills/break-into-issues/SKILL.md)       | Split product or architecture work into verifiable tasks.  |
 | Build   | [understand-codebase](templates/default/.agents/skills/understand-codebase/SKILL.md)   | Explain the existing code before changing it.              |
 | Build   | [implement-with-tdd](templates/default/.agents/skills/implement-with-tdd/SKILL.md)     | Implement one tested behavior at a time.                   |
 | Build   | [refactor-safely](templates/default/.agents/skills/refactor-safely/SKILL.md)           | Improve structure while preserving behavior.               |
 | Build   | [code-review](templates/default/.agents/skills/code-review/SKILL.md)                   | Review correctness, maintainability and risk.              |
+| Build   | [create-pr](templates/default/.agents/skills/create-pr/SKILL.md)                       | Prepare or publish a PR with evidence and merge risks.     |
 | Release | None yet                                                                               | No deployment or versioning workflow in this version.      |
 | Operate | [debug](templates/default/.agents/skills/debug/SKILL.md)                               | Reproduce a failure and fix its confirmed cause.           |
 | Operate | [inspect-architecture](templates/default/.agents/skills/inspect-architecture/SKILL.md) | Inspect recurring friction and propose improvement issues. |
 | Operate | [issues-triage](templates/default/.agents/skills/issues-triage/SKILL.md)               | Qualify incoming work and identify the next action.        |
 | Misc    | [ideate](templates/default/.agents/skills/ideate/SKILL.md)                             | Explore an idea before committing to delivery.             |
+| Misc    | [handoff](templates/default/.agents/skills/handoff/SKILL.md)                           | Prepare another session to resume unfinished work.         |
+| Misc    | [retro](templates/default/.agents/skills/retro/SKILL.md)                               | Identify harness improvements from session evidence.       |
 
 ## Skills not included
 

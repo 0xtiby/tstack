@@ -13,6 +13,14 @@ Start from the supplied plan or parent issue, resolved conversation, relevant co
 - For architecture work, use small behavior-preserving steps with an explicit verification path. Read [code design](../../../docs/engineering/code-design.md) and [testing](../../../docs/engineering/testing.md) for the affected boundaries.
 - Give each task one outcome, acceptance criteria, dependencies and out-of-scope limits. Identify decisions that still require a person; do not treat a blocked task as ready.
 
+## When a contract cannot change in one passing slice
+
+Use expand and contract only when a coordinated change would break existing consumers. For stored records, check [data modeling](../../../docs/engineering/data-modeling.md).
+
+1. Expand: support both forms and verify existing consumers still work.
+2. Migrate: group consumers or records into independently verifiable batches blocked by expansion. Keep checks passing after each batch.
+3. Contract: block removal on every batch and evidence that no deployed consumer or retained record still requires the old form. Verify the final contract without the compatibility path.
+
 ## Publish the agreed breakdown
 
 Show the proposed tasks and dependency order before publishing, unless that exact breakdown was already approved. Use [the issue template](issue-template.md), omitting sections that do not apply.
