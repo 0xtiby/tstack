@@ -349,3 +349,73 @@ test("mail failure is recoverable and never verifies the account", async () => {
     await rm(path, { recursive: true, force: true });
   }
 });
+
+test("logout reports persistent revocation failures instead of claiming success", async () => {
+  const fixture = await authFixture();
+  try {
+    await fixture.register("logout-failure@example.com");
+    await fixture.verify("logout-failure@example.com");
+    const cookie = await fixture.signIn("logout-failure@example.com");
+    const rejected = await fixture.worker.dispatchFetch(
+      "http://api/api/auth/sign-out",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          Origin: "https://untrusted.example",
+          Cookie: cookie,
+        },
+        body: "{}",
+      },
+    );
+    assert.equal(rejected.status, 403);
+    assert.ok(await (await fixture.getSession(cookie)).json());
+    await fixture.db
+      .prepare(
+        "CREATE TRIGGER fail_revoke BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, 'injected revoke failure'); END",
+      )
+      .run();
+    assert.equal((await fixture.post("sign-out", {}, cookie)).status, 500);
+    await fixture.db.prepare("DROP TRIGGER fail_revoke").run();
+    assert.equal((await fixture.post("sign-out", {}, cookie)).status, 200);
+    assert.equal(await (await fixture.getSession(cookie)).json(), null);
+  } finally {
+    await fixture.worker.dispose();
+  }
+});
+
+test("an interrupted credential registration can retry without replacing an established password", async () => {
+  const fixture = await authFixture();
+  try {
+    await fixture.db
+      .prepare(
+        "CREATE TRIGGER fail_credential BEFORE INSERT ON account BEGIN SELECT RAISE(ABORT, 'injected credential failure'); END",
+      )
+      .run();
+    assert.equal((await fixture.register("partial@example.com")).status, 500);
+    await fixture.db.prepare("DROP TRIGGER fail_credential").run();
+    assert.equal((await fixture.register("partial@example.com")).status, 200);
+    assert.equal((await fixture.verify("partial@example.com")).status, 302);
+    await fixture.signIn("partial@example.com");
+    await fixture.register("established@example.com");
+    await fixture.post("sign-up/email", {
+      email: "established@example.com",
+      name: "Replacement",
+      password: "different-password-attempt",
+    });
+    await fixture.verify("established@example.com");
+    await fixture.signIn("established@example.com");
+    assert.equal(
+      await fixture.db.prepare("SELECT count(*) FROM user").first("count(*)"),
+      2,
+    );
+    assert.equal(
+      await fixture.db
+        .prepare("SELECT count(*) FROM organization")
+        .first("count(*)"),
+      2,
+    );
+  } finally {
+    await fixture.worker.dispose();
+  }
+});

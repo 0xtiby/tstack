@@ -111,6 +111,33 @@ export function createAuth(options: AuthOptions) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/sign-out") {
+          const token = await ctx.getSignedCookie(
+            ctx.context.authCookies.sessionToken.name,
+            ctx.context.secret,
+          );
+          // Native sign-out swallows adapter failures. Revoke durably first.
+          if (token)
+            await db
+              .prepare("DELETE FROM session WHERE token = ?")
+              .bind(token)
+              .run();
+        }
+        if (
+          ctx.path === "/sign-up/email" &&
+          typeof ctx.body?.email === "string"
+        ) {
+          // Retry only an unverified registration whose credential write failed.
+          await db
+            .prepare(
+              `DELETE FROM user WHERE email = ? AND email_verified = 0
+            AND NOT EXISTS (SELECT 1 FROM account WHERE user_id = user.id)
+            AND NOT EXISTS (SELECT 1 FROM session WHERE user_id = user.id)
+            AND NOT EXISTS (SELECT 1 FROM identity_provision WHERE user_id = user.id)`,
+            )
+            .bind(ctx.body.email.toLowerCase())
+            .run();
+        }
         if (ctx.path !== "/verify-email") return;
         const token = ctx.query?.token;
         if (typeof token !== "string")

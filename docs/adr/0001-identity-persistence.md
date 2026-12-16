@@ -13,6 +13,8 @@ Better Auth 1.7.30 uses stateless verification JWTs and permits replay after ver
 - Mount Better Auth in the Effect API using `HttpEffect.fromWebHandler`. Clients never host an authentication backend.
 - Pin Better Auth 1.7.30 and Drizzle ORM/Kit 1.0.0-rc.6. Alchemy beta.87 rejects Drizzle Kit 0.x migration layouts. Enable Worker Node compatibility and validate the compiled artifact in Miniflare.
 - Keep the adapter's interactive transactions disabled. Use conditional SQL and D1 batches for atomic changes.
+- Retry interrupted password registration only when the unverified identity has no credential, session or provisioned organization. Never replace an existing password during registration.
+- Delete the current persisted session before native sign-out, which otherwise swallows storage errors. Report failure when durable revocation fails.
 - Provision the initial organization and Owner membership in the same SQLite statement as first email verification, using triggers. A durable per-user marker prevents recreation on later email verification. Trigger failure rolls back the user write.
 - Hash verification links and atomically consume their ledger entry before Better Auth verifies the JWT. A failed request after consumption needs a new link; it must never restore the consumed link.
 - Enforce the per-address resend interval through a conditional persistent upsert. On delivery failure, remove only that attempt's reservation and link. Never log message bodies or tokens.
