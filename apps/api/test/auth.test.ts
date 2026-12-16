@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { test } from "node:test";
+import { setTimeout } from "node:timers/promises";
 import { Miniflare } from "miniflare";
 import { build } from "../scripts/build.ts";
 import { compatibility } from "../src/worker-config.ts";
@@ -270,6 +271,8 @@ test("expiry, resend limits and a failed provisioning write preserve the verific
       await db.prepare("SELECT count(*) FROM organization").first("count(*)"),
       0,
     );
+    // This fixture bypasses the 60-second throttle. Native JWT iat has second precision.
+    await setTimeout(1100);
     await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
     await post("send-verification-email", { email });
     await db
@@ -296,6 +299,7 @@ test("expiry, resend limits and a failed provisioning write preserve the verific
       0,
     );
     await db.prepare("DROP TRIGGER test_provision_failure").run();
+    await setTimeout(1100);
     await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
     await post("send-verification-email", { email });
     assert.equal((await verify(email)).status, 302);
@@ -303,6 +307,7 @@ test("expiry, resend limits and a failed provisioning write preserve the verific
       .prepare("UPDATE user SET email_verified = 0 WHERE email = ?")
       .bind(email)
       .run();
+    await setTimeout(1100);
     await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
     await post("send-verification-email", { email });
     assert.equal((await verify(email)).status, 302);
