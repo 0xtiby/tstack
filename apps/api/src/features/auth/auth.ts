@@ -3,6 +3,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzle } from "drizzle-orm/d1";
+import { en } from "../../i18n/en.ts";
 import * as schema from "./auth.schema.ts";
 
 export interface AuthOptions {
@@ -70,7 +71,7 @@ export function createAuth(options: AuthOptions) {
           await options.email.send({
             from: options.emailFrom,
             to: user.email,
-            subject: "Verify your email address",
+            subject: en.auth.verifyEmailSubject,
             text: url,
           });
         } catch {
@@ -82,7 +83,7 @@ export function createAuth(options: AuthOptions) {
               )
               .bind(addressHash, now),
           ]);
-          throw new Error("Email delivery unavailable");
+          throw new Error(en.auth.emailUnavailable);
         }
       },
     },
@@ -112,7 +113,7 @@ export function createAuth(options: AuthOptions) {
         const token = ctx.query?.token;
         if (typeof token !== "string")
           throw new APIError("BAD_REQUEST", {
-            message: "Invalid verification link",
+            message: en.auth.invalidVerification,
           });
         const consumed = await db
           .prepare(
@@ -122,10 +123,12 @@ export function createAuth(options: AuthOptions) {
           .first();
         if (!consumed)
           throw new APIError("BAD_REQUEST", {
-            message: "Invalid verification link",
+            message: en.auth.invalidVerification,
           });
       }),
     },
     logger: { disabled: true },
+    // Better Call otherwise prints unknown adapter errors with SQL parameters.
+    onAPIError: { throw: true },
   });
 }

@@ -53,7 +53,14 @@ export const AuthRoutes = (trustedOrigins: readonly string[]) =>
       return HttpRouter.add(
         "*",
         "/api/auth/*",
-        HttpEffect.fromWebHandler(auth.handler),
+        HttpEffect.fromWebHandler(async (request) => {
+          try {
+            return await auth.handler(request);
+          } catch {
+            console.error("auth.request_failed");
+            return new Response(null, { status: 500 });
+          }
+        }),
       );
     }),
   );

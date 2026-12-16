@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { test } from "node:test";
 import { Miniflare } from "miniflare";
 import { build } from "../scripts/build.ts";
 import { compatibility } from "../src/worker-config.ts";
+import { applyMigrations, authFixture } from "./auth-fixture.ts";
 
 test("a local Worker registers an unverified account without granting a session", async () => {
   await build();
@@ -39,16 +40,7 @@ test("a local Worker registers an unverified account without granting a session"
   });
   try {
     const db = await worker.getD1Database("IDENTITY_DB");
-    for (const file of (await readdir("drizzle"))
-      .filter((name) => name.endsWith(".sql"))
-      .sort()) {
-      const sql = await readFile(`drizzle/${file}`, "utf8");
-      for (const statement of sql
-        .split("--> statement-breakpoint")
-        .filter((value) => value.trim())) {
-        await db.prepare(statement).run();
-      }
-    }
+    await applyMigrations(db);
     const response = await worker.dispatchFetch(
       "http://api/api/auth/sign-up/email",
       {
@@ -117,14 +109,7 @@ test("verification is single use and provisions exactly one owned organization",
   });
   try {
     const db = await worker.getD1Database("IDENTITY_DB");
-    for (const file of (await readdir("drizzle"))
-      .filter((name) => name.endsWith(".sql"))
-      .sort()) {
-      for (const statement of (await readFile(`drizzle/${file}`, "utf8"))
-        .split("--> statement-breakpoint")
-        .filter((value) => value.trim()))
-        await db.prepare(statement).run();
-    }
+    await applyMigrations(db);
     await db.prepare("CREATE TABLE test_mail(address TEXT, body TEXT)").run();
     const post = (path: string, body: object, cookie = "") =>
       worker.dispatchFetch(`http://api/api/auth/${path}`, {
@@ -218,5 +203,149 @@ test("verification is single use and provisions exactly one owned organization",
     );
   } finally {
     await worker.dispose();
+  }
+});
+
+test("persistent migrations and sessions survive Worker restart without restoring revoked access", async () => {
+  const path = await mkdtemp("dist/identity-persistence-");
+  let fixture = await authFixture({ persistencePath: path });
+  try {
+    assert.equal((await fixture.register("restart@example.com")).status, 200);
+    assert.equal((await fixture.verify("restart@example.com")).status, 302);
+    const cookie = await fixture.signIn("restart@example.com");
+    await fixture.migrate();
+    await fixture.worker.dispose();
+    fixture = await authFixture({ persistencePath: path });
+    assert.equal((await fixture.getSession(cookie)).status, 200);
+    assert.ok(await (await fixture.getSession(cookie)).json());
+    assert.equal(
+      await fixture.db
+        .prepare("SELECT count(*) FROM organization")
+        .first("count(*)"),
+      1,
+    );
+    assert.equal((await fixture.post("sign-out", {}, cookie)).status, 200);
+    await fixture.db
+      .prepare("ALTER TABLE organization ADD COLUMN rollback_probe TEXT")
+      .run();
+    await fixture.worker.dispose();
+    fixture = await authFixture({ persistencePath: path });
+    assert.equal(await (await fixture.getSession(cookie)).json(), null);
+  } finally {
+    await fixture.worker.dispose();
+    await rm(path, { recursive: true, force: true });
+  }
+});
+
+test("expiry, resend limits and a failed provisioning write preserve the verification boundary", async () => {
+  const fixture = await authFixture();
+  const { db, register, post, latestMail, verify, worker } = fixture;
+  try {
+    const email = "recovery@example.com";
+    assert.equal((await register(email)).status, 200);
+    await Promise.all(
+      Array.from({ length: 3 }, () =>
+        post("send-verification-email", { email }),
+      ),
+    );
+    assert.equal(
+      await db.prepare("SELECT count(*) FROM test_mail").first("count(*)"),
+      1,
+    );
+    const original = await latestMail(email);
+    assert.ok(original);
+    const claims = JSON.parse(
+      Buffer.from(
+        new URL(original).searchParams.get("token")!.split(".")[1],
+        "base64url",
+      ).toString(),
+    );
+    assert.equal(claims.exp - claims.iat, 86400);
+    await db
+      .prepare("UPDATE email_link SET expires_at = ?")
+      .bind(Date.now() - 1)
+      .run();
+    assert.equal((await verify(email)).status, 400);
+    assert.equal(
+      await db.prepare("SELECT count(*) FROM organization").first("count(*)"),
+      0,
+    );
+    await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
+    await post("send-verification-email", { email });
+    await db
+      .prepare(
+        "CREATE TRIGGER test_provision_failure BEFORE INSERT ON member BEGIN SELECT RAISE(ABORT, 'injected failure'); END",
+      )
+      .run();
+    assert.equal((await verify(email)).status, 500);
+    assert.equal(
+      await db
+        .prepare("SELECT email_verified FROM user WHERE email = ?")
+        .bind(email)
+        .first("email_verified"),
+      0,
+    );
+    assert.equal(
+      await db.prepare("SELECT count(*) FROM organization").first("count(*)"),
+      0,
+    );
+    assert.equal(
+      await db
+        .prepare("SELECT count(*) FROM identity_provision")
+        .first("count(*)"),
+      0,
+    );
+    await db.prepare("DROP TRIGGER test_provision_failure").run();
+    await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
+    await post("send-verification-email", { email });
+    assert.equal((await verify(email)).status, 302);
+    await db
+      .prepare("UPDATE user SET email_verified = 0 WHERE email = ?")
+      .bind(email)
+      .run();
+    await db.prepare("UPDATE email_throttle SET sent_at = 0").run();
+    await post("send-verification-email", { email });
+    assert.equal((await verify(email)).status, 302);
+    assert.equal(
+      await db.prepare("SELECT count(*) FROM organization").first("count(*)"),
+      1,
+    );
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test("mail failure is recoverable and never verifies the account", async () => {
+  const path = await mkdtemp("dist/identity-mail-");
+  let fixture = await authFixture({ persistencePath: path, mailFailure: true });
+  try {
+    assert.equal((await fixture.register("mail@example.com")).status, 200);
+    assert.equal(await fixture.latestMail("mail@example.com"), null);
+    assert.equal(
+      await fixture.db
+        .prepare("SELECT count(*) FROM email_link")
+        .first("count(*)"),
+      0,
+    );
+    assert.equal(
+      await fixture.db
+        .prepare("SELECT count(*) FROM email_throttle")
+        .first("count(*)"),
+      0,
+    );
+    await fixture.worker.dispose();
+    fixture = await authFixture({ persistencePath: path });
+    assert.equal(
+      (
+        await fixture.post("send-verification-email", {
+          email: "mail@example.com",
+        })
+      ).status,
+      200,
+    );
+    assert.equal((await fixture.verify("mail@example.com")).status, 302);
+  } finally {
+    await fixture.worker.dispose();
+    await rm(path, { recursive: true, force: true });
   }
 });
