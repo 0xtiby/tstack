@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "alchemy dev",
     "build": "tsx scripts/build.ts",
+    "db:generate": "drizzle-kit generate",
     "openapi": "tsx scripts/openapi.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
@@ -16,7 +17,10 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@better-auth/drizzle-adapter": "1.7.30",
     "alchemy": "2.0.0-beta.87",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
     "effect": "4.2.1"
   },
   "devDependencies": {
@@ -24,6 +28,7 @@
     "@effect/platform-node": "4.2.1",
     "@tstack/sdk": "workspace:*",
     "@types/node": "24.19.4",
+    "drizzle-kit": "0.31.11",
     "miniflare": "5.20261207.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3"

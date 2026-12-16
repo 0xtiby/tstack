@@ -7,6 +7,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { Api } from "./api.ts";
+import { AuthRoutes } from "./features/auth/auth.routes.ts";
 import { HealthHandlers } from "./features/health/health.handler.ts";
 
 const CorsOrigin = Schema.String.check(
@@ -27,10 +28,10 @@ export const Server = Effect.gen(function* () {
     "CORS_ALLOWED_ORIGINS",
   ).pipe(Config.withDefault<ReadonlyArray<string>>([]));
   const fetch = yield* HttpRouter.toHttpEffect(
-    HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
-      Layer.provide(HealthHandlers),
-      Layer.provide(Http.Platform),
-    ),
+    Layer.mergeAll(
+      HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }),
+      AuthRoutes(allowedOrigins),
+    ).pipe(Layer.provide(HealthHandlers), Layer.provide(Http.Platform)),
   );
   return {
     fetch: HttpMiddleware.cors({
