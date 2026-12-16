@@ -3,5 +3,9 @@ export const en = {
     verifyEmailSubject: "Verify your email address",
     emailUnavailable: "Email delivery unavailable",
     invalidVerification: "Invalid verification link",
+    signInRequired: "Sign in to continue.",
+    verificationRequired: "Verify your email address to continue.",
+    reauthenticationRequired:
+      "Sign in again before changing security settings.",
   },
 } as const;

@@ -6,6 +6,7 @@ import { openAPI } from "better-auth/plugins/open-api";
 import { drizzle } from "drizzle-orm/d1";
 import { en } from "../../i18n/en.ts";
 import * as schema from "./auth.schema.ts";
+import { requireRecentAuthentication } from "./auth-session.ts";
 
 export interface AuthOptions {
   database: D1Database;
@@ -111,6 +112,18 @@ export function createAuth(options: AuthOptions) {
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (
+          [
+            "/change-password",
+            "/set-password",
+            "/change-email",
+            "/link-social",
+            "/unlink-account",
+            "/delete-user",
+          ].includes(ctx.path)
+        ) {
+          await requireRecentAuthentication(ctx);
+        }
         if (ctx.path === "/sign-out") {
           const token = await ctx.getSignedCookie(
             ctx.context.authCookies.sessionToken.name,
