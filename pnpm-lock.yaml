@@ -126,7 +126,7 @@ importers:
         version: 4.0.20
       '@cloudflare/nimbus-docs':
         specifier: 0.20.2
-        version: 0.20.2(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)
+        version: 0.20.2(@modelcontextprotocol/server@2.3.1)(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)
       astro:
         specifier: 7.4.14
         version: 7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -161,9 +161,9 @@ importers:
       '@cfworker/json-schema':
         specifier: 4.1.8
         version: 4.1.8
-      '@modelcontextprotocol/sdk':
-        specifier: 1.32.2
-        version: 1.32.2(@cfworker/json-schema@4.1.8)(zod@4.6.7)
+      '@modelcontextprotocol/server':
+        specifier: 2.3.1
+        version: 2.3.1
       '@tstack/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
@@ -183,6 +183,12 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.1
         version: 4.2.1(effect@4.2.1)(redis@6.4.0)
+      '@modelcontextprotocol/client':
+        specifier: 2.3.1
+        version: 2.3.1
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.2
+        version: 1.32.2(@cfworker/json-schema@4.1.8)(zod@4.6.7)
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
@@ -234,7 +240,7 @@ importers:
         version: 4.0.20
       '@cloudflare/nimbus-docs':
         specifier: 0.20.2
-        version: 0.20.2(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)
+        version: 0.20.2(@modelcontextprotocol/server@2.3.1)(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)
       astro:
         specifier: 7.4.14
         version: 7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -365,7 +371,7 @@ importers:
         version: 19.3.3
       orval:
         specifier: 8.52.0
-        version: 8.52.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(effect@4.2.1)(prettier@3.10.2)(zod@4.6.7)
+        version: 8.52.0(@modelcontextprotocol/server@2.3.1)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(effect@4.2.1)(prettier@3.10.2)(zod@4.6.7)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -2121,6 +2127,14 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
+  '@modelcontextprotocol/client@2.3.1':
+    resolution: {integrity: sha512-mIGZXpHsjnZ6lD+gD/WCMpR5k8yVQQ8nNFH1N0Srf7AvnwTUMYD6pvTY8ng2+He5FfV7YMZLmrjL7cLa/cc3dQ==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/core@2.3.1':
+    resolution: {integrity: sha512-laVmIhPGpWi7rG9q+0UigblRN0Hws/Yjlb6qLFtVqryXVLkc4h+yN8z731POD2LnAGQlFe7/tXhUm7Bi0YB91g==}
+    engines: {node: '>=20'}
+
   '@modelcontextprotocol/sdk@1.32.2':
     resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
     engines: {node: '>=18'}
@@ -2130,6 +2144,10 @@ packages:
     peerDependenciesMeta:
       '@cfworker/json-schema':
         optional: true
+
+  '@modelcontextprotocol/server@2.3.1':
+    resolution: {integrity: sha512-e59MfWuSssj6DoQ96JCTqdW1AXT5/XtnTl0WWd6MU1Ka434fFUGGosCLJbGNySDhHGvxQWoRWK137FXYFkYNWw==}
+    engines: {node: '>=20'}
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -8147,7 +8165,7 @@ snapshots:
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
-  '@cloudflare/nimbus-docs@0.20.2(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)':
+  '@cloudflare/nimbus-docs@0.20.2(@modelcontextprotocol/server@2.3.1)(@scalar/openapi-parser@0.29.35)(@types/node@24.19.4)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(terser@5.51.4)(tsx@4.23.15)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.10
       '@astrojs/mdx': 8.1.6(@astrojs/markdown-satteri@0.4.10)(astro@7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -8188,6 +8206,7 @@ snapshots:
       vite: 8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
       yaml: 2.9.1
     optionalDependencies:
+      '@modelcontextprotocol/server': 2.3.1
       '@scalar/openapi-parser': 0.29.35
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
@@ -9192,6 +9211,20 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
+  '@modelcontextprotocol/client@2.3.1':
+    dependencies:
+      '@modelcontextprotocol/core': 2.3.1
+      cross-spawn: 7.1.2
+      eventsource: 3.0.7
+      eventsource-parser: 3.1.1
+      jose: 6.3.1
+      pkce-challenge: 5.0.2
+      zod: 4.6.7
+
+  '@modelcontextprotocol/core@2.3.1':
+    dependencies:
+      zod: 4.6.7
+
   '@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.8)(zod@4.6.7)':
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.24)
@@ -9215,6 +9248,11 @@ snapshots:
       '@cfworker/json-schema': 4.1.8
     transitivePeerDependencies:
       - supports-color
+
+  '@modelcontextprotocol/server@2.3.1':
+    dependencies:
+      '@modelcontextprotocol/core': 2.3.1
+      zod: 4.6.7
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
@@ -9283,21 +9321,21 @@ snapshots:
 
   '@oozcitak/util@11.0.3': {}
 
-  '@orval/angular@8.52.0':
+  '@orval/angular@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/axios@8.52.0':
+  '@orval/axios@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/core@8.52.0':
+  '@orval/core@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
       '@scalar/openapi-types': 0.9.8
       acorn: 8.19.0
@@ -9308,92 +9346,96 @@ snapshots:
       jsesc: 3.1.0
       oxc-parser: 0.159.0
       tinyglobby: 0.2.17
+    optionalDependencies:
+      '@modelcontextprotocol/server': 2.3.1
 
-  '@orval/effect@8.52.0(effect@4.2.1)':
+  '@orval/effect@8.52.0(@modelcontextprotocol/server@2.3.1)(effect@4.2.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     optionalDependencies:
       effect: 4.2.1
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/fetch@8.52.0':
+  '@orval/fetch@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/hono@8.52.0(zod@4.6.7)':
+  '@orval/hono@8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.52.0
-      '@orval/zod': 8.52.0(zod@4.6.7)
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/zod': 8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)
       oxc-parser: 0.159.0
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
       - zod
 
-  '@orval/mcp@8.52.0(zod@4.6.7)':
+  '@orval/mcp@8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.52.0
-      '@orval/fetch': 8.52.0
-      '@orval/zod': 8.52.0(zod@4.6.7)
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/fetch': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/zod': 8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)
+    optionalDependencies:
+      '@modelcontextprotocol/server': 2.3.1
     transitivePeerDependencies:
       - '@faker-js/faker'
       - zod
 
-  '@orval/mock@8.52.0':
+  '@orval/mock@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@modelcontextprotocol/server'
 
-  '@orval/pinia-colada@8.52.0':
+  '@orval/pinia-colada@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/axios': 8.52.0
-      '@orval/core': 8.52.0
-      '@orval/fetch': 8.52.0
+      '@orval/axios': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/fetch': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/query@8.52.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))':
+  '@orval/query@8.52.0(@modelcontextprotocol/server@2.3.1)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))':
     dependencies:
-      '@orval/core': 8.52.0
-      '@orval/fetch': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/fetch': 8.52.0(@modelcontextprotocol/server@2.3.1)
     optionalDependencies:
       '@tanstack/react-query': 5.108.7(@types/react@19.3.3)(react@19.3.0)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/solid-start@8.52.0':
+  '@orval/solid-start@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/swr@8.52.0':
+  '@orval/swr@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
-      '@orval/fetch': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/fetch': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/valibot@8.52.0':
+  '@orval/valibot@8.52.0(@modelcontextprotocol/server@2.3.1)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
     transitivePeerDependencies:
       - '@faker-js/faker'
       - '@modelcontextprotocol/server'
 
-  '@orval/zod@8.52.0(zod@4.6.7)':
+  '@orval/zod@8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)':
     dependencies:
-      '@orval/core': 8.52.0
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
       acorn: 8.19.0
       eslint-scope: 9.1.2
       globals: 17.7.0
@@ -13411,23 +13453,23 @@ snapshots:
       strip-ansi: 5.2.0
       wcwidth: 1.0.1
 
-  orval@8.52.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(effect@4.2.1)(prettier@3.10.2)(zod@4.6.7):
+  orval@8.52.0(@modelcontextprotocol/server@2.3.1)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))(effect@4.2.1)(prettier@3.10.2)(zod@4.6.7):
     dependencies:
       '@commander-js/extra-typings': 15.1.0(commander@15.1.0)
-      '@orval/angular': 8.52.0
-      '@orval/axios': 8.52.0
-      '@orval/core': 8.52.0
-      '@orval/effect': 8.52.0(effect@4.2.1)
-      '@orval/fetch': 8.52.0
-      '@orval/hono': 8.52.0(zod@4.6.7)
-      '@orval/mcp': 8.52.0(zod@4.6.7)
-      '@orval/mock': 8.52.0
-      '@orval/pinia-colada': 8.52.0
-      '@orval/query': 8.52.0(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))
-      '@orval/solid-start': 8.52.0
-      '@orval/swr': 8.52.0
-      '@orval/valibot': 8.52.0
-      '@orval/zod': 8.52.0(zod@4.6.7)
+      '@orval/angular': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/axios': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/core': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/effect': 8.52.0(@modelcontextprotocol/server@2.3.1)(effect@4.2.1)
+      '@orval/fetch': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/hono': 8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)
+      '@orval/mcp': 8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)
+      '@orval/mock': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/pinia-colada': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/query': 8.52.0(@modelcontextprotocol/server@2.3.1)(@tanstack/react-query@5.108.7(@types/react@19.3.3)(react@19.3.0))
+      '@orval/solid-start': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/swr': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/valibot': 8.52.0(@modelcontextprotocol/server@2.3.1)
+      '@orval/zod': 8.52.0(@modelcontextprotocol/server@2.3.1)(zod@4.6.7)
       '@scalar/json-magic': 0.16.1
       '@scalar/openapi-parser': 0.29.35
       '@scalar/openapi-types': 0.9.8

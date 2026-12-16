@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { healthGetHealth } from "@tstack/sdk";
 import { en } from "../../i18n/en.ts";
 
@@ -15,7 +15,7 @@ export function registerHealthTool(server: McpServer) {
         openWorldHint: true,
       },
     },
-    async (_, { signal }) => {
+    async (_, { mcpReq: { signal } }) => {
       try {
         const { data } = await healthGetHealth({ signal });
         return {

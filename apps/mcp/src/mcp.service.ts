@@ -1,6 +1,5 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/cfworker-provider.js";
+import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/server/validators/cf-worker";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -31,12 +30,13 @@ export class Mcp extends Context.Service<
           (server) => Effect.promise(() => server.close()),
         );
         registerHealthTool(server);
-        const transport = new WebStandardStreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
-          enableJsonResponse: true,
-        });
-        yield* Effect.promise(() => server.connect(transport));
-        return yield* Effect.promise(() => transport.handleRequest(request));
+        const handler = yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            createMcpHandler(() => server, { legacy: "stateless" }),
+          ),
+          (handler) => Effect.promise(() => handler.close()),
+        );
+        return yield* Effect.promise(() => handler.fetch(request));
       }),
     }),
   );
