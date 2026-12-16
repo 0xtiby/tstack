@@ -8,6 +8,7 @@
     "build": "tsx scripts/build.ts",
     "db:generate": "drizzle-kit generate",
     "openapi": "tsx scripts/openapi.ts",
+    "openapi:auth": "tsx scripts/auth-openapi.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
     "test": "tsx --test test/*.test.ts",

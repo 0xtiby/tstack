@@ -1,16 +1,16 @@
 # API
 
-An Effect HttpApi running on a Cloudflare Worker, without storage or account bindings.
+An Effect HttpApi running on a Cloudflare Worker. The API owns Better Auth identity, with Drizzle on D1 and a Cloudflare Email binding for verification mail.
 
 ## Local development
 
 1. Follow the [workspace setup](../../README.md#setup).
 2. Run `pnpm --filter @tstack/api dev` from the repository root.
-3. Open `/openapi.json` at the address printed by Alchemy to inspect the HTTP contract.
+3. Open `/openapi.json` at the address printed by Alchemy to inspect the Effect contract. See [authentication documentation](#authentication-documentation) for the separate Better Auth reference.
 
 Alchemy dev uses local workerd providers and local state under `.alchemy/`, without Cloudflare credentials or profiles. The stack selects `localState()` only when `AlchemyContext.dev` is true. Other Alchemy commands retain their standard Cloudflare provider/state behavior.
 
-`src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. It pins the date to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime, so these entrypoints cannot drift. No Node compatibility flag is required.
+`src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. It pins the date to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime, and enables `nodejs_compat` for Better Auth.
 
 Feature structure, contracts and Effect service boundaries follow the [API coding standards](../../docs/coding-standards.md#api).
 
@@ -24,18 +24,40 @@ CORS_ALLOWED_ORIGINS='["http://localhost:3000"]' pnpm --filter @tstack/api dev
 
 - Missing configuration or `[]` grants no cross-origin browser access. Same-origin requests, SSR, CLI, MCP and native Expo calls still work; Expo Web requires an allowed origin.
 - Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
-- The current read-only API permits `GET`/`HEAD` and the `Content-Type` request header, handles preflight requests and varies responses by `Origin`. Cross-origin credentials are disabled; revisit the policy when adding authentication or write endpoints.
+- The Effect business API permits `GET`/`HEAD` and the `Content-Type` request header, handles preflight requests and varies responses by `Origin`. Cross-origin credentials are disabled; credentialed browser authentication requires a separately reviewed CORS policy.
 - CORS controls browser access to responses, not caller authentication or authorization. Configure a separate allowlist for each environment before an authorized cloud activation.
 
 ## Checks and contract export
 
 - `pnpm --filter @tstack/api build` bundles the real Effect Worker with Alchemy's Worker bundler into `dist/worker.js`. It does not evaluate the deployment stack or provision resources.
-- `pnpm sdk:generate` deterministically exports `generated/openapi.json` from `src/api.ts`, then generates the private [SDK](../../packages/sdk/README.md). Commit both outputs after changing the contract; never edit them manually. `pnpm --filter @tstack/api openapi` remains available for exporting only the JSON.
+- `pnpm sdk:generate` exports `generated/openapi.json` from `src/api.ts` and the separate `generated/auth-openapi.json` from the production auth configuration, then generates both Effect [SDK](../../packages/sdk/README.md) entrypoints. Commit the contracts and generated SDK together; never edit generated files manually. `pnpm --filter @tstack/api openapi` exports only Effect JSON; `pnpm --filter @tstack/api openapi:auth` exports only auth JSON.
 - `pnpm --filter @tstack/api typecheck` checks Worker code with Workers types and tooling/stack code separately with Node types.
 - `pnpm exec turbo run test --filter=@tstack/api` builds the SDK dependency, exercises the bundled Worker in Miniflare/workerd, checks SDK integration and the exported contract, and verifies generic 500 responses for an injected defect. Alchemy logs unexpected defects server-side and never echoes their details. Expected application errors must be declared in HttpApi schemas and use Effect's typed error channel.
 - Root `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and `pnpm build` include the API. They require no Cloudflare credentials and execute no cloud operation.
 
 Normal workspace installation patches TypeScript with the official Effect language service. The API enables blocking `floatingEffect` and `returnEffectInGen` diagnostics; simplification advice stays non-blocking. Tests compile each invalid fixture independently with the actual patched compiler and verify its named Effect diagnostic, then compile a valid control. Invalid fixtures are excluded from normal project typechecking, not from this regression check. Generated JSON is excluded from unsuitable style/lint checks; tests compare it with both the contract and the Worker's HTTP output.
+
+## Authentication documentation
+
+| Path                                 | Audience and contract                                               |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| `/openapi.json`                      | Effect business API, including public Health. The only Orval input. |
+| `/api/auth/open-api/generate-schema` | Better Auth JSON, separate from Effect and never used by Orval.     |
+| `/api/auth/reference`                | Better Auth's Scalar HTML reference, with the auth schema embedded. |
+
+The two auth documentation endpoints are unauthenticated when auth is configured. They share the `/api/auth/*` mount and return 503 with the rest of auth when required configuration/bindings are absent. Supply `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `IDENTITY_DB` and `EMAIL` through the API runtime; see `.env.example` for non-secret examples. Never place actual secrets in generated contracts.
+
+The reference is a developer inspection and request tool, not an access-control boundary. Better Auth still enforces the configured authentication, origin and session rules on operations. Version 1.7.30 loads Scalar JavaScript from jsDelivr, so rendering the interactive page needs network access. Before an authorized hosted activation, explicitly review whether these public documentation paths should remain reachable or be restricted at the edge. CORS does not restrict non-browser callers.
+
+Offline export needs no running server, migrated database, mail provider or cloud credentials. `scripts/auth-openapi.ts` uses `createAuth` with a reserved `https://auth.example.invalid` origin, an ephemeral secret and database/mail bindings that throw on I/O. It does not read deployment configuration or import test-only helpers. The exported schema matches the served schema except for the environment-specific `servers` URL. It documents Better Auth's metadata; it does not guarantee that every documented core operation is enabled or authorized in this application. Use Better Auth clients for auth rather than generating another SDK.
+
+`test/auth-openapi.test.ts` checks credential-free deterministic export, ambient secret isolation, and the real bundled Worker's JSON/reference endpoints. It compares served and exported contracts, keeps Health separate and checks that test-helper routes are absent. These local workerd checks do not prove hosted provider, email delivery or Alchemy dev behavior.
+
+## Identity persistence
+
+Keep the reviewed SQL migration history under `drizzle/` append-only once reviewed or applied. Use `pnpm --filter @tstack/api db:generate` for Drizzle changes and reviewed custom migrations for D1-specific invariants. Alchemy owns migration application and bookkeeping; do not alternate migration runners on an activated database. See [ADR 0001](../../docs/adr/0001-identity-persistence.md) for migration ownership, verification-link consumption and exactly-once personal organization provisioning.
+
+Cloud activation remains deferred to BIT-17. Local exports, bundles and Miniflare tests do not activate resources or validate remote migration application. Obtain separate authorization and complete the prerequisites below before any cloud command.
 
 ## Cloud activation prerequisites
 

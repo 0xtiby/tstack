@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "effect-language-service patch",
-    "sdk:generate": "pnpm --filter @tstack/api openapi && pnpm --filter @tstack/sdk generate",
+    "sdk:generate": "pnpm --filter @tstack/api openapi && pnpm --filter @tstack/api openapi:auth && pnpm --filter @tstack/sdk generate",
     "sdk:check": "pnpm sdk:generate && node scripts/check-sdk.mjs",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"

@@ -2,6 +2,7 @@ import type { D1Database, SendEmail } from "@cloudflare/workers-types";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { openAPI } from "better-auth/plugins/open-api";
 import { drizzle } from "drizzle-orm/d1";
 import { en } from "../../i18n/en.ts";
 import * as schema from "./auth.schema.ts";
@@ -33,6 +34,7 @@ export function createAuth(options: AuthOptions) {
     appName: "TStack",
     baseURL: options.baseURL,
     secret: options.secret,
+    plugins: [openAPI()],
     trustedOrigins: [...options.trustedOrigins],
     database: drizzleAdapter(drizzle(db), {
       provider: "sqlite",

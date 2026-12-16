@@ -1,6 +1,6 @@
 # SDK
 
-Private workspace package generated with Orval 8.52.0 from the Effect API's committed OpenAPI contract. No npm publication, React dependency on the plain client, Effect runtime, custom transport or authentication layer.
+Private workspace package generated with Orval 8.52.0 from the Effect API's committed OpenAPI contract. The generated clients contain no Better Auth operations. No npm publication, React dependency on the plain client, Effect runtime or custom transport.
 
 ## Use the SDK
 
@@ -58,13 +58,17 @@ Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `
 - Keep Orval's native `{ data, status, headers }` success response. Types follow the API's declared statuses and schemas.
 - Both generated outputs enable the native `forceSuccessResponse: true` option. Non-2xx responses reject with an `Error` carrying `status` and parsed `info`, so React Query enters its error state and applies the app's retry policy. An empty error body produces `info: {}`; an unparseable error body records a parsing `cause` instead.
 - Network, cancellation and success-body parsing errors also reject; they do not necessarily have HTTP `status` or `info` fields.
-- Runtime schema validation remains off. The current health endpoint declares no application errors, so its generated React Query error payload is `unknown`; narrow errors before using them. Future typed errors and login methods must first exist in the API contract. No token storage, refresh or bearer flow is implemented here.
+- Runtime schema validation remains off. The current health endpoint declares no application errors, so its generated React Query error payload is `unknown`; narrow errors before using them. Future typed business errors must first exist in the Effect API contract. Generated clients implement no auth token storage, refresh or bearer flow.
+
+## Authentication uses a separate contract
+
+The API publishes the Better Auth [reference and JSON schema](../../apps/api/README.md#authentication-documentation) separately from `/openapi.json`. Use Better Auth clients for authentication. Do not feed the auth schema into Orval, merge it with Effect, or generate a second authentication SDK. Both Orval entries in `orval.config.ts` read only `apps/api/generated/openapi.json`; `@tstack/sdk` remains the React-free plain business client and `@tstack/sdk/react-query` remains its React Query counterpart.
 
 ## Change the API and SDK together
 
 1. Change the API's Effect routes and schemas.
-2. Run `pnpm sdk:generate` from the root. It exports OpenAPI locally, then generates both SDK entrypoints. It needs no server, credentials or deployment.
-3. Commit `apps/api/generated/openapi.json` and `packages/sdk/src/generated/**` with the feature. Never edit generated files manually.
+2. Run `pnpm sdk:generate` from the root. It exports the Effect and auth contracts locally, then generates both SDK entrypoints from Effect only. It needs no server, credentials or deployment. Auth configuration/plugin changes use the same command; its offline origin is a reserved placeholder, not a deployment target.
+3. Commit `apps/api/generated/openapi.json`, `apps/api/generated/auth-openapi.json` and `packages/sdk/src/generated/**` with the feature. Never edit generated files manually.
 4. Run `pnpm typecheck`, `pnpm test` and `pnpm build` to check affected consumers. Use `pnpm exec turbo run test --filter=@tstack/sdk --filter=@tstack/api` for the focused SDK/API tests.
 
 `pnpm sdk:check` regenerates and fails when Git reports changed, added or deleted contract/SDK files, including untracked files. Run it from a clean checkout after committing generated output. Quality CI runs this uncached check before the normal lint, type, test and build checks. Builds consume committed source; they do not silently regenerate it. Orval is pinned in the workspace lockfile.
