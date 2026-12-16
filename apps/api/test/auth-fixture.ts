@@ -39,7 +39,11 @@ export async function applyMigrations(
 }
 
 export async function authFixture(
-  options: { persistencePath?: string; mailFailure?: boolean } = {},
+  options: {
+    persistencePath?: string;
+    mailFailure?: boolean;
+    clock?: boolean;
+  } = {},
 ) {
   await (bundle ??= build("test/fixtures/auth-worker.ts", "dist/auth-fixture"));
   const config = {
@@ -56,6 +60,10 @@ export async function authFixture(
       MAIL_FAIL: {
         type: "text" as const,
         value: String(options.mailFailure ?? false),
+      },
+      TEST_CLOCK: {
+        type: "text" as const,
+        value: String(options.clock ?? false),
       },
     },
     manifest: {
@@ -78,6 +86,9 @@ export async function authFixture(
   await db
     .prepare("CREATE TABLE IF NOT EXISTS test_mail(address TEXT, body TEXT)")
     .run();
+  let now = Date.now();
+  const clockHeaders = () =>
+    options.clock ? { "x-test-time": String(now) } : {};
   const post = (path: string, body: object, cookie = "") =>
     worker.dispatchFetch(`http://api/api/auth/${path}`, {
       method: "POST",
@@ -85,6 +96,7 @@ export async function authFixture(
         "content-type": "application/json",
         Origin: "http://api",
         Cookie: cookie,
+        ...clockHeaders(),
       },
       body: JSON.stringify(body),
     });
@@ -119,7 +131,7 @@ export async function authFixture(
   };
   const getSession = (cookie: string) =>
     worker.dispatchFetch("http://api/api/auth/get-session", {
-      headers: { Cookie: cookie },
+      headers: { Cookie: cookie, ...clockHeaders() },
     });
   return {
     worker,
@@ -131,5 +143,8 @@ export async function authFixture(
     signIn,
     getSession,
     migrate,
+    advanceTime: (milliseconds: number) => {
+      now += milliseconds;
+    },
   };
 }

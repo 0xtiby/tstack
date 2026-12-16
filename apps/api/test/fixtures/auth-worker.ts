@@ -1,9 +1,11 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { WorkerEnvironment } from "alchemy/Workers/WorkerEnvironment";
 import * as Effect from "effect/Effect";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import type { AuthOptions } from "../../src/features/auth/auth.ts";
 import { Health } from "../../src/features/health/health.service.ts";
 import { Server } from "../../src/server.ts";
+import { installTestClock } from "./auth-otp-clock.ts";
 
 export default Cloudflare.Worker(
   "Api",
@@ -22,9 +24,18 @@ export default Cloudflare.Worker(
         return { messageId: "local-test" };
       },
     };
-    return yield* Server.pipe(
+    const api = yield* Server.pipe(
       Effect.provide(Health.layer),
       Effect.provideService(WorkerEnvironment, { ...env, EMAIL: email }),
     );
+    if (env.TEST_CLOCK !== "true") return api;
+    const setTime = installTestClock();
+    return {
+      fetch: Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest;
+        setTime(request.headers["x-test-time"]);
+        return yield* api.fetch;
+      }),
+    };
   }),
 );

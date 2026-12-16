@@ -64,17 +64,20 @@ Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `
 
 The API publishes the Better Auth [reference and JSON schema](../../apps/api/README.md#authentication-documentation) separately from `/openapi.json`. Use Better Auth clients for authentication. Do not feed the auth schema into Orval, merge it with Effect, or generate a second authentication SDK. Both Orval entries in `orval.config.ts` read only `apps/api/generated/openapi.json`; `@tstack/sdk` remains the React-free plain business client and `@tstack/sdk/react-query` remains its React Query counterpart.
 
-`@tstack/sdk/auth` re-exports `createAuthClient` from the pinned Better Auth 1.7.30 vanilla client. It is independent of `configureSdk`, React and Orval. The API is the only authentication backend; its session endpoints are not duplicated in the business contract.
+`@tstack/sdk/auth` re-exports `createAuthClient` and `emailOTPClient` from pinned Better Auth 1.7.30. They are independent of `configureSdk`, React and Orval. The API is the only authentication backend; its session endpoints are not duplicated in the business contract.
 
 ```ts
-import { createAuthClient } from "@tstack/sdk/auth";
+import { createAuthClient, emailOTPClient } from "@tstack/sdk/auth";
 
 const auth = createAuthClient({
   baseURL: "https://api.staging.example.com/api/auth",
+  plugins: [emailOTPClient()],
   fetchOptions: { credentials: "include" },
 });
 const { data, error } = await auth.getSession();
 ```
+
+The OTP plugin adds `auth.emailOtp.sendVerificationOtp({ email, type: "sign-in" })` and `auth.signIn.emailOtp({ email, otp })`. Only these OTP operations are mounted by the API; plugin types do not enable the other upstream routes. See the [API code policy](../../apps/api/README.md#passwordless-email-codes).
 
 Always pass the explicit API auth URL. Better Auth owns the method signatures, error results and cookie transport. SSR consumers must create request-scoped clients, forward only the configured session cookie, preserve separate response `Set-Cookie` values and omit session credentials from serialized data. See the [web integration](../../apps/web/README.md#authentication) for environment isolation and cache handling.
 

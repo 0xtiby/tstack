@@ -6,6 +6,7 @@ import { openAPI } from "better-auth/plugins/open-api";
 import { drizzle } from "drizzle-orm/d1";
 import { en } from "../../i18n/en.ts";
 import { accountRecovery, hash } from "./auth-recovery.ts";
+import { authOTP } from "./auth-otp.ts";
 import * as schema from "./auth.schema.ts";
 import { requireRecentAuthentication } from "./auth-session.ts";
 
@@ -27,7 +28,7 @@ export function createAuth(options: AuthOptions) {
     appName: "TStack",
     baseURL: options.baseURL,
     secret: options.secret,
-    plugins: [openAPI(), recovery.plugin],
+    plugins: [openAPI(), recovery.plugin, authOTP(options)],
     trustedOrigins: [...options.trustedOrigins],
     database: drizzleAdapter(drizzle(db), {
       provider: "sqlite",

@@ -37,6 +37,16 @@ CORS_ALLOWED_ORIGINS='["http://localhost:3000"]' pnpm --filter @tstack/api dev
 
 Normal workspace installation patches TypeScript with the official Effect language service. The API enables blocking `floatingEffect` and `returnEffectInGen` diagnostics; simplification advice stays non-blocking. Tests compile each invalid fixture independently with the actual patched compiler and verify its named Effect diagnostic, then compile a valid control. Invalid fixtures are excluded from normal project typechecking, not from this regression check. Generated JSON is excluded from unsuitable style/lint checks; tests compare it with both the contract and the Worker's HTTP output.
 
+## Passwordless email codes
+
+- `POST /api/auth/email-otp/send-verification-otp` accepts `{ "email": "person@example.com", "type": "sign-in" }`. New and existing addresses receive the same success response. Delivery uses the API's Cloudflare Email binding.
+- `POST /api/auth/sign-in/email-otp` accepts `{ "email": "person@example.com", "otp": "123456" }` and creates the normal persisted session cookie after verification. Codes contain six digits, expire at five minutes and stop working after three wrong guesses or one successful redemption. Only a hash is stored.
+- Sends share the persistent per-address 60-second email throttle with verification links. The reservation happens before code rotation, so a rejected resend leaves the current code usable. An accepted resend invalidates the old code. Delivery failure returns 503 and releases that attempt for retry.
+- Successful verification provisions a personal organization once. Verified accounts retain their credentials, sessions and memberships. For an unverified account, Better Auth invalidates unproven password/provider credentials and old sessions before granting access.
+- OTP password-reset, email-change, verification and code-inspection endpoints are not mounted. Verification and recovery links keep their own policies. Use `emailOTPClient` from `@tstack/sdk/auth` for the passwordless client methods.
+
+`test/auth-otp.test.ts` runs against the bundled test Worker with local mail capture and an opt-in controlled clock. These helpers are absent from the production Worker. It covers time/attempt boundaries, concurrent sends and redemption, replay, delivery failure and existing identities; it does not prove hosted email delivery or real OAuth providers.
+
 ## Authentication documentation
 
 | Path                                 | Audience and contract                                               |

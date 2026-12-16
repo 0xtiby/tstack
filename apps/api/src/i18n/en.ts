@@ -1,5 +1,10 @@
 export const en = {
   auth: {
+    otp: {
+      subject: "Your sign-in code",
+      throttled: "Wait one minute before requesting another code",
+      invalidType: "Only sign-in codes are supported",
+    },
     verifyEmailSubject: "Verify your email address",
     resetPasswordSubject: "Reset your password",
     emailUnavailable: "Email delivery unavailable",

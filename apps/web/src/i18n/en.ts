@@ -40,6 +40,21 @@ export const en = {
       recentRequired: "Sign in again before changing your credentials.",
       back: "Back to account",
     },
+    otp: {
+      title: "Sign in with an email code",
+      description: "Sign in or create an account without a password.",
+      send: "Send sign-in code",
+      sent: "Check your inbox for a six-digit code. It expires in five minutes.",
+      code: "Sign-in code",
+      verify: "Verify and sign in",
+      resend: "Send another code",
+      changeEmail: "Use another email",
+      password: "Sign in with a password",
+      invalid:
+        "The code is invalid or expired. Try again or request another code.",
+      throttled:
+        "Please wait at least one minute before requesting another code, or try again later.",
+    },
     account: "Account",
     accountHeading: "Your account",
     accountDescription:

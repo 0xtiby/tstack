@@ -1,10 +1,11 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
-import { createAuthClient } from "@tstack/sdk/auth";
+import { createAuthClient, emailOTPClient } from "@tstack/sdk/auth";
 import { authURL, readIdentity } from "./identity";
 
 export function getAuthClient() {
   return createAuthClient({
     baseURL: authURL(import.meta.env.VITE_API_URL),
+    plugins: [emailOTPClient()],
     fetchOptions: {
       credentials: "include",
       cache: "no-store",

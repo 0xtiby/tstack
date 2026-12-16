@@ -29,6 +29,8 @@ Feature structure, data loading and server boundaries follow the [web coding sta
 
 The API owns Better Auth, verification and persisted sessions. The web uses `@tstack/sdk/auth` directly at `/api/auth`, without a proxy, server functions or Orval authentication endpoints. `/sign-up`, `/verify-email` and `/sign-in` lead to the protected SSR `/account` page. The email link returns to sign-in; verification does not create a browser session.
 
+`/sign-in-code` provides passwordless sign-in and registration through the same API. Request a code, then enter its six digits within five minutes. Resends require one minute and invalidate the previous code. The page keeps the address and code in local form state, sanitizes the return destination and clears private caches before changing identity. Existing password sign-in remains available.
+
 Set `VITE_API_URL` to the API root, such as `http://localhost:4101`, not its `/api/auth` path. Use the same hostname for both apps during HTTP development; cookies are shared across ports. The API must allow the web's exact origin in `CORS_ALLOWED_ORIGINS`. HTTP is a local-development exception only.
 
 For HTTPS environments, configure the API's `BETTER_AUTH_URL`, `AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_PREFIX` and exact allowed web origin. Set the web's `VITE_AUTH_COOKIE_NAME` to the complete matching cookie name, including `__Secure-`, for example `__Secure-tstack-staging.session_token`. This is public metadata; never put a cookie value or secret in a `VITE_` variable. The fallback name is `tstack-local.session_token` on HTTP and `__Secure-tstack-local.session_token` on HTTPS.
