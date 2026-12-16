@@ -1,7 +1,7 @@
-import { createAuthClient } from "@tstack/sdk/auth";
+import { createAuthClient, organizationClient } from "@tstack/sdk/auth";
 import { authURL, readIdentity } from "./identity";
 
-export async function readServerIdentity({
+export function createServerAuthClient({
   apiURL,
   cookieName,
   request,
@@ -23,6 +23,7 @@ export async function readServerIdentity({
       .join("; ") ?? "";
   const client = createAuthClient({
     baseURL: authURL(apiURL),
+    plugins: [organizationClient()],
     fetchOptions: {
       customFetchImpl: async (input, init) => {
         const response = await fetch(input, {
@@ -37,5 +38,11 @@ export async function readServerIdentity({
       },
     },
   });
-  return readIdentity(client);
+  return client;
+}
+
+export async function readServerIdentity(
+  options: Parameters<typeof createServerAuthClient>[0],
+) {
+  return readIdentity(createServerAuthClient(options));
 }

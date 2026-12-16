@@ -62,6 +62,11 @@ export function AccountPage({ user }: { user: Identity }) {
       <p>
         <Link to="/account-security">{en.auth.recovery.security}</Link>
       </p>
+      {!pending && (
+        <p>
+          <Link to="/organizations">{en.organizations.manage}</Link>
+        </p>
+      )}
       <button type="button" disabled={pending} onClick={() => void signOut()}>
         {en.auth.signOut}
       </button>

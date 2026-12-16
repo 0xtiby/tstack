@@ -14,7 +14,8 @@ export function IdentityLifecycle() {
       if (
         ["/account", "/account-security", "/sessions"].includes(
           router.state.location.pathname,
-        )
+        ) ||
+        router.state.location.pathname.startsWith("/organizations")
       )
         void router.invalidate();
     };

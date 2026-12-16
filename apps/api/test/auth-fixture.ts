@@ -9,6 +9,7 @@ let bundle: Promise<unknown> | undefined;
 
 export async function applyMigrations(
   db: Awaited<ReturnType<Miniflare["getD1Database"]>>,
+  through?: string,
 ) {
   await db
     .prepare(
@@ -16,6 +17,7 @@ export async function applyMigrations(
     )
     .run();
   for (const directory of (await readdir("drizzle")).sort()) {
+    if (through && directory > through) break;
     const sql = await readFile(`drizzle/${directory}/migration.sql`, "utf8");
     const hash = createHash("sha256").update(sql).digest("hex");
     const previous = await db
@@ -43,6 +45,10 @@ export async function authFixture(
     persistencePath?: string;
     mailFailure?: boolean;
     clock?: boolean;
+    organizationWriteRace?: boolean;
+    organizationContextProbe?: boolean;
+    organizationMode?: "individual" | "collaborative";
+    migrationThrough?: string;
   } = {},
 ) {
   await (bundle ??= build("test/fixtures/auth-worker.ts", "dist/auth-fixture"));
@@ -65,6 +71,18 @@ export async function authFixture(
         type: "text" as const,
         value: String(options.clock ?? false),
       },
+      ORGANIZATION_WRITE_RACE: {
+        type: "text" as const,
+        value: String(options.organizationWriteRace ?? false),
+      },
+      ORGANIZATION_CONTEXT_PROBE: {
+        type: "text" as const,
+        value: String(options.organizationContextProbe ?? false),
+      },
+      AUTH_ORGANIZATION_MODE: {
+        type: "text" as const,
+        value: options.organizationMode ?? "collaborative",
+      },
     },
     manifest: {
       mainModule: "worker.js",
@@ -82,13 +100,21 @@ export async function authFixture(
   });
   const db = await worker.getD1Database("IDENTITY_DB");
   const migrate = () => applyMigrations(db);
-  await migrate();
+  await applyMigrations(db, options.migrationThrough);
   await db
     .prepare("CREATE TABLE IF NOT EXISTS test_mail(address TEXT, body TEXT)")
     .run();
   let now = Date.now();
   const clockHeaders = () =>
     options.clock ? { "x-test-time": String(now) } : {};
+  if (options.organizationWriteRace)
+    await db
+      .prepare("CREATE TABLE test_organization_revoke(member_id TEXT)")
+      .run();
+  if (options.organizationContextProbe)
+    await db
+      .prepare("CREATE TABLE test_organization_context_probe(checked INTEGER)")
+      .run();
   const post = (path: string, body: object, cookie = "") =>
     worker.dispatchFetch(`http://api/api/auth/${path}`, {
       method: "POST",

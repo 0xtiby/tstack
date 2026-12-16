@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   integer,
   sqliteTable,
   text,
@@ -32,6 +34,7 @@ export const session = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    activeOrganizationId: text("active_organization_id"),
   },
   (table) => [uniqueIndex("session_token_unique").on(table.token)],
 );
@@ -84,6 +87,8 @@ export const organization = sqliteTable(
     slug: text("slug").notNull(),
     logo: text("logo"),
     metadata: text("metadata"),
+    // Nullable for additive backfill; SQL triggers reject null on every write.
+    ownerUserId: text("owner_user_id").references(() => user.id),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [uniqueIndex("organization_slug_unique").on(table.slug)],
@@ -104,8 +109,25 @@ export const member = sqliteTable(
   },
   (table) => [
     uniqueIndex("member_identity").on(table.organizationId, table.userId),
+    check("member_role", sql`${table.role} IN ('owner', 'admin', 'member')`),
   ],
 );
+
+// Required by the native plugin, even while invitation endpoints stay disabled.
+export const invitation = sqliteTable("invitation", {
+  id: text("id").primaryKey(),
+  organizationId: text("organization_id")
+    .notNull()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  status: text("status").notNull(),
+  inviterId: text("inviter_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
 
 export const emailLink = sqliteTable("email_link", {
   hash: text("hash").primaryKey(),

@@ -27,6 +27,10 @@ export const AuthRoutes = (trustedOrigins: readonly string[]) =>
       const cookiePrefix = yield* Config.String("AUTH_COOKIE_PREFIX").pipe(
         Config.withDefault("tstack-local"),
       );
+      const organizationMode = yield* Config.Literals(
+        ["individual", "collaborative"],
+        "AUTH_ORGANIZATION_MODE",
+      ).pipe(Config.withDefault("collaborative"));
       const env = yield* WorkerEnvironment;
       if (
         Option.isNone(baseURL) ||
@@ -49,6 +53,7 @@ export const AuthRoutes = (trustedOrigins: readonly string[]) =>
         trustedOrigins,
         cookieDomain: Option.getOrUndefined(cookieDomain),
         cookiePrefix,
+        organizationMode,
       });
       return HttpRouter.add(
         "*",

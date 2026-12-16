@@ -1,4 +1,9 @@
 export const en = {
+  organizations: {
+    configuration:
+      "Read the API-owned organization mode for the authenticated user",
+    configurationSuccess: "Organization configuration",
+  },
   auth: {
     otp: {
       subject: "Your sign-in code",

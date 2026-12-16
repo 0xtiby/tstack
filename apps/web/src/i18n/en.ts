@@ -2,6 +2,24 @@ export const en = {
   locale: "en",
   appName: "TStack",
   pageTitle: "TStack | Web",
+  organizations: {
+    heading: "Organizations",
+    create: "Create organization",
+    manage: "Manage organizations",
+    createDenied: "The organization could not be created. Please try again.",
+    name: "Organization name",
+    save: "Save name",
+    saved: "Organization name saved.",
+    switch: "Switch organization",
+    context:
+      "This tab stays in this organization, independently of your other tabs.",
+    readOnly: "Only the Owner and Admins can change organization settings.",
+    renameDenied:
+      "The name could not be saved. Your access may have changed. Refresh and try again.",
+    unavailableHeading: "Organization unavailable",
+    unavailable:
+      "We could not load this organization. You may no longer have access.",
+  },
   auth: {
     recovery: {
       forgot: "Forgot password?",

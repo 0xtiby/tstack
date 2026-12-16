@@ -1,12 +1,17 @@
 import type { D1Database, SendEmail } from "@cloudflare/workers-types";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { openAPI } from "better-auth/plugins/open-api";
 import { drizzle } from "drizzle-orm/d1";
 import { en } from "../../i18n/en.ts";
 import { accountRecovery, hash } from "./auth-recovery.ts";
 import { authOTP } from "./auth-otp.ts";
+import {
+  organizationsAdapter,
+  organizationsBefore,
+  organizationsPlugin,
+} from "../organizations/organizations.ts";
 import * as schema from "./auth.schema.ts";
 import { requireRecentAuthentication } from "./auth-session.ts";
 
@@ -19,22 +24,33 @@ export interface AuthOptions {
   trustedOrigins: readonly string[];
   cookieDomain?: string;
   cookiePrefix: string;
+  organizationMode?: "individual" | "collaborative";
 }
 
 export function createAuth(options: AuthOptions) {
   const db = options.database;
   const recovery = accountRecovery(options);
+  const collaborationEnabled = options.organizationMode !== "individual";
   return betterAuth({
     appName: "TStack",
     baseURL: options.baseURL,
     secret: options.secret,
-    plugins: [openAPI(), recovery.plugin, authOTP(options)],
+    plugins: [
+      openAPI(),
+      recovery.plugin,
+      authOTP(options),
+      organizationsPlugin(collaborationEnabled),
+    ],
     trustedOrigins: [...options.trustedOrigins],
-    database: drizzleAdapter(drizzle(db), {
-      provider: "sqlite",
-      schema,
-      transaction: false,
-    }),
+    database: (config: BetterAuthOptions) =>
+      organizationsAdapter(
+        drizzleAdapter(drizzle(db), {
+          provider: "sqlite",
+          schema,
+          transaction: false,
+        })(config),
+        db,
+      ),
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
@@ -84,6 +100,8 @@ export function createAuth(options: AuthOptions) {
         ) {
           await requireRecentAuthentication(ctx);
         }
+        if (ctx.path.startsWith("/organization/"))
+          return organizationsBefore(ctx, collaborationEnabled);
         if (ctx.path === "/sign-out") {
           const token = await ctx.getSignedCookie(
             ctx.context.authCookies.sessionToken.name,
