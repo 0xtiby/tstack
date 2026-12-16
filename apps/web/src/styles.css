@@ -59,3 +59,76 @@ button {
   border-radius: 0.5rem;
   background: #e5e8e9;
 }
+
+.auth-panel {
+  max-width: 32rem;
+}
+.auth-panel h1 {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+}
+.auth-panel form {
+  margin: 2rem 0;
+}
+.auth-panel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+.auth-panel label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.auth-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #9ca8af;
+  border-radius: 0.3rem;
+}
+.auth-panel button {
+  background: #235b77;
+  color: white;
+  border: 1px solid #235b77;
+  border-radius: 0.3rem;
+  padding: 0.7rem 1.2rem;
+}
+.auth-panel button:hover {
+  background: #19465e;
+}
+.auth-panel button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.auth-panel [role="alert"] {
+  color: #9b2632;
+}
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+.identity-card {
+  padding: 1.25rem;
+  margin: 2rem 0;
+  background: white;
+  border: 1px solid #dce0e3;
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.identity-card dt {
+  color: #586572;
+  font-size: 0.875rem;
+}
+.identity-card dd {
+  margin: 0 0 1rem;
+}
+.identity-card dd:last-child {
+  margin-bottom: 0;
+}

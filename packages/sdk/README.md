@@ -1,6 +1,6 @@
 # SDK
 
-Private workspace package generated with Orval 8.52.0 from the Effect API's committed OpenAPI contract. The generated clients contain no Better Auth operations. No npm publication, React dependency on the plain client, Effect runtime or custom transport.
+Private workspace package with Orval 8.52.0 business clients generated from the Effect API's committed OpenAPI contract and a separate official Better Auth client entrypoint. No npm publication, React dependency on the plain client or Effect runtime.
 
 ## Use the SDK
 
@@ -63,6 +63,20 @@ Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `
 ## Authentication uses a separate contract
 
 The API publishes the Better Auth [reference and JSON schema](../../apps/api/README.md#authentication-documentation) separately from `/openapi.json`. Use Better Auth clients for authentication. Do not feed the auth schema into Orval, merge it with Effect, or generate a second authentication SDK. Both Orval entries in `orval.config.ts` read only `apps/api/generated/openapi.json`; `@tstack/sdk` remains the React-free plain business client and `@tstack/sdk/react-query` remains its React Query counterpart.
+
+`@tstack/sdk/auth` re-exports `createAuthClient` from the pinned Better Auth 1.7.30 vanilla client. It is independent of `configureSdk`, React and Orval. The API is the only authentication backend; its session endpoints are not duplicated in the business contract.
+
+```ts
+import { createAuthClient } from "@tstack/sdk/auth";
+
+const auth = createAuthClient({
+  baseURL: "https://api.staging.example.com/api/auth",
+  fetchOptions: { credentials: "include" },
+});
+const { data, error } = await auth.getSession();
+```
+
+Always pass the explicit API auth URL. Better Auth owns the method signatures, error results and cookie transport. SSR consumers must create request-scoped clients, forward only the configured session cookie, preserve separate response `Set-Cookie` values and omit session credentials from serialized data. See the [web integration](../../apps/web/README.md#authentication) for environment isolation and cache handling.
 
 ## Change the API and SDK together
 

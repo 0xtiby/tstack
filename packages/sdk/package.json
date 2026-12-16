@@ -11,6 +11,10 @@
     "./react-query": {
       "types": "./dist/react-query.d.ts",
       "default": "./dist/react-query.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "default": "./dist/auth.js"
     }
   },
   "scripts": {
@@ -39,5 +43,8 @@
     "orval": "8.52.0",
     "react": "19.3.0",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30"
   }
 }

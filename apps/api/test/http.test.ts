@@ -35,7 +35,7 @@ test("the bundled Worker serves the health contract", async () => {
     assert.equal(response.headers.get("access-control-allow-origin"), null);
     assert.equal(
       response.headers.get("access-control-allow-credentials"),
-      null,
+      "true",
     );
     assert.match(
       response.headers.get("content-type") ?? "",
@@ -118,20 +118,23 @@ test("CORS permits only configured exact origins, including preflights", async (
       ["https://app.example.com:8443", false],
       ["null", false],
     ] as const) {
-      for (const method of ["GET", "OPTIONS"]) {
+      for (const method of ["GET", "POST", "OPTIONS"]) {
         const response = await worker.dispatchFetch("http://api/health", {
           method,
           headers: {
             Origin: origin,
             ...(method === "OPTIONS"
               ? {
-                  "Access-Control-Request-Method": "GET",
+                  "Access-Control-Request-Method": "POST",
                   "Access-Control-Request-Headers": "content-type",
                 }
               : {}),
           },
         });
-        assert.equal(response.status, method === "GET" ? 200 : 204);
+        assert.equal(
+          response.status,
+          method === "OPTIONS" ? 204 : method === "POST" ? 404 : 200,
+        );
         assert.equal(
           response.headers.get("access-control-allow-origin"),
           allowed ? origin : null,
@@ -140,12 +143,12 @@ test("CORS permits only configured exact origins, including preflights", async (
         assert.match(response.headers.get("vary") ?? "", /\bOrigin\b/i);
         assert.equal(
           response.headers.get("access-control-allow-credentials"),
-          null,
+          "true",
         );
         if (method === "OPTIONS" && allowed) {
           assert.equal(
             response.headers.get("access-control-allow-methods"),
-            "GET, HEAD",
+            "GET, HEAD, POST",
           );
           assert.equal(
             response.headers.get("access-control-allow-headers"),

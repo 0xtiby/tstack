@@ -37,9 +37,9 @@ export const Server = Effect.gen(function* () {
     fetch: HttpMiddleware.cors({
       // Effect treats an empty origin array as a wildcard; a predicate denies all.
       allowedOrigins: (origin) => allowedOrigins.includes(origin),
-      allowedMethods: ["GET", "HEAD"],
+      allowedMethods: ["GET", "HEAD", "POST"],
       allowedHeaders: ["content-type"],
-      credentials: false,
+      credentials: true,
     })(fetch),
   };
 });
