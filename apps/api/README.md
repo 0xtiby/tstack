@@ -24,7 +24,7 @@ CORS_ALLOWED_ORIGINS='["http://localhost:3000"]' pnpm --filter @tstack/api dev
 
 - Missing configuration or `[]` grants no cross-origin browser access. Same-origin requests, SSR, CLI, MCP and native Expo calls still work; Expo Web requires an allowed origin.
 - Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
-- The Effect business API permits `GET`/`HEAD` and the `Content-Type` request header, handles preflight requests and varies responses by `Origin`. Cross-origin credentials are disabled; credentialed browser authentication requires a separately reviewed CORS policy.
+- Browser requests permit `GET`/`HEAD`/`POST`, the `Content-Type` request header and credentials for exact allowed origins. Preflight responses vary by `Origin`. Better Auth also checks trusted origins and CSRF on its own routes.
 - CORS controls browser access to responses, not caller authentication or authorization. Configure a separate allowlist for each environment before an authorized cloud activation.
 
 ## Checks and contract export
@@ -56,6 +56,8 @@ Offline export needs no running server, migrated database, mail provider or clou
 ## Identity persistence
 
 Keep the reviewed SQL migration history under `drizzle/` append-only once reviewed or applied. Use `pnpm --filter @tstack/api db:generate` for Drizzle changes and reviewed custom migrations for D1-specific invariants. Alchemy owns migration application and bookkeeping; do not alternate migration runners on an activated database. See [ADR 0001](../../docs/adr/0001-identity-persistence.md) for migration ownership, verification-link consumption and exactly-once personal organization provisioning.
+
+Sessions persist for 30 days and renew after 24 hours of activity. Cookie session caching is disabled. Better Auth's native session endpoints list and revoke devices; no Effect session endpoints duplicate them. The API requires authentication within 15 minutes for sensitive security mutations. Renewal extends expiry without changing the authentication time.
 
 Cloud activation remains deferred to BIT-17. Local exports, bundles and Miniflare tests do not activate resources or validate remote migration application. Obtain separate authorization and complete the prerequisites below before any cloud command.
 

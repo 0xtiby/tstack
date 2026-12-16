@@ -39,6 +39,8 @@ Each SSR request forwards only that cookie to the configured API, refuses redire
 
 Logout, account changes and API 401s clear Query data and Router caches. An identity generation rejects responses started before logout. Cross-tab changes send only an opaque storage signal; storage-disabled browsers still recheck on focus and navigation. These controls protect presentation state; private API operations must still authorize every request.
 
+Open `/sessions` from Account to inspect devices, identify the current session and revoke one device or all others. Session credentials remain in local component memory for native Better Auth revocation; they are never rendered or included in SSR data. A session older than 15 minutes needs a new sign-in before device management, even after rolling renewal.
+
 `src/env.server.ts` exposes lazy runtime bindings typed with `Cloudflare.InferEnv<typeof Website>`. There are no application bindings yet, only Alchemy's static-asset binding. The plain Vite local workflow does not supply Cloudflare bindings.
 
 ## Cloudflare deployment
