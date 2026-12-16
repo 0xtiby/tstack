@@ -19,5 +19,5 @@ export const Route = createFileRoute("/sessions")({
 function Sessions() {
   const { userId } = Route.useLoaderData();
   const updatedAt = Route.useMatch({ select: (match) => match.updatedAt });
-  return <SessionsPage key={`${userId}:${updatedAt}`} />;
+  return <SessionsPage key={userId} updatedAt={updatedAt} />;
 }

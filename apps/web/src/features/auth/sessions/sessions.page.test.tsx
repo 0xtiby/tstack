@@ -41,8 +41,16 @@ test("devices identify the current session and revoke another device without ren
     userAgent: "Other browser",
   };
   let devices = [current, other];
+  let deviceReads = 0;
+  let finishRefresh!: (response: Response) => void;
+  const staleRefresh = new Promise<Response>((resolve) => {
+    finishRefresh = resolve;
+  });
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    if (String(url).endsWith("/list-sessions")) return Response.json(devices);
+    if (String(url).endsWith("/list-sessions")) {
+      if (++deviceReads === 2) return staleRefresh;
+      return Response.json(devices);
+    }
     if (String(url).endsWith("/revoke-session")) {
       expect(JSON.parse(String(init.body))).toEqual({ token: other.token });
       devices = [current];
@@ -60,8 +68,15 @@ test("devices identify the current session and revoke another device without ren
   await screen.findByText("Other browser");
   expect(screen.getByText("This device")).toBeTruthy();
   expect(document.body.textContent).not.toContain("private-");
+  fireEvent.focus(window);
+  await waitFor(() => expect(deviceReads).toBe(2));
   fireEvent.click(screen.getByRole("button", { name: "Revoke Other browser" }));
   await waitFor(() => expect(screen.queryByText("Other browser")).toBeNull());
+  await act(async () => {
+    finishRefresh(Response.json([current, other]));
+    await staleRefresh;
+  });
+  expect(screen.queryByText("Other browser")).toBeNull();
   expect(screen.getByText("Current browser")).toBeTruthy();
 });
 
@@ -149,4 +164,62 @@ test("focus refreshes revoked devices and replacing the identity removes the pre
   });
   expect(router.state.location.pathname).toBe("/sessions");
   expect(screen.getByText("Bob browser")).toBeDefined();
+});
+
+test("revoking the current device still clears private state if focus refreshes before the response", async () => {
+  vi.stubEnv("VITE_API_URL", "https://api.example.com");
+  const user = {
+    id: "alice",
+    name: "Alice",
+    email: "alice@example.com",
+    emailVerified: true,
+  };
+  const now = new Date().toISOString();
+  const current = {
+    id: "current",
+    token: "private-token",
+    userId: user.id,
+    userAgent: "Current browser",
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: now,
+  };
+  let authenticated = true;
+  let reads = 0;
+  let complete!: (response: Response) => void;
+  const revoked = new Promise<Response>((resolve) => {
+    complete = resolve;
+  });
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (String(url).endsWith("/revoke-session")) return revoked;
+    if (String(url).endsWith("/list-sessions")) {
+      reads++;
+      return Response.json([current]);
+    }
+    return Response.json(authenticated ? { user, session: current } : null);
+  });
+  const router = getRouter({
+    readIdentity: async () => (authenticated ? user : null),
+  });
+  router.update({
+    history: createMemoryHistory({ initialEntries: ["/sessions"] }),
+    context: router.options.context,
+  });
+  render(<RouterProvider router={router} />);
+  await screen.findByText("Current browser");
+  router.options.context.queryClient.setQueryData(["private"], "private data");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Revoke Current browser" }),
+  );
+  fireEvent.focus(window);
+  await waitFor(() => expect(reads).toBeGreaterThan(1));
+  await act(async () => {
+    authenticated = false;
+    complete(Response.json({ status: true }));
+    await revoked;
+  });
+  await screen.findByRole("heading", { name: "Sign in" });
+  expect(
+    router.options.context.queryClient.getQueryCache().getAll(),
+  ).toHaveLength(0);
 });

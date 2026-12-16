@@ -16,12 +16,15 @@ async function readDevices() {
   return { devices: listed.data ?? [], currentId: current.data.session.id };
 }
 
-export function SessionsPage() {
+export function SessionsPage({ updatedAt }: { updatedAt: number }) {
   const router = useRouter();
   const active = useRef(false);
+  const reads = useRef(0);
   const [devices, setDevices] = useState<Device[]>([]);
   const [currentId, setCurrentId] = useState("");
-  const [pending, setPending] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState(false);
+  const pending = loading || revoking;
   const [message, setMessage] = useState("");
   const [reauthenticate, setReauthenticate] = useState(false);
   const handleFailure = useCallback(
@@ -47,22 +50,31 @@ export function SessionsPage() {
   );
   useEffect(() => {
     active.current = true;
-    void readDevices()
-      .then((snapshot) => {
-        if (!active.current) return;
-        setCurrentId(snapshot.currentId);
-        setDevices(snapshot.devices);
-      })
-      .catch(handleFailure)
-      .finally(() => {
-        if (active.current) setPending(false);
-      });
     return () => {
       active.current = false;
     };
+  }, []);
+  const refresh = useCallback(() => {
+    const started = ++reads.current;
+    return readDevices()
+      .then((snapshot) => {
+        if (!active.current || started !== reads.current) return;
+        setCurrentId(snapshot.currentId);
+        setDevices(snapshot.devices);
+      })
+      .catch((error: unknown) => {
+        if (started === reads.current) return handleFailure(error);
+      })
+      .finally(() => {
+        if (active.current && started === reads.current) setLoading(false);
+      });
   }, [handleFailure]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh, updatedAt]);
   async function revoke(device?: Device) {
-    setPending(true);
+    reads.current++;
+    setRevoking(true);
     setMessage("");
     try {
       const auth = getAuthClient();
@@ -78,14 +90,11 @@ export function SessionsPage() {
         await router.navigate({ to: "/sign-in", replace: true });
         return;
       }
-      const snapshot = await readDevices();
-      if (!active.current) return;
-      setCurrentId(snapshot.currentId);
-      setDevices(snapshot.devices);
+      await refresh();
     } catch (error) {
       await handleFailure(error);
     } finally {
-      if (active.current) setPending(false);
+      if (active.current) setRevoking(false);
     }
   }
   return (
