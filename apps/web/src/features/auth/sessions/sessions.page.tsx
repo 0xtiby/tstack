@@ -1,5 +1,5 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { en } from "../../../i18n/en";
 import { broadcastIdentityChange, getAuthClient } from "../session";
 
@@ -18,6 +18,7 @@ async function readDevices() {
 
 export function SessionsPage() {
   const router = useRouter();
+  const active = useRef(false);
   const [devices, setDevices] = useState<Device[]>([]);
   const [currentId, setCurrentId] = useState("");
   const [pending, setPending] = useState(true);
@@ -25,6 +26,7 @@ export function SessionsPage() {
   const [reauthenticate, setReauthenticate] = useState(false);
   const handleFailure = useCallback(
     async (error: unknown) => {
+      if (!active.current) return;
       if (error && typeof error === "object") {
         if ("status" in error && error.status === 401) {
           router.options.context.identity.reset();
@@ -44,13 +46,20 @@ export function SessionsPage() {
     [router],
   );
   useEffect(() => {
+    active.current = true;
     void readDevices()
       .then((snapshot) => {
+        if (!active.current) return;
         setCurrentId(snapshot.currentId);
         setDevices(snapshot.devices);
       })
       .catch(handleFailure)
-      .finally(() => setPending(false));
+      .finally(() => {
+        if (active.current) setPending(false);
+      });
+    return () => {
+      active.current = false;
+    };
   }, [handleFailure]);
   async function revoke(device?: Device) {
     setPending(true);
@@ -60,6 +69,7 @@ export function SessionsPage() {
       const result = device
         ? await auth.revokeSession({ token: device.token })
         : await auth.revokeOtherSessions();
+      if (!active.current) return;
       if (result.error) throw result.error;
       if (!result.data?.status) throw new Error();
       if (device?.id === currentId) {
@@ -69,12 +79,13 @@ export function SessionsPage() {
         return;
       }
       const snapshot = await readDevices();
+      if (!active.current) return;
       setCurrentId(snapshot.currentId);
       setDevices(snapshot.devices);
     } catch (error) {
       await handleFailure(error);
     } finally {
-      setPending(false);
+      if (active.current) setPending(false);
     }
   }
   return (

@@ -10,7 +10,14 @@ export const Route = createFileRoute("/sessions")({
     if (!user)
       throw redirect({ to: "/sign-in", search: { returnTo: "/sessions" } });
     if (!user.emailVerified) throw redirect({ to: "/verify-email" });
+    return { userId: user.id };
   },
-  component: SessionsPage,
+  component: Sessions,
   errorComponent: AccountError,
 });
+
+function Sessions() {
+  const { userId } = Route.useLoaderData();
+  const updatedAt = Route.useMatch({ select: (match) => match.updatedAt });
+  return <SessionsPage key={`${userId}:${updatedAt}`} />;
+}

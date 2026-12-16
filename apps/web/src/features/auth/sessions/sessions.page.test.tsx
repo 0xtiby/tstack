@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -89,4 +90,63 @@ test("a stale session shows a safe reauthentication action instead of raw API fa
   expect(link.getAttribute("href")).toContain("/sign-in");
   expect(link.getAttribute("href")).toContain("returnTo");
   expect(document.body.textContent).not.toContain("private SQL detail");
+});
+
+test("focus refreshes revoked devices and replacing the identity removes the previous user's devices", async () => {
+  vi.stubEnv("VITE_API_URL", "https://api.example.com");
+  let user = {
+    id: "alice",
+    name: "Alice",
+    email: "alice@example.com",
+    emailVerified: true,
+  };
+  const now = new Date().toISOString();
+  const current = {
+    id: "current",
+    token: "private-token",
+    userId: user.id,
+    userAgent: "Alice browser",
+    createdAt: now,
+    updatedAt: now,
+    expiresAt: now,
+  };
+  let devices = [
+    current,
+    { ...current, id: "other", userAgent: "Other browser" },
+  ];
+  let finishRevocation!: (response: Response) => void;
+  const revocation = new Promise<Response>((resolve) => {
+    finishRevocation = resolve;
+  });
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (String(url).endsWith("/revoke-session")) return revocation;
+    return String(url).endsWith("/list-sessions")
+      ? Response.json(devices)
+      : Response.json({ user, session: devices[0] });
+  });
+  const router = getRouter({ readIdentity: async () => user });
+  router.update({
+    history: createMemoryHistory({ initialEntries: ["/sessions"] }),
+    context: router.options.context,
+  });
+  render(<RouterProvider router={router} />);
+  await screen.findByText("Other browser");
+  devices = [current];
+  fireEvent.focus(window);
+  await waitFor(() => expect(screen.queryByText("Other browser")).toBeNull());
+  expect(await screen.findByText("Alice browser")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Revoke Alice browser" }));
+  user = { ...user, id: "bob", name: "Bob", email: "bob@example.com" };
+  devices = [
+    { ...current, id: "bob-current", userId: "bob", userAgent: "Bob browser" },
+  ];
+  fireEvent.focus(window);
+  await screen.findByText("Bob browser");
+  expect(screen.queryByText("Alice browser")).toBeNull();
+  await act(async () => {
+    finishRevocation(Response.json({ message: "Revoked" }, { status: 401 }));
+    await revocation;
+  });
+  expect(router.state.location.pathname).toBe("/sessions");
+  expect(screen.getByText("Bob browser")).toBeDefined();
 });
