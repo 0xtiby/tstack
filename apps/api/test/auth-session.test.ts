@@ -61,7 +61,7 @@ test("device revocation is user-scoped, immediate and leaves unaffected sessions
 });
 
 test("renewal extends 30-day expiry without making an old session fresh for password changes", async () => {
-  const f = await authFixture();
+  const f = await authFixture({ clock: true });
   try {
     await f.register("freshness@example.com");
     await f.verify("freshness@example.com");
@@ -78,13 +78,21 @@ test("renewal extends 30-day expiry without making an old session fresh for pass
           30 * 86400000,
       ) < 1000,
     );
-    const created = Date.now() - 86401000;
-    await f.db
-      .prepare(
-        "UPDATE session SET created_at=?,updated_at=?,expires_at=? WHERE id=?",
-      )
-      .bind(created, created, Date.now() + 29 * 86400000 - 1000, session.id)
-      .run();
+    const created = new Date(session.createdAt).getTime();
+    f.advanceTime(86400000 - 1);
+    const notYetDue = await f.getSession(cookie);
+    assert.equal(
+      notYetDue.headers
+        .getSetCookie()
+        .some((value) => value.includes(".session_token=")),
+      false,
+    );
+    assert.equal(
+      ((await notYetDue.json()) as { session: { expiresAt: string } }).session
+        .expiresAt,
+      session.expiresAt,
+    );
+    f.advanceTime(1);
     const renewed = await f.getSession(cookie);
     assert.ok(
       renewed.headers
@@ -100,9 +108,7 @@ test("renewal extends 30-day expiry without making an old session fresh for pass
       }
     ).session;
     assert.equal(new Date(after.createdAt).getTime(), created);
-    assert.ok(
-      new Date(after.expiresAt).getTime() > Date.now() + 30 * 86400000 - 2000,
-    );
+    assert.equal(new Date(after.expiresAt).getTime(), created + 31 * 86400000);
     const change = () =>
       f.post(
         "change-password",
@@ -115,12 +121,12 @@ test("renewal extends 30-day expiry without making an old session fresh for pass
     assert.equal((await change()).status, 403);
     await f.db
       .prepare("UPDATE session SET created_at=? WHERE id=?")
-      .bind(Date.now() - 900000, session.id)
+      .bind(created + 86400000 - 900000, session.id)
       .run();
     assert.equal((await change()).status, 403);
     await f.db
       .prepare("UPDATE session SET created_at=? WHERE id=?")
-      .bind(Date.now() - 899000, session.id)
+      .bind(created + 86400000 - 899999, session.id)
       .run();
     assert.equal((await change()).status, 200);
     assert.equal(
