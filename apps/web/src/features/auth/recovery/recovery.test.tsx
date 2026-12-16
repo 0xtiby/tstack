@@ -137,3 +137,30 @@ test("account security handles stale proof safely and submits passwordless and e
   });
   expect(screen.getByText("old@example.com")).toBeDefined();
 });
+
+test("returning to account security rechecks a revoked session and clears private state", async () => {
+  const user = {
+    id: "alice",
+    email: "alice@example.com",
+    name: "Alice",
+    emailVerified: true,
+  };
+  let active = true;
+  const router = getRouter({
+    readIdentity: async () => (active ? user : null),
+  });
+  router.update({
+    ...router.options,
+    history: createMemoryHistory({ initialEntries: ["/account-security"] }),
+  });
+  render(<RouterProvider router={router} />);
+  await screen.findByRole("heading", { name: "Account security" });
+  router.options.context.queryClient.setQueryData(["private"], "old data");
+  active = false;
+  fireEvent.focus(window);
+  await screen.findByRole("heading", { name: "Sign in" });
+  expect(screen.queryByText(user.email)).toBeNull();
+  expect(
+    router.options.context.queryClient.getQueryCache().getAll(),
+  ).toHaveLength(0);
+});
