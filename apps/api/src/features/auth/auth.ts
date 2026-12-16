@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { openAPI } from "better-auth/plugins/open-api";
 import { drizzle } from "drizzle-orm/d1";
 import { en } from "../../i18n/en.ts";
+import { accountRecovery, hash } from "./auth-recovery.ts";
 import * as schema from "./auth.schema.ts";
 import { requireRecentAuthentication } from "./auth-session.ts";
 
@@ -19,23 +20,14 @@ export interface AuthOptions {
   cookiePrefix: string;
 }
 
-async function hash(value: string) {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
 export function createAuth(options: AuthOptions) {
   const db = options.database;
+  const recovery = accountRecovery(options);
   return betterAuth({
     appName: "TStack",
     baseURL: options.baseURL,
     secret: options.secret,
-    plugins: [openAPI()],
+    plugins: [openAPI(), recovery.plugin],
     trustedOrigins: [...options.trustedOrigins],
     database: drizzleAdapter(drizzle(db), {
       provider: "sqlite",
@@ -46,49 +38,15 @@ export function createAuth(options: AuthOptions) {
       enabled: true,
       requireEmailVerification: true,
       autoSignIn: false,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: recovery.sendResetPassword,
     },
     emailVerification: {
       sendOnSignUp: true,
       expiresIn: 24 * 60 * 60,
       autoSignInAfterVerification: false,
-      sendVerificationEmail: async ({ user, url, token }) => {
-        const addressHash = await hash(user.email.toLowerCase());
-        const now = Date.now();
-        const reserved = await db
-          .prepare(
-            `INSERT INTO email_throttle(address_hash, sent_at) VALUES (?, ?)
-          ON CONFLICT(address_hash) DO UPDATE SET sent_at = excluded.sent_at
-          WHERE email_throttle.sent_at <= ? RETURNING address_hash`,
-          )
-          .bind(addressHash, now, now - 60_000)
-          .first();
-        if (!reserved) return;
-        const tokenHash = await hash(token);
-        await db
-          .prepare(
-            "INSERT OR IGNORE INTO email_link(hash, expires_at) VALUES (?, ?)",
-          )
-          .bind(tokenHash, now + 24 * 60 * 60 * 1000)
-          .run();
-        try {
-          await options.email.send({
-            from: options.emailFrom,
-            to: user.email,
-            subject: en.auth.verifyEmailSubject,
-            text: url,
-          });
-        } catch {
-          await db.batch([
-            db.prepare("DELETE FROM email_link WHERE hash = ?").bind(tokenHash),
-            db
-              .prepare(
-                "DELETE FROM email_throttle WHERE address_hash = ? AND sent_at = ?",
-              )
-              .bind(addressHash, now),
-          ]);
-          throw new Error(en.auth.emailUnavailable);
-        }
-      },
+      sendVerificationEmail: recovery.sendVerificationEmail,
     },
     session: {
       expiresIn: 30 * 24 * 60 * 60,
@@ -96,6 +54,7 @@ export function createAuth(options: AuthOptions) {
       freshAge: 15 * 60,
       cookieCache: { enabled: false },
     },
+    user: { changeEmail: { enabled: true } },
     account: { accountLinking: { enabled: false } },
     advanced: {
       cookiePrefix: options.cookiePrefix,

@@ -59,6 +59,9 @@ export function AccountPage({ user }: { user: Identity }) {
       <p>
         <Link to="/sessions">{en.sessions.heading}</Link>
       </p>
+      <p>
+        <Link to="/account-security">{en.auth.recovery.security}</Link>
+      </p>
       <button type="button" disabled={pending} onClick={() => void signOut()}>
         {en.auth.signOut}
       </button>

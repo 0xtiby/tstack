@@ -1,6 +1,7 @@
 export const en = {
   auth: {
     verifyEmailSubject: "Verify your email address",
+    resetPasswordSubject: "Reset your password",
     emailUnavailable: "Email delivery unavailable",
     invalidVerification: "Invalid verification link",
     signInRequired: "Sign in to continue.",

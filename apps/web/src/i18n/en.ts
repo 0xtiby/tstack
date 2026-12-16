@@ -3,6 +3,43 @@ export const en = {
   appName: "TStack",
   pageTitle: "TStack | Web",
   auth: {
+    recovery: {
+      forgot: "Forgot password?",
+      forgotHeading: "Recover your account",
+      forgotDescription:
+        "Request a single-use password reset link. It expires after one hour.",
+      sendLink: "Send reset link",
+      sent: "If an account exists for this address, a reset link is on its way. Wait at least one minute before requesting another.",
+      reset: "Reset password",
+      resetDescription:
+        "Choose a new password. This signs out every existing device.",
+      resetDone:
+        "Password reset. All previous sessions have ended. Sign in with your new password.",
+      invalidLink:
+        "This reset link is missing, expired or already used. Request a new one.",
+      security: "Account security",
+      securityDescription:
+        "Password and email changes require a sign-in within the last 15 minutes.",
+      currentPassword: "Current password",
+      newPassword: "New password",
+      passwordAction: "Password action",
+      changePassword: "Change password",
+      addPassword: "Add password",
+      passwordless: "Use Add password if you sign in without a password.",
+      passwordSaved: "Password saved.",
+      passwordExists:
+        "This account already has a password. Choose Change password instead.",
+      invalidPassword:
+        "Check your current password and use 8 to 128 characters for the new password.",
+      newEmail: "New email",
+      changeEmail: "Change email",
+      emailSent:
+        "If the address is available, a verification link is on its way. Your current email stays active until you verify the new address.",
+      invalidEmail:
+        "We could not change your email. Check the address or request another link.",
+      recentRequired: "Sign in again before changing your credentials.",
+      back: "Back to account",
+    },
     account: "Account",
     accountHeading: "Your account",
     accountDescription:

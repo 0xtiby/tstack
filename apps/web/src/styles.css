@@ -81,7 +81,8 @@ button {
   gap: 0.4rem;
   font-weight: 600;
 }
-.auth-panel input {
+.auth-panel input,
+.auth-panel select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

@@ -104,6 +104,7 @@ export function AuthPage({
           <Link to="/sign-up">{en.auth.signUp}</Link>
         )}
         <Link to="/verify-email">{en.auth.resend}</Link>
+        <Link to="/forgot-password">{en.auth.recovery.forgot}</Link>
       </div>
     </section>
   );
