@@ -11,7 +11,7 @@ export function IdentityLifecycle() {
       void router.navigate({ to: "/sign-in", replace: true });
     };
     const revalidate = () => {
-      if (router.state.location.pathname === "/account")
+      if (["/account", "/sessions"].includes(router.state.location.pathname))
         void router.invalidate();
     };
     const restored = (event: PageTransitionEvent) => {

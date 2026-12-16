@@ -1,7 +1,11 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { en } from "../../../i18n/en";
-import { broadcastIdentityChange, getAuthClient } from "../session";
+import {
+  broadcastIdentityChange,
+  getAuthClient,
+  type safeReturnPath,
+} from "../session";
 
 export function AuthPage({
   mode,
@@ -9,7 +13,7 @@ export function AuthPage({
   verified,
 }: {
   mode: "sign-in" | "sign-up";
-  returnTo?: "/account" | "/health" | "/";
+  returnTo?: ReturnType<typeof safeReturnPath>;
   verified?: boolean;
 }) {
   const router = useRouter();

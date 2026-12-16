@@ -32,6 +32,18 @@ export const en = {
     verified: "Email verified. You can now sign in.",
     emailStatus: "Verified email",
   },
+  sessions: {
+    heading: "Sessions and devices",
+    description: "Review your active devices and revoke access immediately.",
+    current: "This device",
+    unknownDevice: "Unknown device",
+    lastActive: "Last active",
+    revoke: "Revoke",
+    revokeOthers: "Revoke all other sessions",
+    reauthenticate:
+      "Sign in again to review your devices. Renewing a session does not confirm recent authentication.",
+    signInAgain: "Sign in again",
+  },
   navigation: {
     main: "Main navigation",
     home: "Home",

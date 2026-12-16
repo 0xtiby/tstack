@@ -40,8 +40,12 @@ export const loadCurrentIdentity = createIsomorphicFn()
   .client(() => readIdentity(getAuthClient()));
 
 // Return destinations are app routes, never a URL supplied to location.assign.
-export function safeReturnPath(value: unknown): "/account" | "/health" | "/" {
-  return value === "/health" || value === "/" ? value : "/account";
+export function safeReturnPath(
+  value: unknown,
+): "/account" | "/sessions" | "/health" | "/" {
+  return value === "/health" || value === "/" || value === "/sessions"
+    ? value
+    : "/account";
 }
 
 export const identityEvent = `tstack:identity:${import.meta.env.VITE_API_URL}:${import.meta.env.VITE_AUTH_COOKIE_NAME ?? "local"}`;

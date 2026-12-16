@@ -1,4 +1,4 @@
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { en } from "../../../i18n/en";
 import type { Identity } from "../identity";
@@ -56,6 +56,9 @@ export function AccountPage({ user }: { user: Identity }) {
         </>
       )}
       {message && <p role="alert">{message}</p>}
+      <p>
+        <Link to="/sessions">{en.sessions.heading}</Link>
+      </p>
       <button type="button" disabled={pending} onClick={() => void signOut()}>
         {en.auth.signOut}
       </button>
