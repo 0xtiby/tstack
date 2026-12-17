@@ -19,6 +19,7 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 | Plan    | [clarify-with-context](templates/default/.agents/skills/clarify-with-context/SKILL.md) | Clarify a need against project context and code.           |
 | Plan    | [technical-research](templates/default/.agents/skills/technical-research/SKILL.md)     | Check technical claims against primary sources.            |
 | Plan    | [write-prd](templates/default/.agents/skills/write-prd/SKILL.md)                       | Specify behavior and acceptance criteria.                  |
+| Plan    | [create-issue](templates/default/.agents/skills/create-issue/SKILL.md)                 | Draft or publish one issue in the chosen tracker.          |
 | Plan    | [break-into-issues](templates/default/.agents/skills/break-into-issues/SKILL.md)       | Split product or architecture work into verifiable tasks.  |
 | Build   | [understand-codebase](templates/default/.agents/skills/understand-codebase/SKILL.md)   | Explain the existing code before changing it.              |
 | Build   | [implement-with-tdd](templates/default/.agents/skills/implement-with-tdd/SKILL.md)     | Implement one tested behavior at a time.                   |
