@@ -23,6 +23,6 @@ Use expand and contract only when a coordinated change would break existing cons
 
 ## Publish the agreed breakdown
 
-Show the proposed tasks and dependency order before publishing, unless that exact breakdown was already approved. Use [the issue template](issue-template.md), omitting sections that do not apply.
+Show the proposed tasks and dependency order before publishing, unless that exact breakdown was already approved. Use the [shared issue template](../create-issue/issue-template.md) for each task. Include the verification scenario in the acceptance criteria and omit unused sections.
 
-When authorized, create issues in the confirmed repository, blockers first so dependent tasks can reference real issue numbers. Return the links and which tasks can start now. Do not change parent issues or labels unless requested.
+When authorized, publish to the confirmed tracker, blockers first so dependent tasks can reference real issues. Use native relationships where available. Return the links and which tasks can start now. Do not change parent issues or labels unless requested.
