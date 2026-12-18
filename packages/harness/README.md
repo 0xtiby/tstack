@@ -36,14 +36,7 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 
 ## Optional Integration Skills
 
-Integration Skills ship alongside the other skills in `.agents/skills/`. Only the integrations you use need access to external tools. None of the workflows above depend on them.
-
-[create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) requires an explicit route to an existing Amp project. You need Amp workspace admin access and a workspace installation of Linear.
-
-- For a new project, ask the agent to create it and route it to the target Amp project.
-- For an existing project, give the agent its Linear URL and the target Amp project. It can update routing without editing Linear.
-
-During setup, the agent fills the [Start Instructions template](templates/default/.agents/skills/create-linear-project/start-instructions.md) with both project references and asks before saving the text on the Amp route. Amp sends that text to new sessions. It allows implementation sessions to push a branch and open a PR, but leaves merging to you. Editing the template later does not change saved routes.
+[create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) routes a new or existing Linear project to an Amp project and asks before applying the [Start Instructions template](templates/default/.agents/skills/create-linear-project/start-instructions.md).
 
 ## Skills not included
 
