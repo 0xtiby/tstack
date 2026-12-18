@@ -36,6 +36,8 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 
 ## Optional Integration Skills
 
+[new-project](templates/default/.agents/skills/new-project/SKILL.md) creates a GitHub repository and an Amp workspace project, then runs `create-linear-project`. For **No Project** threads, install both skill directories (including the template) in Amp’s personal or workspace skills repository.
+
 [create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) routes a new or existing Linear project to an Amp project and asks before applying the [Start Instructions template](templates/default/.agents/skills/create-linear-project/start-instructions.md).
 
 ## Skills not included
