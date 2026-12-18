@@ -12,7 +12,9 @@ Reusable agent guidance: instructions, engineering doctrine and independent skil
 
 ## Skills by phase
 
-This table is a navigation aid, not a delivery pipeline. Use only the skills the task needs; debugging also applies during Build. Skills remain directly under `.agents/skills/` for discovery. Detailed lifecycle guidance belongs in the product documentation; the template carries no phase metadata or separate catalog.
+See [Choose a workflow](templates/default/docs/workflow.md) for five example paths, when to write a PRD and when to use parent issues.
+
+This table is a navigation aid, not a delivery pipeline. Use only the skills the task needs; debugging also applies during Build. Skills remain directly under `.agents/skills/` for discovery.
 
 | Phase   | Skill                                                                                  | Purpose                                                    |
 | ------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
