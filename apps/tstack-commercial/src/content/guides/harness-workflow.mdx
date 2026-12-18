@@ -70,4 +70,4 @@ If each provider can ship on its own and there's nothing else to verify together
 
 Integration Skills come with the harness alongside the other skills in `.agents/skills/`. Use one to automate a task in a tool you already use. You can follow all five workflows without connecting that tool.
 
-For example, you might track Authentication and Billing as separate projects even though both ship from the same repository. An Integration Skill can create each project in your issue tracker and configure your coding agent to open the same repository for both. If you already have a project for sign-in, skip setup and go straight to `break-into-issues`.
+For example, you might track Authentication and Billing as separate projects even though both ship from the same repository. If Authentication already exists, ask the agent to route its issues to that repository without editing the project. For Billing, ask it to create the project and set up the same routing. In both cases, check where delegated work will start before handing off the first issue.
