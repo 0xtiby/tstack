@@ -9,7 +9,7 @@ Start from the supplied plan or parent issue, resolved conversation, relevant co
 
 ## Choose slices
 
-- Apply the [parent issue test](../../../docs/workflow.md#give-a-parent-issue-its-own-result) before grouping issues. When a specification explains a decision, link the relevant section in `Context` and keep the outcome and criteria in the issue.
+- Propose a parent only when it has a verifiable outcome of its own. Link relevant spec sections in `Context` without replacing the issue’s own acceptance criteria.
 - For product behavior, use thin end-to-end slices that deliver a useful result. Avoid separate database, API, UI and test tickets for the same behavior.
 - For architecture work, use small behavior-preserving steps with an explicit verification path. Read [code design](../../../docs/engineering/code-design.md) and [testing](../../../docs/engineering/testing.md) for the affected boundaries.
 - Give each task one outcome, acceptance criteria, dependencies and out-of-scope limits. Identify decisions that still require a person; do not treat a blocked task as ready.

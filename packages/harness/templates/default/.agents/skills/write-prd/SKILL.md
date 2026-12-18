@@ -11,4 +11,4 @@ Fill in the [PRD template](prd-template.md) in the user's language. Omit Decisio
 
 ## Delivery
 
-Return the draft for review. Publish only when requested, as a document in the agreed location. Return its link, or the Markdown and the blocker if publication is unavailable. Keep implementation tasks separate. Use the [workflow guide](../../../docs/workflow.md) to choose the next step without creating issues automatically.
+Return the draft for review. Publish only when requested, as a document in the agreed location. Return its link, or the Markdown and the blocker if publication is unavailable. Leave task breakdown to `break-into-issues` when requested.

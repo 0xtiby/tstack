@@ -13,4 +13,4 @@ Reach a shared understanding of the requested behavior without restarting discov
 4. Apply [code design](../../../docs/engineering/code-design.md) when the discussion changes domain concepts or boundaries. Record confirmed durable terminology in `docs/context.md` when documentation changes are in scope; otherwise propose the edit. Keep temporary plans out of context.
 5. Propose an ADR only for a lasting constraint, a surprising choice or a tradeoff future work must understand. Record it from `docs/adr/0000-template.md`, using the next sequential number and a kebab-case file name.
 
-Finish with a short statement of the agreed behavior, scope and remaining questions. Use the [workflow guide](../../../docs/workflow.md) to decide whether any product decisions need a PRD before implementation.
+Finish with a short statement of the agreed behavior, scope and remaining questions. Recommend `write-prd` when the issues alone would lose shared product decisions or acceptance criteria.

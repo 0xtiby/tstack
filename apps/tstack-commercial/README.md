@@ -10,7 +10,7 @@ Set `SITE_URL` when building to configure canonical/social metadata, Nimbus, RSS
 
 - `/` preserves the landing; `/home/` and `/landing/` redirect home.
 - `/blog/` lists the three articles; `/blog/rss.xml` supplies their feed.
-- `/docs/` is a minimal Nimbus entry point. Product documentation is being built.
+- `/docs/` links to the harness workflow guide at `/docs/harness-workflow/`.
 - `/guide/stop-vibe-coding/` preserves the guide introduction without signup or email delivery.
 - `/privacy/` and `/terms-of-service/` retain the published legal text, including references to legacy services. Review that policy text before activating this replacement site.
 - `/pricing/` and `/choose-plan/` redirect to the public repository. No collection forms, checkout, authentication or backend services are included. The obsolete customer-login link is omitted. Docs links target this app's minimal entry point. Unknown routes return 404 locally.

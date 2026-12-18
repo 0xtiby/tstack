@@ -12,7 +12,7 @@ Reusable agent guidance: instructions, engineering doctrine and independent skil
 
 ## Skills by phase
 
-See [Choose a workflow](templates/default/docs/workflow.md) for five example paths, when to write a PRD and when to use parent issues.
+See the [TStack harness workflow guide](../../apps/tstack-commercial/src/content/guides/harness-workflow.mdx) for five example paths, when to write a PRD and when to use parent issues.
 
 This table is a navigation aid, not a delivery pipeline. Use only the skills the task needs; debugging also applies during Build. Skills remain directly under `.agents/skills/` for discovery.
 

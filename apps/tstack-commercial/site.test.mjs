@@ -93,9 +93,7 @@ test("the public site preserves articles, safe destinations and configured metad
     homeHtml.includes("Remote Workflow is planned, not yet available."),
   );
   const docs = readFileSync(join(outdir, "docs/index.html"), "utf8");
-  assert.ok(
-    docs.includes("Product documentation is being built progressively."),
-  );
+  assert.ok(docs.includes('href="/docs/harness-workflow/"'));
   for (const route of ["privacy", "terms-of-service"]) {
     const html = readFileSync(join(outdir, route, "index.html"), "utf8");
     assert.doesNotMatch(html, /<pre\b|&lt;\/?(?:p|h2|ul)\b/);

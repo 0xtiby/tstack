@@ -1,0 +1,65 @@
+---
+title: Choosing a harness workflow
+description: A broken sign-in redirect and a new sign-in method touch the same screen. Which one needs a product spec?
+---
+
+Suppose your teammate says, “After I sign in, I land on the home page instead of the invoice I was reading.” You already know what success looks like: reopen that invoice. You can start with one issue.
+
+Now suppose they say, “Let me sign in with Google, GitHub or Apple.” What happens if they cancel halfway through? Can they switch providers without losing the invoice? Answering those questions once saves three people, or three agents, from making different choices.
+
+## Do you need a PRD or an issue?
+
+A **product requirements document (PRD)** explains what the experience should be and why. An **issue** describes one result you can assign and check. You can use either or both.
+
+Ask yourself: **If the planning conversation disappeared, what would someone miss by reading only the issues?** If the answer is a shared rule, a tradeoff or a promise about the whole journey, capture it in a PRD. If the issue already tells the whole story, skip the document.
+
+In Linear, you can keep the PRD in your project's Documents and the issues on your board. Link a specific section in an issue's `Context` when it explains a decision. Keep the requirement itself in the issue. For example, “After sign-in, return to the original invoice” tells a reviewer what to check. “Follow the authentication PRD” leaves them guessing.
+
+## Five ways to start
+
+Each skill is a task you can ask your agent to perform. The sequences below show what to ask for next. Running one skill doesn't launch the others.
+
+### A. You can reproduce a bug
+
+`create-issue` → `implement-with-tdd` → `code-review`
+
+For the broken redirect, include the starting invoice, the steps to sign in and where you actually landed. Ask the agent to reproduce the failure in a test before fixing it. During review, try a second invoice to check that the fix returns you to the right one. If the bug already has a clear ticket, start with the test.
+
+### B. One decision stands between you and a small feature
+
+`clarify-with-context` → `create-issue` → `implement-with-tdd` → `code-review`
+
+You want a “Resend invitation” button. Should sending a new link invalidate the old one? Ask the agent to check how invitations work today, then settle that rule. If the decision fits in the ticket, put it in the acceptance criteria and move on.
+
+### C. You need to migrate several clients
+
+`clarify-with-context` → `break-into-issues` → implement and review each change
+
+You're renaming an API field used by web and mobile. First find out which versions must keep working. You might support both names, migrate each client separately, then remove the old name once no supported client needs it. Mark that last issue as blocked by the migrations. Several tickets make sense here even though the user experience stays the same.
+
+### D. A feature spans several user journeys
+
+`clarify-with-context` → `write-prd` → `break-into-issues` → implement and review each change
+
+For external sign-in, decide what happens on success, cancellation and retry. Review those rules together in the PRD before asking the agent to split the work. You can then review each provider separately and still test the journey across providers before release.
+
+### E. Someone already wrote the spec
+
+Existing document → `break-into-issues` → implement and review each change
+
+Give the agent the approved document and point out what's already shipped. If Google sign-in works, ask for the remaining GitHub and Apple work. Reopen only decisions the document leaves unresolved. If there's just one result left, `create-issue` is enough.
+
+## When does a parent issue help?
+
+Imagine you have an **Authentication** PRD and three providers to support. You could organize the work like this:
+
+- Allow sign-in with an external provider
+  - Allow sign-in with Google
+  - Allow sign-in with GitHub
+  - Allow sign-in with Apple
+
+Before creating the parent, hide the three children. **What would you test on the parent itself?**
+
+Try opening an invoice, starting Google sign-in, cancelling and choosing Apple instead. You should land back on the invoice. All three providers could pass their individual tests while that switch still loses your place. That's a reason to keep the parent and give it that acceptance criterion.
+
+If any provider can ship on its own and there's nothing else to verify together, put the three issues directly in the project. You can still link the same PRD. Use a blocking relationship only when one issue really has to wait for another.
