@@ -34,6 +34,10 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 | Misc    | [handoff](templates/default/.agents/skills/handoff/SKILL.md)                           | Prepare another session to resume unfinished work.         |
 | Misc    | [retro](templates/default/.agents/skills/retro/SKILL.md)                               | Identify harness improvements from session evidence.       |
 
+## Optional Integration Skills
+
+[create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) routes a new or existing Linear project to an Amp project and asks before applying the [Start Instructions template](templates/default/.agents/skills/create-linear-project/start-instructions.md).
+
 ## Skills not included
 
 | Skill                            | Replacement                                                                                        |

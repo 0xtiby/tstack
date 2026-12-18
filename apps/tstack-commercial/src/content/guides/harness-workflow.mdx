@@ -65,3 +65,9 @@ Before creating the parent, hide the three children. **What would you test on th
 Try opening an invoice, starting Google sign-in, cancelling and choosing Apple instead. You should land back on the invoice. All three providers could pass their individual tests while that switch still loses your place. That's a reason to keep the parent and give it that acceptance criterion.
 
 If each provider can ship on its own and there's nothing else to verify together, keep the three issues independent. They can still reference the same PRD. If one must wait for another, spell out that dependency separately.
+
+## Integration Skills are optional
+
+Integration Skills come with the harness alongside the other skills in `.agents/skills/`. Use one to automate a task in a tool you already use. You can follow all five workflows without connecting that tool.
+
+For example, you might track Authentication and Billing as separate projects even though both ship from the same repository. If Authentication already exists, ask the agent to route its issues to that repository without editing the project. For Billing, ask it to create the project and set up the same routing. In both cases, check where delegated work will start before handing off the first issue.
