@@ -34,6 +34,12 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 | Misc    | [handoff](templates/default/.agents/skills/handoff/SKILL.md)                           | Prepare another session to resume unfinished work.         |
 | Misc    | [retro](templates/default/.agents/skills/retro/SKILL.md)                               | Identify harness improvements from session evidence.       |
 
+## Optional Integration Skills
+
+Integration Skills ship alongside the other skills in `.agents/skills/`. Only the integrations you use need access to external tools. None of the workflows above depend on them.
+
+- [create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) creates a Linear project for a team. If requested, it links the repository and configures routing to an existing Amp project. Routing requires an Amp workspace admin and a workspace installation of Linear.
+
 ## Skills not included
 
 | Skill                            | Replacement                                                                                        |
