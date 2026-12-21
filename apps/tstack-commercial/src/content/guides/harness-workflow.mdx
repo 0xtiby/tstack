@@ -11,11 +11,39 @@ Now suppose they say, “Let me sign in with Google, GitHub or Apple.” What ha
 
 A **product requirements document (PRD)** explains what the experience should be and why. An **issue** describes one result you can assign and check. You can use either or both.
 
-Ask yourself: **If the planning conversation disappeared, what would someone miss by reading only the issues?** If the answer is a shared rule, a tradeoff or a promise about the whole journey, capture it in a PRD. If the issue already tells the whole story, skip the document.
+**The agent recommends a workflow. You decide whether to proceed.** Start by describing the problem. At the end of `clarify-with-context`, the agent summarizes what you agreed on and what’s still open, explains whether you need a PRD and how to split the work, then proposes one next step.
+
+If the issue tells the whole story, skip the PRD. If a shared rule, tradeoff or acceptance criterion would get lost, the agent should name the risk. For example:
+
+> “Each provider could pass its own tests while switching providers loses the invoice. I recommend a short PRD covering cancellation and retry. Should switching providers preserve the original destination?”
+
+Once you settle the behavior, `write-prd` produces a draft for review. Publishing it is a separate decision. If an approved spec already covers the rule, reuse it.
 
 Keep the PRD wherever your team documents product decisions. Write each issue so someone can verify the result without opening the PRD. Link to the relevant section when it helps explain why you chose that behavior.
 
 For example, “After sign-in, return to the original invoice” tells a reviewer what to check. “Follow the authentication PRD” leaves them guessing.
+
+## Choose the smallest delivery you can review
+
+What needs to ship together? **One PRD can guide several pull requests (PRs), and several issues can ship in one PR without a PRD.**
+
+### One result: a bug or small feature
+
+`create-issue` → delegate the issue → implement → review → merge
+
+For the broken redirect, one person or agent can reproduce the bug, fix it and verify the invoice opens. If one rule is unclear, clarify it first. Skip issue creation if the ticket already exists.
+
+### One delivery: several contributions
+
+`clarify-with-context` → `break-into-issues` → coordinate the sub-issues → review one PR → merge
+
+Suppose one search field should find notes by title or content. Each match can be tested separately. The parent adds a check: a note matching both appears only once. Give each contributor a sub-issue and have one coordinator combine the work and test that result before review. The parent can capture the entire rule here.
+
+### Several deliveries: a shared product experience
+
+`clarify-with-context` → `write-prd` → `break-into-issues` → review and merge each PR separately
+
+Sign-in, account linking and account recovery could ship separately but must agree on what happens when two providers return the same email address. Settle that rule once in the PRD. Give each delivery its own issue, adding sub-issues only where there’s a combined result to test. Group the work in a shared project space if useful. Track dependencies between deliveries and test the full journey before release.
 
 ## Five ways to start
 
@@ -69,5 +97,7 @@ If each provider can ship on its own and there's nothing else to verify together
 ## Integration Skills are optional
 
 Integration Skills come with the harness alongside the other skills in `.agents/skills/`. Use one to automate a task in a tool you already use. You can follow all five workflows without connecting that tool.
+
+If you use `orchestrate-issues`, start in a regular project thread. This integration prevents sessions launched by the issue tracker from delegating back to the agent. Ask: “Coordinate the title and content search sub-issues, delegate each once and open one PR for the parent.” For several deliveries, coordinate each parent separately.
 
 For example, you might track Authentication and Billing as separate projects even though both ship from the same repository. If Authentication already exists, ask the agent to route its issues to that repository without editing the project. For Billing, ask it to create the project and set up the same routing. In both cases, check where delegated work will start before handing off the first issue.
