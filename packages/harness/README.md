@@ -40,6 +40,8 @@ This table is a navigation aid, not a delivery pipeline. Use only the skills the
 
 [create-linear-project](templates/default/.agents/skills/create-linear-project/SKILL.md) routes a new or existing Linear project to an Amp project and asks before applying the [Start Instructions template](templates/default/.agents/skills/create-linear-project/start-instructions.md).
 
+[orchestrate-issues](templates/default/.agents/skills/orchestrate-issues/SKILL.md) coordinates one parent and its direct sub-issues. Use the current Start Instructions on the route first. In a regular Amp thread in the target project, ask: “Orchestrate ENG-100, delegate its ready sub-issues to Amp, nest their threads here and open one PR.” The current thread integrates the results. For an independent ticket, delegate directly in Linear.
+
 ## Skills not included
 
 | Skill                            | Replacement                                                                                        |
