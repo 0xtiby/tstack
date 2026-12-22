@@ -1,16 +1,17 @@
-# Mobile
+# Universal app
 
-A minimal Expo iOS/Android app without routing.
+Expo Router serves Health at `/health` on iOS, Android and Web. Routes in `src/app` delegate to feature screens. `@/` resolves to `src/`.
 
 Feature structure and SDK usage follow the [mobile coding standards](../../docs/coding-standards.md#mobile).
 
 ## Run locally
 
 1. Follow the [workspace setup](../../README.md#setup).
-2. Copy `.env.example` to `.env` in this directory. Set `IOS_BUNDLE_IDENTIFIER`, `ANDROID_PACKAGE` and `EXPO_PUBLIC_API_URL` to an API base URL reachable from your device (without `/health`, a query or a fragment).
+2. Copy `.env.example` to `.env` in this directory. Set `EXPO_PUBLIC_API_URL` to a reachable API base URL (without `/health`, a query or a fragment). Native builds also need `IOS_BUNDLE_IDENTIFIER` or `ANDROID_PACKAGE`.
 3. From the repository root, build the generated SDK with `pnpm --filter @tstack/sdk build`, then start the API with `pnpm --filter @tstack/api dev`.
-4. Run `pnpm --filter @tstack/mobile android` for a connected Android device/emulator, or `pnpm --filter @tstack/mobile ios` for an iOS simulator. Use `pnpm --filter @tstack/mobile ios --device` to select a device.
-5. For an already-installed development build, restart Metro with `pnpm --filter @tstack/mobile dev`.
+4. Run `pnpm --filter @tstack/app web` for Metro Web. For cross-origin requests, include the exact Web origin in the API's `CORS_ALLOWED_ORIGINS` JSON array.
+5. Run `pnpm --filter @tstack/app android` for a connected Android device/emulator, or `pnpm --filter @tstack/app ios` for an iOS simulator. Use `pnpm --filter @tstack/app ios --device` to select a device.
+6. For an already-installed development build, restart Metro with `pnpm --filter @tstack/app dev`.
 
 Android requires [Android Studio, the SDK and a supported JDK](https://docs.expo.dev/workflow/android-studio-emulator/). iOS requires macOS, Xcode and CocoaPods. Local simulator builds do not require an Expo account or signing setup.
 
@@ -18,14 +19,15 @@ Use the API port printed by Alchemy: Android emulators reach the host at `10.0.2
 
 Expo inlines public variables into the JavaScript bundle: never put secrets in `EXPO_PUBLIC_API_URL`. After changing it, restart Metro and reload the app; distributed builds need a new bundle with the updated value. Supply it in the selected EAS build environment for remote builds.
 
-Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/mobile prebuild --clean` from the root. This deletes generated native files; do not edit them directly.
+Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/app prebuild --clean` from the root. This deletes generated native files; do not edit them directly.
 
 ## Quality checks
 
 - `pnpm lint`, `pnpm format:check` and `pnpm typecheck` include this app; TypeScript inherits root strict settings without DOM types.
-- `pnpm --filter @tstack/mobile exec expo install --check` checks Expo dependency compatibility.
-- `pnpm dlx expo-doctor@1.21.9 apps/mobile` checks project configuration.
-- `pnpm --filter @tstack/mobile export:android` and `pnpm --filter @tstack/mobile export:ios` write JavaScript bundles to `dist/`.
+- `pnpm --filter @tstack/app exec expo install --check` checks Expo dependency compatibility.
+- `pnpm dlx expo-doctor@1.21.9 apps/app` checks project configuration.
+- `pnpm --filter @tstack/app export:web` writes a single-page app to `dist/`. Serve `index.html` for direct navigation to `/health`.
+- `pnpm --filter @tstack/app export:android` and `pnpm --filter @tstack/app export:ios` write JavaScript bundles to `dist/`.
 
 Run these commands from the repository root; see the [shared quality policy](../../README.md#quality-policy).
 
@@ -33,7 +35,7 @@ Exports do not compile native code. Native Android validation remains open; Java
 
 ## Deployment
 
-`eas.json` defines development, iOS simulator and production builds. Run EAS commands from `apps/mobile`.
+`eas.json` defines development, iOS simulator and production builds. Run EAS commands from `apps/app`.
 
 **Get separate authorization before remote project creation/linking, signing setup or builds.**
 

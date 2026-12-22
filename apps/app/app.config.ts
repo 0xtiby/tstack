@@ -5,9 +5,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: "tstack",
   slug: "tstack-mobile",
   version: "0.0.0",
-  platforms: ["ios", "android"],
+  platforms: ["ios", "android", "web"],
   scheme: "tstack-mobile",
-  plugins: ["expo-dev-client"],
+  plugins: ["expo-dev-client", "expo-router"],
+  experiments: { typedRoutes: true },
   ios: {
     ...config.ios,
     ...(process.env.IOS_BUNDLE_IDENTIFIER && {

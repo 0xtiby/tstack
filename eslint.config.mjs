@@ -19,9 +19,9 @@ export default defineConfig([
     "**/coverage/**",
     ".amp/**",
     "**/generated/**",
-    "apps/mobile/.expo/**",
-    "apps/mobile/ios/**",
-    "apps/mobile/android/**",
+    "apps/app/.expo/**",
+    "apps/app/ios/**",
+    "apps/app/android/**",
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,
@@ -54,7 +54,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["apps/{web,mobile}/**/*.{ts,tsx}"],
+    files: ["apps/{web,app}/**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
   },
   {

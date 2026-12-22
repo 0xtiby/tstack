@@ -1,8 +1,26 @@
 import { useHealthGetHealth } from "@tstack/sdk/react-query";
 import { StyleSheet, Text, View } from "react-native";
-import { en } from "../../../i18n/en";
+import { en } from "@/i18n/en";
+import { configurationError } from "@/lib/sdk";
 
 export function HealthScreen() {
+  return (
+    <View style={styles.container}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {en.health.title}
+      </Text>
+      {configurationError ? (
+        <Text accessibilityRole="alert" style={styles.message}>
+          {configurationError}
+        </Text>
+      ) : (
+        <HealthStatus />
+      )}
+    </View>
+  );
+}
+
+function HealthStatus() {
   const health = useHealthGetHealth({ query: { retry: false } });
 
   if (health.isPending) return <HealthSkeleton />;
@@ -38,6 +56,19 @@ function HealthSkeleton() {
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 16,
+  },
+  title: {
+    color: "#172033",
+    fontSize: 28,
+    fontWeight: "600",
+  },
   message: {
     color: "#172033",
     fontSize: 16,

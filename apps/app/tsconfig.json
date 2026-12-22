@@ -2,8 +2,9 @@
   "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
   "compilerOptions": {
     "lib": ["ESNext"],
+    "paths": { "@/*": ["./src/*"] },
     "types": ["react", "react-native"]
   },
-  "include": ["**/*.ts", "**/*.tsx"],
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": ["node_modules", "dist", "ios", "android"]
 }
