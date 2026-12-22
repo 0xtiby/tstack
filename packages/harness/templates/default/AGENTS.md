@@ -1,32 +1,16 @@
 # Agent Instructions
 
-This repository uses TStack: a small harness for disciplined agentic software delivery.
+## Project guidance
 
-## Navigation Protocol
+- Read [coding standards](docs/coding-standards.md) before changing code.
+- Read [project context](docs/context.md) for product behavior and domain language; read relevant decisions in `docs/adr/` before changing their constraints.
+- Use the [engineering index](docs/engineering/index.md) to load only the doctrine relevant to the task.
+- Skills under `.agents/skills/` provide task methods. Use them independently; a small change does not require a PRD or an issue breakdown.
 
-1. Read this file first.
-2. Read `docs/coding-standards.md` before changing code.
-3. Read `docs/context.md` when the task touches product behavior, domain language, or business rules.
-4. Read `docs/engineering/index.md` and load only the engineering rule files relevant to the task.
-5. Check `docs/adr/` before changing architecture, boundaries, data ownership, or long-term constraints.
+## Working rules
 
-## Source of Truth
-
-- GitHub Issues hold specs, tasks, and acceptance criteria.
-- `docs/context.md` holds durable product and domain language.
-- `docs/coding-standards.md` holds project-level implementation expectations.
-- `docs/engineering/` holds reusable engineering doctrine.
-- `docs/adr/` holds important architectural decisions and rationale.
-- `.agents/skills/` holds reusable workflows that use the docs.
-
-## Working Rules
-
-- Understand the requested outcome before editing.
-- Ask when intent, domain meaning, or risk is unclear.
-- Keep changes small and focused.
-- Do not mix unrelated refactoring into feature or bug-fix work.
-- Do not add dependencies or major abstractions without asking.
-- Prefer behavior verified through public interfaces.
-- Validate before finishing, or explain why validation could not be run.
-- Run the project’s configured validation commands directly unless the project documents a local wrapper.
-- Report what changed, what was validated, and what risk remains.
+- Make the smallest change that delivers the requested outcome. Keep unrelated cleanup out of the diff.
+- Follow existing project patterns. Ask before adding a runtime dependency and explain why existing tools do not cover the need. Ask before introducing an architecture layer outside the requested behavior.
+- Verify affected behavior with the project's configured checks. Report the result and any unverified risk.
+- Keep docs concise and task-focused. Explain non-obvious choices; link to rules and procedures instead of copying them.
+- Publish issues, reviews, labels or code only when the user authorizes that action. A skill describes a method, not permission to change shared state.

@@ -1,0 +1,172 @@
+---
+title: "AI Agents Need an Engineering Harness"
+description: "AI coding tools give agents the ability to work inside a codebase. To ship quality software, they also need engineering discipline: phases, rules, feedback loops, and review."
+date: "2026-06-02"
+draft: false
+tags: ["ai-agents", "software-engineering", "harness"]
+slug: ai-agents-need-an-engineering-harness
+---
+
+import FreeAccessCta from "../../components/free-access-cta.astro";
+
+AI can write code incredibly fast now.
+
+That is both the opportunity and the problem.
+
+When you give an agent a vague task, it can produce an impressive amount of code in a few minutes. But speed does not equal quality. Without structure, AI-assisted development quickly turns into vibe coding: prompt, generate, skim, merge, hope.
+
+That works until the project becomes real.
+
+Then the problems show up:
+
+- the feature was never clearly defined
+- the code solves the wrong problem
+- tests are missing or test implementation details
+- abstractions appear before they are needed
+- refactors get mixed into feature work
+- reviews focus on surface-level issues
+- nobody can explain why a decision was made
+
+The issue is not that the agent cannot code.
+
+The issue is that the agent is not being guided by a software delivery process.
+
+## Tool harnesses give AI hands
+
+Tools like Claude Code, Pi, Cursor, Codex, and OpenCode are already a kind of harness.
+
+They give the model access to a working environment. The AI can read files, edit files, search the repo, run tests, inspect errors, and apply changes. That is powerful. It turns the model from a chatbot into an actor inside the codebase.
+
+But this kind of harness mostly answers one question:
+
+> How can the AI operate inside the project?
+
+It gives the AI hands.
+
+It does not automatically answer a different, more important question:
+
+> How should the AI deliver high-quality software?
+
+That requires another layer.
+
+## Engineering harnesses give AI discipline
+
+An engineering harness is not mainly about giving the agent more tools.
+
+It is about giving the agent a way to work.
+
+It defines the phases, rules, workflows, feedback loops, and quality gates that turn raw code generation into software engineering.
+
+A useful engineering harness helps the agent know:
+
+- when a task is not defined enough to build
+- how to turn a vague idea into expected behavior
+- how to break work into small vertical slices
+- how to implement without adding speculative features
+- how to verify behavior through tests and checks
+- how to review for correctness, maintainability, and risk
+- how to refactor without changing product behavior
+- how to document decisions that future maintainers need
+
+In short:
+
+```text
+Agent tool harness: gives the AI hands.
+Engineering harness: gives the AI discipline.
+```
+
+## A simple product development loop
+
+A practical engineering harness can be organized around three phases:
+
+```text
+Define → Build → Improve
+```
+
+This is not a complicated methodology. It is just a way to prevent the most common failure mode of AI coding: jumping into implementation too early and cleaning up too late.
+
+## Define: decide what should be built
+
+Bad AI output often starts before the first line of code.
+
+If the task is vague, the agent will fill in the blanks. Sometimes it guesses correctly. Often it does not.
+
+The Define phase is about deciding what should be built and what good means before implementation starts.
+
+It includes:
+
+- **Discover**: understand the problem, user, context, and constraints
+- **Specify**: define expected behavior, acceptance criteria, edge cases, and non-goals
+- **Plan**: break the work into small vertical slices
+- **Design**: decide boundaries, interfaces, data model, and tradeoffs
+- **Prepare**: make sure the project has enough context, rules, and validation paths before coding
+
+This phase matters because agents are very good at executing unclear instructions confidently.
+
+A strong engineering harness should force clarity before code.
+
+## Build: turn definition into working code
+
+Once the work is defined, the Build phase turns it into working software.
+
+It includes:
+
+- **Implement**: make the smallest correct change needed
+- **Verify**: prove the change works
+- **Review**: inspect the change for quality and risk
+
+This is where rules matter.
+
+For example:
+
+- build one behavior at a time
+- test observable behavior, not private implementation details
+- mock only at system boundaries
+- keep interfaces small and stable
+- avoid speculative features
+- validate before claiming done
+- review against project rules, not personal taste
+
+The point is not to slow the agent down. The point is to keep its speed pointed in the right direction.
+
+Without rules, agents optimize for plausible output. With rules, they can optimize for verified behavior.
+
+## Improve: evolve the codebase safely
+
+Real software does not just need features. It needs maintenance.
+
+But improvement work is dangerous when it is mixed randomly into product work. A feature PR that also refactors half the codebase is harder to review, harder to verify, and easier to break.
+
+The Improve phase separates structural improvement from normal build work.
+
+It includes:
+
+- **Inspect**: find complexity, duplication, unclear boundaries, missing tests, or technical debt
+- **Propose**: explain the improvement, why it matters, expected impact, and risk
+- **Refactor**: improve structure without changing product behavior
+- **Verify**: prove behavior was preserved
+- **Document**: record what changed, why it changed, and any follow-up work
+
+This separation is important.
+
+Refactoring should be intentional. It should have a reason, a scope, and a safety net. It should not be something an agent casually does while implementing a feature.
+
+## Better prompts are not enough
+
+Prompt quality matters, but prompts alone are not a software process.
+
+A good prompt can improve one interaction. A good engineering harness improves the whole delivery loop.
+
+It gives the agent reusable context, rules, workflows, and quality gates. It makes good behavior the default instead of relying on the human to remember every instruction every time.
+
+The future of AI-assisted development is not just smarter models or longer context windows.
+
+It is better structure around the models.
+
+If we want agents to produce high-quality software, we need to stop treating them like magic autocomplete and start treating them like contributors inside an engineering system.
+
+They need tools, yes.
+
+But they also need discipline.
+
+<FreeAccessCta />

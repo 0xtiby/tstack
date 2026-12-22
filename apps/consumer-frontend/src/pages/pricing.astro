@@ -1,0 +1,42 @@
+---
+import SiteLayout from "../layouts/site-layout.astro";
+import { site } from "../site";
+import { en } from "../i18n/en";
+const copy = en.pricing;
+---
+
+<SiteLayout title={copy.title} description={copy.description}>
+  <main id="main-content" class="shell page-main">
+    <p class="eyebrow">{copy.eyebrow}</p>
+    <h1>
+      {copy.heading[0]}
+      <br />
+      <em>{copy.heading[1]}</em>
+    </h1>
+    <p class="lede">{copy.introduction}</p>
+    <div class="pricing-grid">
+      {copy.plans.map((plan, index) => (
+        <article class:list={["plan", { featured: index === 1 }]}>
+          <p class="eyebrow">
+            {index === 1 ? copy.featuredLabel : copy.planLabel}
+          </p>
+          <h2>{plan.name}</h2>
+          <p>{plan.description}</p>
+          <p class="price">
+            {plan.price}
+            <span>{copy.interval}</span>
+          </p>
+          <a class="button" href={site.appUrl}>
+            {plan.action} <span aria-hidden="true">↗</span>
+          </a>
+          <ul>
+            {plan.features.map((feature) => (
+              <li>{feature}</li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </div>
+    <p class="quiet">{copy.notice}</p>
+  </main>
+</SiteLayout>

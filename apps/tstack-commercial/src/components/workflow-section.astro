@@ -1,0 +1,32 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import SectionHeading from "./section-heading.astro";
+---
+
+<section
+  id="workflow"
+  class="border-y border-border dark:border-white/10 bg-muted/40 dark:bg-[#0d0d0d] px-6 py-20 sm:px-8 lg:py-28"
+>
+  <div class="mx-auto max-w-7xl space-y-12">
+    <SectionHeading
+      label={page.workflow.label}
+      title={page.workflow.title}
+      description={page.workflow.body}
+    />
+
+    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {page.workflow.steps.map((step) => (
+        <article class="rounded-2xl border border-border dark:border-white/10 bg-card dark:bg-white/[0.03] p-5">
+          <span class="mb-5 block h-1 w-8 rounded-full bg-emerald-400" />
+          <h3 class="mb-3 text-base font-medium text-foreground dark:text-white">
+            {step.title}
+          </h3>
+          <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+            {step.description}
+          </p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,39 @@
+---
+interface Props {
+  label?: string;
+  title: string;
+  description?: string | readonly string[];
+  className?: string;
+  centered?: boolean;
+}
+const { label, title, description, className, centered = false } = Astro.props;
+const descriptionItems =
+  typeof description === "string" ? [description] : (description ?? []);
+---
+
+<div
+  class:list={[
+    "max-w-3xl space-y-5",
+    centered && "mx-auto text-center",
+    className,
+  ]}
+>
+  {label ? (
+    <p class="font-mono text-xs font-medium tracking-[0.24em] text-emerald-400 uppercase">
+      {label}
+    </p>
+  ) : null}
+  <h2
+    class="text-2xl leading-tight font-medium tracking-tight text-balance text-foreground dark:text-white sm:text-3xl lg:text-4xl"
+    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+  >
+    {title}
+  </h2>
+  {descriptionItems.length > 0 ? (
+    <div class="space-y-3 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400 sm:text-base">
+      {descriptionItems.map((item) => (
+        <p>{item}</p>
+      ))}
+    </div>
+  ) : null}
+</div>

@@ -1,0 +1,46 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import DotGridBackground from "./dot-grid-background.astro";
+import SectionHeading from "./section-heading.astro";
+---
+
+<section id="harness" class="relative px-6 py-20 sm:px-8 lg:py-28">
+  <DotGridBackground />
+  <div class="relative z-10 mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+    <div class="space-y-8 lg:sticky lg:top-24">
+      <SectionHeading
+        label={page.harness.label}
+        title={page.harness.title}
+        description={page.harness.body}
+      />
+
+      <div class="rounded-3xl border border-emerald-500/20 bg-emerald-500/[0.04] p-6">
+        <div class="mb-5 font-mono text-xs tracking-[0.2em] text-emerald-300/80 uppercase">
+          {page.harness.modelLabel}
+        </div>
+        <div class="space-y-3">
+          {page.harness.model.map((line) => (
+            <p class="font-mono text-sm text-emerald-100/90">{line}</p>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="space-y-8 border-l border-border dark:border-white/10 pl-6 lg:pl-8">
+      {page.harness.cards.map((card) => (
+        <article class="flex gap-4">
+          <span class="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-400" />
+          <div>
+            <h3 class="mb-2 text-base font-medium text-foreground dark:text-white">
+              {card.title}
+            </h3>
+            <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+              {card.description}
+            </p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

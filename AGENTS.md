@@ -1,13 +1,25 @@
-# Agent Guidance
+# TStack Agent Instructions
 
-This repository is a small Turborepo product workspace. Keep changes focused on repository maintenance unless a dedicated issue explicitly asks for product implementation.
+## Project guidance
 
-- Use pnpm workspaces and Turbo for root orchestration.
-- Keep `apps/*` and `packages/*` as workspace boundaries.
-- Root `.agents` is symlinked to `packages/harness/templates/default/.agents` so the monorepo dogfoods the harness template. Edits under `.agents/skills` modify the product harness template source of truth.
-- Root `docs/engineering` is symlinked to `packages/harness/templates/default/docs/engineering`; shared engineering doctrine should not be duplicated.
-- Keep project-owned working documents as real files, not symlinks: `AGENTS.md`, `docs/context.md`, `docs/coding-standards.md`, and `docs/adr/**`.
-- `apps/boilerplate` follows the same policy: `.agents` and `docs/engineering` are linked harness assets; its `AGENTS.md`, context, standards, ADRs, and stack docs are copied/customized app docs.
-- Any future installer or boilerplate scaffold must copy all harness files into the target project so it works without monorepo symlinks.
-- Do not add CLI, installer/scaffold, release automation, provider integrations, large boilerplate behavior, documentation app features, or template implementation code without a dedicated issue.
-- Preserve placeholder `.gitkeep` files only where empty directories must remain tracked.
+- Read [coding standards](docs/coding-standards.md) before changing code and [project context](docs/context.md) for product behavior or domain language.
+- Load only the relevant [engineering doctrine](docs/engineering/index.md). Check `docs/adr/` before changing an established architectural decision.
+- Use the [harness skills](packages/harness/README.md#skills-by-phase) independently; a small change does not require a PRD or issue breakdown.
+- Make the smallest change that delivers the requested outcome. Keep unrelated cleanup out of the diff and follow existing workspace patterns.
+- Verify affected behavior with the configured checks. Report any unverified risk.
+- Publish issues, reviews, labels or code only when authorized by the user.
+- Root `.agents` and `docs/engineering` link to the generic harness in `packages/harness/templates/default`. Edit those sources; keep project context, coding standards and ADRs as real project-owned files. Standalone copies must not depend on monorepo symlinks.
+- When maintaining the harness here, its template instructions and placeholder docs are distributable content. Use the real root context and coding standards for TStack repository work.
+
+## Documentation
+
+- Write concise, task-focused documentation in English.
+- Use descriptive headings, short bullets for rules, and numbered steps for procedures. Keep one idea per item; avoid dense paragraphs.
+- Show the exact command, file, or minimal example needed to act, and the expected result when it is not obvious.
+- Explain non-obvious choices briefly. Omit implementation narratives, repeated context, and generic advice.
+- Keep necessary prerequisites and safety warnings next to the affected action.
+- Keep each rule or procedure in one source of truth; link to it instead of repeating it.
+
+## File names
+
+- Use kebab-case for file names, except conventional or tool-required names such as `README.md`, `AGENTS.md` and Astro's `[...slug].astro` routes.

@@ -1,60 +1,19 @@
----
-title: Project Context
----
+# Project Context
 
-## Purpose
+Fill in this file with product facts. Unfilled sections are unknown, not instructions to invent a product or block unrelated work. Ask only when missing context prevents the requested decision.
 
-This file captures durable product and domain context for the project that installs this harness.
+## Product
 
-Agents should read this file before changing domain behavior, naming business concepts, or making product assumptions.
+Describe who uses the product, the problem it solves and its intended outcome.
 
-## Template State
+## Domain language and rules
 
-Sections containing example or placeholder content are non-authoritative.
-Before using placeholder terms, rules, providers, or decisions as project context,
-agents must ask the maintainer to replace them with real project information.
+Record the business terms, distinctions and invariants that code and interfaces must preserve.
 
-## Product Summary
+## External systems
 
-Describe what the project does, who it serves, and the outcome it exists to create.
+Identify providers, their responsibilities and the boundaries the project owns.
 
-## Domain Language
+## Decisions
 
-Record the shared vocabulary of the project.
-
-| Term | Meaning | Notes |
-|---|---|---|
-| Example | Replace with a real project term. | Link ADRs or feature docs when useful. |
-
-## Important Distinctions
-
-Capture terms that are easy to confuse.
-
-- Example: `Account` vs `User` — define the difference before using either in code.
-
-## Business Rules
-
-List durable rules that should remain true across implementations.
-
-- Example: A user can only manage resources they own.
-
-## External Systems
-
-List important providers, protocols, APIs, or services the project depends on.
-
-| System | Role | Boundary Notes |
-|---|---|---|
-| Example Provider | Replace with real dependency. | Note ownership, retries, auth, or data exposure concerns. |
-
-## Decisions and References
-
-Link ADRs, feature docs, or issues that define important context.
-
-- ADRs: `docs/adr/`
-- Engineering rules: `docs/engineering/`
-
-## Maintenance Rules
-
-- Update this file when durable project language changes.
-- Do not store temporary plans here; use GitHub Issues for specs and tasks.
-- Do not duplicate coding doctrine here; use `docs/coding-standards.md` and `docs/engineering/`.
+Link relevant ADRs and product specifications. Keep temporary plans in the task or issue, not in durable context.

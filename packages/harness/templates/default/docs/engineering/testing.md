@@ -1,26 +1,26 @@
----
-title: Testing
----
+# Testing
 
-## Principle
+Tests protect behavior callers rely on, so internal refactors should not require rewriting the assertions.
 
-Tests should verify observable behavior through public interfaces, so implementation can change without breaking the suite.
+## Behavior and coverage
 
-## Rules
+- Exercise public interfaces with real collaboration inside the project. Assert results, state changes or external effects, not private helpers or incidental call order.
+- Cover the important success path, boundaries and failures of the changed behavior. Choose inputs that distinguish the intended behavior from a plausible wrong implementation.
+- Add a regression test for a bug when a stable interface can reproduce it; confirm it fails without the fix.
+- Keep fixtures small and expected results independent from the implementation. Control clocks, randomness and shared state so failures are reproducible.
+- Keep existing behavior checks green during refactoring. Protect risky untested behavior with characterization tests before changing or moving it.
 
-- Test what the caller can observe: returned values, state changes, emitted events, persisted data, and external side effects.
-- Prefer integration-style tests around stable public interfaces over tests coupled to private functions or internal call order.
-- Cover important boundaries: empty input, invalid input, authorization edges, limits, retries, and failure paths.
-- Add a regression test for each bug when practical. The test should fail before the fix and pass after it.
-- Treat tests as executable specifications. A reader should understand the intended behavior from the test name, setup, action, and assertions.
-- Keep tests deterministic. Avoid real time, randomness, network calls, and shared global state unless controlled by the test.
-- Assert outcomes, not implementation details. Do not lock in incidental structure just because it is easy to inspect.
-- Keep test data small and meaningful. Each fixture should make the behavior under test easier to understand.
+## TDD
 
-## Checklist
+- Use test-first development for new behavior and reproducible bug fixes. Take one observable behavior through a failing test, a passing implementation and behavior-preserving cleanup before starting another.
+- Prefer a thin path through the real collaborating code over separate tests for each implementation layer.
+- Use the `implement-with-tdd` skill for the detailed loop. Configuration, generated output and documentation need the appropriate validation, not artificial unit tests.
 
-- Does the test exercise a public interface or user-observable behavior?
-- Would the test still pass after a valid refactor?
-- Are the important success, edge, and failure paths covered?
-- If this fixes a bug, is there a regression test?
-- Can the test fail for only one clear reason?
+## Test doubles
+
+- Run deterministic code directly. When isolation is needed, replace external or nondeterministic dependencies such as providers or clocks. Do not mock project-owned modules merely to simplify setup.
+- For local resources, use an isolated instance or a small fake that preserves the behavior under test. An in-memory store cannot prove a database constraint it does not implement.
+- If a business rule can be tested without a network call to another project service, substitute the transport at an existing boundary. Check the real integration separately.
+- For third parties, derive simulated successes and failures from provider documentation, contract tests or sanitized examples. Recheck those sources when the provider version changes so doubles do not drift from reality.
+- Verify an interaction only when that interaction is itself the observable contract.
+- Include integration checks at external boundaries where doubles cannot establish compatibility. A mocked test alone does not prove the real integration works.

@@ -1,0 +1,93 @@
+---
+title: "Stop Turning Your Agent Instructions Into a Giant Prompt"
+description: "Agent rules help, but piling every rule, workflow, and task into one prompt creates noise. Reliable agent work needs separated context, rules, skills, and tasks."
+date: "2026-06-07"
+draft: false
+tags: ["ai-agents", "software-engineering", "prompts"]
+slug: stop-turning-agent-instructions-into-a-giant-prompt
+---
+
+import FreeAccessCta from "../../components/free-access-cta.astro";
+
+Every bad agent output creates the same temptation: add one more instruction.
+
+The agent forgot tests, so you add, "Always write tests." It over-engineered a simple change, so you add, "Keep solutions simple. Do not add abstractions before they are needed." It touched unrelated files, so you add, "Keep changes small and focused." It ignored the existing architecture, so you add, "Follow the patterns already used in the codebase."
+
+None of these rules are wrong. Most of them are useful. The problem is what happens after a few weeks of this: your agent instruction file slowly turns into a junk drawer. Project context, coding standards, debugging advice, review rules, testing preferences, architecture principles, personal opinions, and current task notes all end up in the same place.
+
+Eventually, everything is in the prompt. And when everything is in the prompt, nothing has shape.
+
+## The giant prompt feels safe
+
+A giant prompt feels like control. If the agent makes a mistake, you can point to the missing rule and add it. The system gets a little more specific, and the next run feels safer.
+
+But large instruction files have a hidden cost: they make every task carry the weight of every previous mistake. The agent is asked to implement a small UI fix, but it also receives advice about database design, incident response, architecture reviews, PR etiquette, domain terminology, testing philosophy, release process, and a dozen edge cases from old bugs.
+
+Some of that context may be useful, but most of it is probably irrelevant right now.
+
+The failure mode is not only token waste. It is priority confusion. The agent sees a wall of instructions, but the prompt does not tell it which kind of instruction each one is. Some lines explain the project, some define quality, some describe a workflow, and some belong only to the current task.
+
+When those layers are mixed together, the agent has to infer the operating model from a pile of text. That is fragile.
+
+## Rules are not workflows
+
+Rules are necessary. They tell the agent what good work looks like:
+
+- test behavior, not implementation details
+- keep changes focused
+- avoid speculative abstractions
+- follow project conventions
+- do not hide errors
+- separate refactoring from feature work
+- review for correctness, not just style
+
+These are useful principles. A coding agent should know them. But a rule is not the same thing as a workflow.
+
+A rule says, "Write behavior-focused tests." A workflow says, "For this implementation task, use a repeatable test-first process." The first defines an expectation. The second tells the agent how to proceed.
+
+That difference matters because agents are very good at satisfying the surface shape of a rule without following the deeper process behind it. Tell an agent to "write tests" and it may add tests after the fact for the code it already wrote. Tell it to use a test-first implementation workflow and you are asking for a different behavior. You are not just asking for a test file, you are shaping the order of work.
+
+The same distinction applies everywhere. "Do not guess unclear requirements" is a rule, clarifying an idea before writing a spec is a workflow. "Keep PRs small" is a rule, breaking work into focused implementation tasks is a workflow. "Review carefully" is a rule, running a structured PR review is a workflow.
+
+If everything is written as rules, the human has to keep re-explaining the process around them.
+
+## Four layers are easier to reason about
+
+A cleaner mental model is to separate agent instructions into four layers:
+
+```text
+Context tells the agent what the project means.
+Rules tell the agent what good work looks like.
+Skills tell the agent how to work.
+Tasks tell the agent what to do now.
+```
+
+Context is project memory: product language, important constraints, architectural decisions, external systems, and facts that should remain true across many tasks.
+
+Rules are durable quality standards. They describe how the team wants software to be built, tested, reviewed, and maintained.
+
+Skills are reusable workflows. They package common types of work, such as clarifying an idea, writing a spec, breaking work down, implementing a change, debugging a bug, reviewing a PR, or refactoring safely.
+
+Tasks are the current unit of work. They describe the specific behavior to build or the problem to solve now.
+
+This split is simple, but it changes how you design agent systems. Instead of asking one giant prompt to do everything, each layer gets a job: the task stays focused, the skill provides the process, the rules define the quality bar, and the context keeps the work aligned with the project.
+
+## Separation makes instructions maintainable
+
+When all instructions live in one place, maintaining them gets harder over time. Old task-specific notes remain long after the task is done. Temporary warnings become permanent rules. Project facts sit next to personal preferences. Workflows are buried inside paragraphs of advice.
+
+The prompt grows, but the system does not get clearer.
+
+Separating the layers creates better maintenance boundaries. If the product language changes, update the context. If the quality bar changes, update the rules. If the process for a type of work changes, update the skill. If the scope changes, update the task.
+
+That sounds obvious, but most agent setups do not work this way. They keep appending instructions to the same file because it is the easiest thing to do in the moment. The short-term fix becomes long-term clutter.
+
+## Less prompt, more operating system
+
+The goal is not to remove instructions. Agents need guidance. They need project knowledge, engineering standards, reusable workflows, and clear tasks. The goal is to stop treating one prompt as the container for all of it.
+
+A better agent setup should feel less like a giant instruction dump and more like a small operating system around the agent. The agent should be able to load the right context, follow the right workflow, apply the right rules, and focus on the right task.
+
+That is the direction I am building TStack toward: not one perfect mega-prompt, but a practical harness where context, rules, skills, and tasks each have their own place.
+
+<FreeAccessCta />

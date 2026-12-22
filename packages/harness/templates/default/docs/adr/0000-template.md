@@ -1,40 +1,17 @@
----
-title: ADR Template
----
+# ADR 0000: Decision title
 
 ## Status
 
-Proposed | Accepted | Superseded
+Proposed / Accepted / Superseded by ADR …
 
 ## Context
 
-Describe the situation, constraints, forces, and problem that require a decision.
-
-Include links to issues, docs, or prior ADRs when they matter.
+What constraint or tradeoff requires a decision?
 
 ## Decision
 
-State the decision clearly.
-
-Use direct language: "We will..." or "The project uses...".
-
-## Rationale
-
-Explain why this option was chosen.
-
-Focus on tradeoffs, not just benefits.
+What did we choose, and why? Include the alternatives that explain the choice.
 
 ## Consequences
 
-Describe what becomes easier, harder, constrained, or required because of this decision.
-
-Include follow-up work when needed.
-
-## Alternatives Considered
-
-- Option A — why it was not chosen.
-- Option B — why it was not chosen.
-
-## Review Trigger
-
-Describe what future evidence should cause the team to revisit this decision.
+What becomes easier or harder? What evidence would justify revisiting the decision?

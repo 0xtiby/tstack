@@ -1,0 +1,38 @@
+---
+import type { SidebarItem } from "@cloudflare/nimbus-docs/types";
+import { en } from "../i18n/en";
+interface Props {
+  items: SidebarItem[];
+}
+const { items } = Astro.props;
+---
+
+<ul>
+  {items.map((item) => (
+    <li>
+      {item.type === "group" ? (
+        <>
+          <span class="eyebrow">{item.label}</span>
+          {item.indexHref && (
+            <a
+              href={item.indexHref}
+              aria-current={item.indexIsCurrent ? "page" : undefined}
+            >
+              {en.docs.overview}
+            </a>
+          )}
+          <Astro.self items={item.children} />
+        </>
+      ) : (
+        <a
+          href={item.href}
+          aria-current={
+            item.type === "link" && item.isCurrent ? "page" : undefined
+          }
+        >
+          {item.label}
+        </a>
+      )}
+    </li>
+  ))}
+</ul>

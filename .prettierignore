@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+**/dist/
+**/.astro/
+**/.nimbus/
+**/.alchemy/
+**/.wrangler/
+**/.turbo/
+**/coverage/
+**/generated/
+.amp/
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/

@@ -1,0 +1,35 @@
+name: Quality
+
+on:
+  push:
+    branches: [main, v2]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    # Keep the check name required by main's existing branch protection.
+    name: PR validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: API and SDK contract drift
+        run: pnpm sdk:check
+      - name: Formatting
+        run: pnpm format:check
+      - name: Correctness lint
+        run: pnpm lint
+      - name: Project type checks
+        run: pnpm typecheck
+      - name: Project tests
+        run: pnpm test
+      - name: Production builds
+        run: pnpm build

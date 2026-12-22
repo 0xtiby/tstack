@@ -1,0 +1,39 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import DotGridBackground from "./dot-grid-background.astro";
+import SectionHeading from "./section-heading.astro";
+---
+
+<section id="stack" class="relative px-6 py-20 sm:px-8 lg:py-28">
+  <DotGridBackground />
+  <div class="relative z-10 mx-auto max-w-7xl space-y-12">
+    <SectionHeading
+      label={page.stack.label}
+      title={page.stack.title}
+      description={page.stack.body}
+      centered
+    />
+
+    <div class="grid gap-5 lg:grid-cols-3">
+      {page.stack.pillars.map((pillar) => (
+        <article class="flex min-h-full flex-col rounded-3xl border border-border dark:border-white/10 bg-card dark:bg-white/[0.03] p-6 transition-colors hover:border-emerald-500/40">
+          <div class="mb-6">
+            <span class="rounded-full border border-border dark:border-white/10 px-3 py-1 font-mono text-xs text-muted-foreground dark:text-neutral-400">
+              {pillar.subtitle}
+            </span>
+          </div>
+          <h3 class="mb-4 text-xl font-semibold text-foreground dark:text-white">
+            {pillar.title}
+          </h3>
+          <p class="mb-6 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+            {pillar.description}
+          </p>
+          <p class="mt-auto border-t border-border dark:border-white/10 pt-5 text-sm leading-relaxed text-emerald-700 dark:text-emerald-200/90">
+            {pillar.useCase}
+          </p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

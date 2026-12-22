@@ -1,24 +1,12 @@
 ---
 name: ideate
-description: Interrogate an early idea until it becomes clear enough to specify, design, reject, or park. Use when the user has a raw idea, vague feature concept, or wants to explore an idea deeply.
+description: Explores an early idea until it can be specified, tested, rejected or parked. Use for open-ended discovery before committing to delivery.
 ---
 
 # Ideate
 
-Interrogate the idea until we reach a shared understanding of what it is, why it matters, and what shape it should take.
+Explore one branch of the idea at a time. Ask one question per turn and offer a recommended answer or default position.
 
-Walk down the idea tree one branch at a time. Resolve dependencies between decisions before moving on.
+Investigate facts available in the repository instead of asking the user to find them. Resolve decisions that constrain later choices first.
 
-For each question, provide your recommended answer or default position.
-
-Ask questions one at a time.
-
-If a question can be answered by exploring the codebase or project docs, explore instead of asking.
-
-Stop when the idea is clear enough to either:
-
-- specify
-- design
-- implement as a small experiment
-- reject
-- park for later
+Stop when there is enough shared understanding to specify the idea, try a small experiment, reject it or leave it for later. Summarize that decision without automatically producing a PRD, editing project context or starting implementation.

@@ -1,0 +1,120 @@
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0 0 0);
+  --card: oklch(1 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.44 0 0);
+  --accent: oklch(0.94 0 0);
+  --border: oklch(0.92 0 0);
+}
+.dark {
+  --background: oklch(0 0 0);
+  --foreground: oklch(1 0 0);
+  --card: oklch(0.14 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.32 0 0);
+  --border: oklch(0.26 0 0);
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-border: var(--border);
+  --font-sans: Inter, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  :focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 4px;
+  }
+}
+body {
+  -webkit-font-smoothing: antialiased;
+}
+.dark .astro-code,
+.dark .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+[data-theme][aria-pressed="true"] {
+  background: var(--accent);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+}
+.hero-copy > :first-child,
+.hero-copy h1,
+.hero-copy h1 + div,
+.hero-copy > :nth-child(3),
+.hero-copy > :last-child {
+  animation: enter-up 0.6s both;
+}
+.hero-copy > :first-child {
+  animation-duration: 0.5s;
+}
+.hero-copy h1 {
+  animation-delay: 0.15s;
+}
+.hero-copy h1 + div {
+  animation-delay: 0.3s;
+}
+.hero-copy > :nth-child(3) {
+  animation-delay: 0.45s;
+}
+.hero-copy > :last-child {
+  animation-delay: 0.6s;
+}
+.hero-layers > div {
+  animation: enter-right 0.5s 0.7s both;
+}
+.hero-layers > :nth-child(2) {
+  animation-delay: 0.82s;
+}
+.hero-layers > :nth-child(3) {
+  animation-delay: 0.94s;
+}
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes enter-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

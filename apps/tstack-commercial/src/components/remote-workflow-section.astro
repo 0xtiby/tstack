@@ -1,0 +1,32 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+import SectionHeading from "./section-heading.astro";
+---
+
+<section
+  id="remote-workflow"
+  class="bg-muted/40 dark:bg-[#0d0d0d] px-6 py-20 sm:px-8 lg:py-28"
+>
+  <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
+    <SectionHeading
+      label={page.remoteWorkflow.label}
+      title={page.remoteWorkflow.title}
+      description={page.remoteWorkflow.body}
+    />
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      {page.remoteWorkflow.checkpoints.map((checkpoint) => (
+        <article class="rounded-2xl border border-border dark:border-white/10 bg-muted/50 dark:bg-black/20 p-5 transition-colors hover:border-emerald-500/30">
+          <span class="mb-5 block h-1 w-8 rounded-full bg-emerald-400" />
+          <h3 class="mb-3 text-base font-medium text-foreground dark:text-white">
+            {checkpoint.title}
+          </h3>
+          <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-400">
+            {checkpoint.description}
+          </p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

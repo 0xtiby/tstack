@@ -1,0 +1,53 @@
+---
+import { en } from "../i18n/en";
+const page = en.HomePage;
+---
+
+<section class="border-y border-border dark:border-white/10 bg-muted/40 dark:bg-[#0d0d0d] px-6 py-16 sm:px-8 lg:py-24">
+  <div class="mx-auto max-w-7xl">
+    <div class="grid gap-10 lg:grid-cols-[1fr_0.82fr] lg:items-center">
+      <div class="max-w-3xl space-y-5">
+        <p class="font-mono text-xs font-medium tracking-[0.24em] text-emerald-400 uppercase">
+          {page.problem.label}
+        </p>
+        <h2
+          class="text-2xl leading-tight font-medium tracking-tight text-balance text-foreground dark:text-white sm:text-3xl lg:text-4xl"
+          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+        >
+          {page.problem.title}
+        </h2>
+        <div class="space-y-3 text-sm leading-relaxed text-muted-foreground dark:text-neutral-400 sm:text-base">
+          {page.problem.body.map((paragraph) => (
+            <p>{paragraph}</p>
+          ))}
+        </div>
+      </div>
+
+      <aside class="space-y-5">
+        <div class="rounded-2xl border border-red-500/15 bg-red-500/[0.04] p-4">
+          <div class="mb-3 font-mono text-xs tracking-[0.2em] text-red-300/80 uppercase">
+            {page.problem.trapLabel}
+          </div>
+          <code class="block overflow-x-auto font-mono text-sm text-red-700 dark:text-red-100">
+            {page.problem.trap}
+          </code>
+        </div>
+
+        <div class="space-y-4">
+          {page.problem.bullets.map((bullet) => (
+            <div class="flex gap-3 border-t border-border dark:border-white/10 pt-4 first:border-t-0 first:pt-0">
+              <span class="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <p class="text-sm leading-relaxed text-muted-foreground dark:text-neutral-300">
+                {bullet}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <p class="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] p-4 text-sm leading-relaxed font-medium text-emerald-300">
+          {page.problem.conclusion}
+        </p>
+      </aside>
+    </div>
+  </div>
+</section>

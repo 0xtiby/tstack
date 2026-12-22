@@ -1,0 +1,52 @@
+---
+import { getCollection } from "astro:content";
+import BlogLayout from "../../layouts/blog-layout.astro";
+import { en } from "../../i18n/en";
+const posts = (await getCollection("blog", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+);
+---
+
+<BlogLayout {...en.BlogPage.metadata}>
+  <div class="space-y-12">
+    <div class="space-y-4">
+      <h1 class="font-mono text-3xl leading-[1.15] font-semibold text-balance tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
+        {en.BlogPage.title}
+      </h1>
+      <p class="max-w-xl text-base leading-relaxed text-neutral-600 dark:text-neutral-400">
+        {en.BlogPage.subtitle}
+      </p>
+    </div>
+    <div class="space-y-0">
+      {posts.map((post) => (
+        <article class="group border-t border-neutral-200 py-6 first:border-t-0 dark:border-white/10">
+          <a href={`/blog/${post.id}/`} class="block space-y-2">
+            <div class="flex items-center gap-3 text-sm text-neutral-500">
+              <time
+                datetime={post.data.date.toISOString()}
+                class="font-mono text-emerald-700/80 dark:text-emerald-400/80"
+              >
+                {post.data.date.toLocaleDateString("en-US", {
+                  timeZone: "UTC",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
+              </time>
+              <span class="text-neutral-300 dark:text-white/20">·</span>
+              <span class="font-mono text-xs text-neutral-500 dark:text-neutral-600">
+                {post.data.tags.join(", ")}
+              </span>
+            </div>
+            <h2 class="text-lg font-medium text-neutral-950 transition-colors group-hover:text-emerald-700 dark:text-white dark:group-hover:text-emerald-400">
+              {post.data.title}
+            </h2>
+            <p class="line-clamp-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-500">
+              {post.data.description}
+            </p>
+          </a>
+        </article>
+      ))}
+    </div>
+  </div>
+</BlogLayout>

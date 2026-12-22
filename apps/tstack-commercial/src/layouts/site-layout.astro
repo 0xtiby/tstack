@@ -1,0 +1,110 @@
+---
+import { site } from "../site";
+import { en } from "../i18n/en";
+import "../styles/site.css";
+
+interface Props {
+  title: string;
+  description: string;
+  article?: boolean;
+  publishedAt?: Date;
+  tags?: string[];
+  socialImage?: string;
+  openGraphTitle?: string;
+  openGraphDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+}
+const {
+  title,
+  description,
+  article = false,
+  publishedAt,
+  tags = [],
+  socialImage = site.socialImage,
+  openGraphTitle = title,
+  openGraphDescription = description,
+  twitterTitle = openGraphTitle,
+  twitterDescription = openGraphDescription,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, site.url);
+---
+
+<!doctype html>
+<html lang={en.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={en.BlogPage.title}
+      href={new URL("/blog/rss.xml", site.url)}
+    />
+    <meta property="og:title" content={openGraphTitle} />
+    <meta property="og:description" content={openGraphDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={article ? "article" : "website"} />
+    <meta property="og:image" content={new URL(socialImage, site.url)} />
+    <meta property="og:image:alt" content={site.name} />
+    {publishedAt && (
+      <meta
+        property="article:published_time"
+        content={publishedAt.toISOString()}
+      />
+    )}
+    {tags.map((tag) => (
+      <meta property="article:tag" content={tag} />
+    ))}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={twitterTitle} />
+    <meta name="twitter:description" content={twitterDescription} />
+    <meta name="twitter:image" content={new URL(socialImage, site.url)} />
+    <meta name="theme-color" content="#10b981" />
+    <script is:inline>
+      const applyTheme = () => {
+        const theme = localStorage.getItem("theme") ?? "system";
+        const dark =
+          theme === "dark" ||
+          (theme === "system" &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+        document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        document.querySelectorAll("[data-theme]").forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.getAttribute("data-theme") === theme),
+          );
+        });
+      };
+      applyTheme();
+      matchMedia("(prefers-color-scheme: dark)").addEventListener(
+        "change",
+        applyTheme,
+      );
+      document.addEventListener("DOMContentLoaded", applyTheme);
+      document.addEventListener("click", (event) => {
+        const button =
+          event.target instanceof Element
+            ? event.target.closest("[data-theme]")
+            : null;
+        if (!button) return;
+        localStorage.setItem("theme", button.getAttribute("data-theme"));
+        applyTheme();
+      });
+    </script>
+  </head>
+  <body class="font-sans antialiased">
+    <a
+      class="fixed -top-20 left-4 z-50 rounded bg-background p-4 focus:top-4"
+      href="#main-content"
+    >
+      {en.skipToContent}
+    </a>
+    <slot />
+  </body>
+</html>

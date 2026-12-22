@@ -1,41 +1,21 @@
-# TStack Monorepo Context
+# TStack Context
 
-## Purpose
+## Product
 
-TStack is a pnpm/Turborepo monorepo for building and maintaining the TStack product surface. The repository currently contains the generic engineering harness package, the buyer-facing documentation app, the Agent-Ready Boilerplate app, and the customer-facing CLI package.
+TStack is a cross-platform SaaS starter for launching products quickly with agents. Keep its organization understandable and its conventions explicit enough to spot unwanted complexity in review.
 
-## Current Scope
+## Workspace boundaries
 
-- `packages/harness` stores reusable harness templates for agentic software delivery.
-- `apps/documentation` is the Fumadocs documentation app for TStack users.
-- `apps/boilerplate` is the concrete Next.js SaaS starter app with authentication, billing, email, content, file upload, analytics, web3 wallet sign-in, and agent-facing docs.
-- `packages/cli` is the customer-facing CLI (`@tstack/cli`) providing `init`, `ready`, and `products` commands for TStack projects.
-- Root repository work should focus on monorepo maintenance, workspace orchestration, product packaging boundaries, and durable engineering guidance.
+- `apps/*` contains applications; `packages/*` contains shared packages. Root pnpm and Turbo scripts orchestrate the workspace.
+- The Effect API owns its HTTP contract. Orval generates the SDK from that contract; consuming apps use the SDK without owning API business rules.
+- `packages/harness` holds reusable guidance, doctrine and skills. The template is independent from app frameworks; project-specific details stay in app/package docs and the real root working documents.
 
-## Repository Boundaries
+## Terms
 
-- Use pnpm workspaces and Turbo from the repository root.
-- Keep applications under `apps/*` and packages under `packages/*`.
-- Keep root docs focused on the TStack monorepo itself, not buyer-facing documentation app content.
-- Shared harness engineering doctrine is sourced from `packages/harness/templates/default/docs/engineering` and exposed at `docs/engineering`.
-- In monorepo dev mode, symlink only harness-owned reusable assets: `.agents` and `docs/engineering`.
-- Keep project-owned working documents as real files: `AGENTS.md`, `docs/context.md`, `docs/coding-standards.md`, and `docs/adr/**`.
-- Future installer/scaffold output must copy all harness files into generated projects so they work without monorepo symlinks.
+- Harness: agent-facing instructions, task skills and shared engineering doctrine.
+- Doctrine: coding principles used across tasks, loaded for the relevant subject.
+- Skill: a reusable task method, independent from other skills.
 
-## Important Terms
+## Current limits
 
-| Term | Meaning |
-| --- | --- |
-| Agent-Ready Boilerplate | Next.js SaaS starter app under `apps/boilerplate`. |
-| Documentation app | Fumadocs app under `apps/documentation` that publishes buyer-facing TStack docs. |
-| Harness | Reusable agent-facing template assets stored in `packages/harness/templates/default`. |
-| Harness-owned asset | Reusable content that should stay linked to the harness source of truth while dogfooding, such as `.agents` and `docs/engineering`. |
-| Monorepo root | The orchestration layer for workspace configuration, root docs, and repository maintenance. |
-| Project-owned working document | Context, standards, ADRs, or agent entrypoints that belong to a concrete project and should be copied/customized instead of symlinked. |
-| Template assets | Files intended to be reused by projects that install or dogfood the harness. |
-
-## References
-
-- Root agent guidance: `AGENTS.md`
-- Repo-level standards: `docs/coding-standards.md`
-- Architecture decisions: `docs/adr/`
+Cloud activation remains deferred. Follow app-specific prerequisites and obtain authorization before external resource operations. Native Android validation of the Expo scaffold remains open; JavaScript exports do not establish native correctness.

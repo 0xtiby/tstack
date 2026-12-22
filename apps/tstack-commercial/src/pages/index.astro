@@ -1,0 +1,12 @@
+---
+import SiteLayout from "../layouts/site-layout.astro";
+import HomePageContent from "../components/home-page-content.astro";
+import { en } from "../i18n/en";
+---
+
+<SiteLayout
+  title={en.HomePage.metadata.title}
+  description={en.HomePage.metadata.description}
+>
+  <HomePageContent />
+</SiteLayout>

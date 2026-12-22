@@ -1,32 +1,14 @@
-# Dependencies
 node_modules/
-.pnpm-store/
-
-# Build outputs
-dist/
-build/
-.next/
-out/
-coverage/
 .turbo/
-
-# Logs
-*.log
-npm-debug.log*
-pnpm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Environment files
+.astro/
+.nimbus/
+.alchemy/
+dist/
+coverage/
+.amp/
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
 .env
 .env.*
 !.env.example
-
-# Local agent/worktree state
-.looper/
-.worktrees/
-
-# OS/editor files
-.DS_Store
-.idea/
-.vscode/

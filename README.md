@@ -1,75 +1,59 @@
-<p align="center">
-  <img src="apps/documentation/public/logo.png" alt="TStack logo" width="180" />
-</p>
+# TStack
 
-<h1 align="center">TStack</h1>
+![TStack logo](assets/logo.png)
 
-TStack is organized as a pnpm/Turborepo monorepo. The generic engineering harness lives in `packages/harness`, the buyer-facing documentation app lives in `apps/documentation`, and the Agent-Ready Boilerplate lives in `apps/boilerplate`.
+A cross-platform SaaS boilerplate built for development with AI agents.
 
-Documentation is available at <https://doc.tstack.dev/>.
+## Version status and branches
 
-## Layout
+**`main` tracks TStack v2, a work in progress. It is not a stable release or a drop-in upgrade from v1.** Expect breaking changes while the new workspace takes shape.
 
-```txt
-apps/
-  boilerplate/       Next.js SaaS starter that dogfoods the shared harness.
-  documentation/    Fumadocs documentation app for TStack users.
-packages/
-  cli/              Customer-facing TStack CLI package.
-  harness/          Generic engineering harness package.
-    templates/default/  Installable default harness payload.
-docs/
-  context.md        Durable monorepo context.
-  coding-standards.md
-  adr/              Monorepo architecture decision records.
+- Use [`v1`](https://github.com/0xtiby/tstack/tree/v1) for the stable codebase and its setup instructions. Existing [v1 releases](https://github.com/0xtiby/tstack/releases) remain available.
+- Target `main` for v2 development. The `v2` branch remains available during the transition; new work should target `main` once the transition PR is merged.
+- Moving v2 development to `main` does not publish a release. The legacy Release workflow and semantic-release configuration are removed; Quality validates changes without publishing packages, creating releases or deploying applications.
+
+To start from the stable v1 codebase instead of the default branch:
+
+```sh
+git clone --branch v1 --single-branch https://github.com/0xtiby/tstack.git tstack-v1
 ```
 
-## Harness dogfooding
+## Setup
 
-In this monorepo, harness-owned assets are symlinked into the repo root and boilerplate app so local edits improve the product source of truth:
+Use Node.js 24.23.0 (`.node-version`), pnpm 10.28.1 and Turbo 2.11.14.
 
-- `.agents` -> `packages/harness/templates/default/.agents`
-- `docs/engineering` -> `packages/harness/templates/default/docs/engineering`
-- `apps/boilerplate/.agents` -> `packages/harness/templates/default/.agents`
-- `apps/boilerplate/docs/engineering` -> `packages/harness/templates/default/docs/engineering`
-
-Project-owned working documents stay as real files and may diverge from the generic template: `AGENTS.md`, `docs/context.md`, `docs/coding-standards.md`, and `docs/adr/**` at each project root.
-
-Any future installer or boilerplate scaffold must materialize all harness resources as real copied files so generated projects work in isolation without monorepo symlinks.
+1. Install the pinned Node.js version with your Node version manager.
+2. Run `corepack enable` and `corepack prepare pnpm@10.28.1 --activate`.
+3. Run `pnpm install --frozen-lockfile` at the repository root.
 
 ## Workspace commands
 
-Use pnpm from the repository root:
+Applications live in `apps/*`; shared packages live in `packages/*`. There is one workspace and one root lockfile.
 
-```sh
-pnpm build
-pnpm dev:documentation
-pnpm --filter @tstack/boilerplate dev
-pnpm lint
-pnpm test
-pnpm typecheck
-```
+- `pnpm dev`: start persistent, uncached development tasks.
+- `pnpm build`: build projects after their workspace dependencies.
+- `pnpm lint`: check root configuration and run project lint checks.
+- `pnpm typecheck`: run project type checks after dependency builds.
+- `pnpm test`: run project tests after dependency builds.
+- `pnpm sdk:generate`: export the API contract and regenerate the private [SDK](packages/sdk/README.md); commit both outputs with API changes.
+- `pnpm sdk:check`: regenerate and reject API/SDK drift, as CI does on a clean checkout.
 
-The `packages/cli` workspace contains the customer-facing TStack CLI. During local development, run it with `pnpm tstack <command>` from the repository root.
+Shared lint and TypeScript configuration changes invalidate project task caches.
 
-To install the private CLI globally from this checkout without publishing it to npm, run:
+## Agent harness
 
-```sh
-pnpm run setup
-```
+The [harness](packages/harness/README.md) provides shared engineering doctrine and skills grouped into Plan, Build, Release, Operate and Misc. Start with [AGENTS.md](AGENTS.md); project-specific context and conventions live in `docs/`.
 
-That builds `@tstack/cli` and links the `tstack` binary globally. Keep this repository checkout on disk because the linked CLI resolves the boilerplate from `apps/boilerplate` in this repo. After setup, run the CLI from any directory:
+## Workspace applications
 
-```sh
-tstack init
-tstack ready
-tstack products
-```
+- [Consumer frontend](apps/consumer-frontend/README.md): static Astro/Nimbus commercial-site template with example pricing, an MDX blog and documentation.
 
-To remove the global link, run:
+## Quality policy
 
-```sh
-pnpm tstack:unlink
-```
+- `pnpm lint` checks root configuration and runs app lint scripts. ESLint correctness errors block; readability advice (`complexity`, `no-explicit-any`) remains a warning.
+- `pnpm format` fixes formatting with Prettier; `pnpm format:check` blocks on formatting errors.
+- `pnpm typecheck` runs app type checks. A build alone does not replace this check.
+- `pnpm test` runs project test scripts, including the consumer frontend's site metadata checks.
+- `.github/workflows/quality.yml` runs the same commands plus API/SDK drift checks and production builds on pull requests and pushes to `main` or `v2`. Its job keeps the `PR validation` check name required by `main`'s branch protection.
 
-These commands are routed through Turbo and currently no-op cleanly for packages that do not define matching scripts.
+Keep exceptions file-scoped with the check name and a verifiable reason. Temporary workarounds also need a tracking issue and removal condition. Generated folders are excluded from lint/format, not from compilation or integration checks that consume them.

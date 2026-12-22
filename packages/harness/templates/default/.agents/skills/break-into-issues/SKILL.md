@@ -1,124 +1,29 @@
 ---
 name: break-into-issues
-description: Break a PRD, spec, or plan into independently grabbable GitHub issues using vertical slices. Use when the user wants to turn a PRD into implementation issues.
+description: Splits a specification, product plan or architecture improvement into small verifiable issues. Use when asked to break down work; architecture work needs no product PRD.
 ---
 
 # Break Into Issues
 
-Break the PRD, spec, or plan into GitHub issues that can be implemented independently.
+Start from the supplied plan or parent issue, resolved conversation, relevant code and project constraints. Resolve blocking decisions before marking a task ready for implementation.
 
-Use vertical slices. Do not create horizontal layer tickets.
+## Choose slices
 
-A good issue delivers a narrow, complete behavior that can be tested, reviewed, and merged on its own.
+- Propose a parent only when it has a verifiable outcome of its own. Link relevant spec sections in `Context` without replacing the issue’s own acceptance criteria.
+- For product behavior, use thin end-to-end slices that deliver a useful result. Avoid separate database, API, UI and test tickets for the same behavior.
+- For architecture work, use small behavior-preserving steps with an explicit verification path. Read [code design](../../../docs/engineering/code-design.md) and [testing](../../../docs/engineering/testing.md) for the affected boundaries.
+- Give each task one outcome, acceptance criteria, dependencies and out-of-scope limits. Identify decisions that still require a person; do not treat a blocked task as ready.
 
-## Process
+## When a contract cannot change in one passing slice
 
-### 1. Gather Context
+Use expand and contract only when a coordinated change would break existing consumers. For stored records, check [data modeling](../../../docs/engineering/data-modeling.md).
 
-Use the current conversation context.
+1. Expand: support both forms and verify existing consumers still work.
+2. Migrate: group consumers or records into independently verifiable batches blocked by expansion. Keep checks passing after each batch.
+3. Contract: block removal on every batch and evidence that no deployed consumer or retained record still requires the old form. Verify the final contract without the compatibility path.
 
-Resolve the target repository before reading or mutating GitHub:
+## Publish the agreed breakdown
 
-```text
-<owner/repo>
-```
+Show the proposed tasks and dependency order before publishing, unless that exact breakdown was already approved. Use the [shared issue template](../create-issue/issue-template.md) for each task. Include the verification scenario in the acceptance criteria and omit unused sections.
 
-If the user provides a GitHub issue number or URL, fetch it and read the full issue before planning:
-
-```bash
-gh issue view <issue> --repo <owner/repo> --json title,body,comments
-```
-
-Read relevant project context:
-
-- `docs/context.md`
-- `docs/adr/`
-- relevant code when needed
-
-Use the project's domain language in issue titles and descriptions.
-
-### 2. Draft Vertical Slices
-
-Break the plan into tracer-bullet issues.
-
-Each issue is a thin vertical slice that cuts through all required integration layers end-to-end. It is not a horizontal slice of one layer.
-
-A slice may be:
-
-- `AFK` — clear enough for an agent to implement and merge without more human decisions.
-- `HITL` — requires human interaction before or during implementation, such as an architectural decision, product decision, design review, or unclear tradeoff.
-
-Prefer `AFK` over `HITL` when the scope and acceptance criteria can be made clear.
-
-Each slice must:
-
-- deliver a narrow but complete path through the necessary layers, such as schema, API, UI, and tests
-- be demoable or verifiable on its own when completed
-- be small enough to review safely
-
-Prefer many thin slices over a few thick ones.
-
-Avoid horizontal issues like:
-
-- set up database
-- build API
-- build UI
-- write tests
-
-Prefer behavior issues like:
-
-- user can create X
-- user can view X
-- user can update X state
-- system handles X failure case
-
-### 3. Ask for Approval
-
-Before creating issues, show the proposed breakdown.
-
-For each slice include:
-
-- title
-- mode: `AFK` or `HITL`
-- blocked by
-- behavior covered
-- short acceptance criteria
-
-Ask the user to confirm:
-
-- granularity
-- dependencies
-- missing slices
-- slices to merge or split
-- `AFK` / `HITL` classification
-
-Iterate until approved.
-
-### 4. Publish to GitHub
-
-Create each approved slice as a GitHub issue in the target repository.
-
-Use `issue-template.md` for each issue body.
-
-Apply the `ready-for-agent` label.
-
-Create the label first if it does not exist in the target repository:
-
-```bash
-gh label create ready-for-agent --repo <owner/repo> --description "Ready for an agent to implement" --color 0E8A16 2>/dev/null || true
-```
-
-Publish blockers first so dependent issues can reference real issue numbers.
-
-Do not close or modify the parent PRD issue unless the user asks.
-
-## Stop Condition
-
-Stop when all approved issues have been created.
-
-End with:
-
-- created issue links
-- dependency order
-- which issues are ready for agents now
-- any HITL issues that still need human input
+When authorized, publish to the confirmed tracker, blockers first so dependent tasks can reference real issues. Use native relationships where available. Return the links and which tasks can start now. Do not change parent issues or labels unless requested.
