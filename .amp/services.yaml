@@ -1,0 +1,20 @@
+services:
+  api:
+    command: >-
+      scripts/orb-setup.sh &&
+      PATH="$PWD/.amp/tools/node_modules/.bin:$PATH"
+      pnpm --filter @tstack/api exec tsx scripts/local.ts
+    port: 8787
+    health: /health
+  web:
+    command: >-
+      PATH="$PWD/.amp/tools/node_modules/.bin:$PATH"
+      EXPO_PUBLIC_API_URL="${PUBLIC_URL}api"
+      EXPO_PACKAGER_PROXY_URL="$PUBLIC_URL"
+      pnpm --filter @tstack/app exec expo start --offline --port "$PORT"
+    env:
+      ORB_API_PORT: "8787"
+    health: /
+    portal:
+      url: /
+      title: TStack Expo Web

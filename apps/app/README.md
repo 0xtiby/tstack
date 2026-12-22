@@ -4,6 +4,14 @@ Expo Router serves Health at `/health` on iOS, Android and Web. Routes in `src/a
 
 Feature structure and SDK usage follow the [mobile coding standards](../../docs/coding-standards.md#mobile).
 
+## Verify Web in a Linux orb
+
+1. From the repository root, run `amp orb services ensure`. The API service prepares the pinned tools, installs the frozen workspace and builds the SDK before starting the local Worker. No `.env`, cloud credentials, tunnel or Mac satellite are needed.
+2. Open the **TStack Expo Web** portal printed by the command. Choose **Check API health** and expect **API status: ok**. In the browser network panel, `GET /api/health` returns `{"status":"ok"}`. Metro forwards this request to the loopback Worker on port 8787 without opening CORS.
+3. Choose **Back to Home**, edit `home.title` in `apps/app/src/i18n/en.ts` and save. Check that the heading changes without a manual reload, then undo the edit.
+
+If a cold install exceeds the readiness timeout, check `amp orb service logs api` and rerun `amp orb services ensure` after setup finishes. Use `amp orb service restart api` to rebuild the Worker after API changes.
+
 ## Run locally
 
 1. Follow the [workspace setup](../../README.md#setup).

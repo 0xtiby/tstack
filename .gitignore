@@ -5,7 +5,8 @@ node_modules/
 .alchemy/
 dist/
 coverage/
-.amp/
+.amp/*
+!.amp/services.yaml
 apps/app/.expo/
 apps/app/ios/
 apps/app/android/
