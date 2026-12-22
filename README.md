@@ -46,7 +46,10 @@ The [harness](packages/harness/README.md) provides shared engineering doctrine a
 
 ## Workspace applications
 
+- [Universal app](apps/app/README.md): `@tstack/app` serves iOS, Android and Web from one Expo Router project. Start with [local setup](apps/app/README.md#run-locally) or [Web in an orb](apps/app/README.md#verify-web-in-a-linux-orb). See [ADR 0001](docs/adr/0001-use-expo-for-ios-android-and-web.md) for the static Web hosting decision.
+- [API](apps/api/README.md): Effect HTTP contract and business logic. The app, [CLI](apps/cli/README.md) and [MCP server](apps/mcp/README.md) use the generated SDK.
 - [Consumer frontend](apps/consumer-frontend/README.md): static Astro/Nimbus commercial-site template with example pricing, an MDX blog and documentation.
+- [TStack commercial](apps/tstack-commercial/README.md): independent Astro site for TStack.
 
 ## Quality policy
 
@@ -54,6 +57,7 @@ The [harness](packages/harness/README.md) provides shared engineering doctrine a
 - `pnpm format` fixes formatting with Prettier; `pnpm format:check` blocks on formatting errors.
 - `pnpm typecheck` runs app type checks. A build alone does not replace this check.
 - `pnpm test` runs project test scripts, including the consumer frontend's site metadata checks.
+- `pnpm build` includes Web, iOS and Android exports. Run the [simulator check](apps/app/README.md#verify-ios-on-a-mac-satellite) separately to verify native behavior.
 - `.github/workflows/quality.yml` runs the same commands plus API/SDK drift checks and production builds on pull requests and pushes to `main` or `v2`. Its job keeps the `PR validation` check name required by `main`'s branch protection.
 
 Keep exceptions file-scoped with the check name and a verifiable reason. Temporary workarounds also need a tracking issue and removal condition. Generated folders are excluded from lint/format, not from compilation or integration checks that consume them.

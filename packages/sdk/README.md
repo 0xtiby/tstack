@@ -20,16 +20,15 @@ console.log(response.status, response.data.status);
 
 The URL must be absolute HTTP(S), without a query or fragment. A path prefix is allowed; trailing slashes are removed. There is no implicit localhost or production target.
 
-| Consumer                | Read the value in the app                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| CLI / Node              | `process.env.TSTACK_API_URL`, at runtime                                                   |
-| Web / Vite              | `import.meta.env.VITE_API_URL`, injected at build time                                     |
-| Expo                    | `process.env.EXPO_PUBLIC_API_URL`, with direct dot notation in app code, injected by Metro |
-| MCP / Cloudflare Worker | An app-owned runtime binding, such as `env.API_URL`                                        |
+| Consumer                 | Read the value in the app                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| CLI / Node               | `process.env.TSTACK_API_URL`, at runtime                                                   |
+| Expo (iOS, Android, Web) | `process.env.EXPO_PUBLIC_API_URL`, with direct dot notation in app code, injected by Metro |
+| MCP / Cloudflare Worker  | An app-owned runtime binding, such as `env.API_URL`                                        |
 
-The SDK never reads these environment variables itself. Vite and Expo values are public bundle contents, not secrets. Expo does not inline variables inside `node_modules`. Web server-only bindings remain separate from browser configuration; the plain Vite dev server does not provide Cloudflare bindings.
+The SDK never reads these environment variables itself. Expo inlines public values in app code, not inside `node_modules`. Never include secrets in the bundle.
 
-Configuration is shared by both entrypoints in each JS runtime. Keep the target fixed while requests run; never reconfigure this process-wide value per SSR request or user. Clear app-owned Query caches if deliberately switching targets.
+Configuration is shared by both entrypoints in each JS runtime. Keep the target fixed while requests run; never reconfigure this process-wide value per request or user. Clear app-owned Query caches if deliberately switching targets.
 
 ## React Query
 
@@ -41,7 +40,7 @@ const health = useHealthGetHealth();
 console.log(health.data?.data.status);
 ```
 
-For Router loaders and prefetching, use the same generated options with the app's QueryClient:
+For prefetching, use the generated options with the app's QueryClient:
 
 ```ts
 import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
@@ -49,9 +48,9 @@ import { getHealthGetHealthQueryOptions } from "@tstack/sdk/react-query";
 await queryClient.ensureQueryData(getHealthGetHealthQueryOptions());
 ```
 
-Orval generates request functions, query keys, options and hooks, not a QueryClient or provider. Web owns its per-router SSR QueryClient; mobile owns its application provider.
+Orval generates request functions, query keys, options and hooks. The Expo Router root layout provides a stable QueryClient on all three platforms.
 
-Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `getHealthGetHealthSuspenseQueryOptions`. Use them for screens whose route preloads the query. The regular and Suspense variants share the same generated key; regular hooks remain suitable for components that handle their own initial loading state.
+Suspense hooks and options are generated too: `useHealthGetHealthSuspense` and `getHealthGetHealthSuspenseQueryOptions`. The regular and Suspense variants share the same generated key. Use regular hooks for screens that handle their own initial loading state.
 
 ## Responses and errors
 

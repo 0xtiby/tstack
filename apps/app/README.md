@@ -2,7 +2,7 @@
 
 Expo Router serves Health at `/health` on iOS, Android and Web. Routes in `src/app` delegate to feature screens. `@/` resolves to `src/`.
 
-Feature structure and SDK usage follow the [mobile coding standards](../../docs/coding-standards.md#mobile).
+Feature structure and SDK usage follow the [universal app coding standards](../../docs/coding-standards.md#universal-app).
 
 ## Verify Web in a Linux orb
 
