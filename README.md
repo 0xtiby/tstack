@@ -4,6 +4,20 @@
 
 A cross-platform SaaS boilerplate built for development with AI agents.
 
+## Version status and branches
+
+**`main` tracks TStack v2, a work in progress. It is not a stable release or a drop-in upgrade from v1.** Expect breaking changes while the new workspace takes shape.
+
+- Use [`v1`](https://github.com/0xtiby/tstack/tree/v1) for the stable codebase and its setup instructions. Existing [v1 releases](https://github.com/0xtiby/tstack/releases) remain available.
+- Target `main` for v2 development. The `v2` branch remains available during the transition; new work should target `main` once the transition PR is merged.
+- Moving v2 development to `main` does not publish a release. The legacy Release workflow and semantic-release configuration are removed; Quality validates changes without publishing packages, creating releases or deploying applications.
+
+To start from the stable v1 codebase instead of the default branch:
+
+```sh
+git clone --branch v1 --single-branch https://github.com/0xtiby/tstack.git tstack-v1
+```
+
 ## Setup
 
 Use Node.js 24.23.0 (`.node-version`), pnpm 10.28.1 and Turbo 2.11.14.
@@ -40,6 +54,6 @@ The [harness](packages/harness/README.md) provides shared engineering doctrine a
 - `pnpm format` fixes formatting with Prettier; `pnpm format:check` blocks on formatting errors.
 - `pnpm typecheck` runs app type checks. A build alone does not replace this check.
 - `pnpm test` runs project test scripts, including the consumer frontend's site metadata checks.
-- `.github/workflows/quality.yml` runs the same commands plus production builds. Configuring this workflow does not mean GitHub has executed it.
+- `.github/workflows/quality.yml` runs the same commands plus API/SDK drift checks and production builds on pull requests and pushes to `main` or `v2`. Its job keeps the `PR validation` check name required by `main`'s branch protection.
 
 Keep exceptions file-scoped with the check name and a verifiable reason. Temporary workarounds also need a tracking issue and removal condition. Generated folders are excluded from lint/format, not from compilation or integration checks that consume them.
