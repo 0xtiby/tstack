@@ -26,14 +26,33 @@ Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/ap
 - `pnpm lint`, `pnpm format:check` and `pnpm typecheck` include this app; TypeScript inherits root strict settings without DOM types.
 - `pnpm --filter @tstack/app exec expo install --check` checks Expo dependency compatibility.
 - `pnpm dlx expo-doctor@1.21.9 apps/app` checks project configuration.
-- `pnpm --filter @tstack/app export:web` writes a single-page app to `dist/`. Serve `index.html` for direct navigation to `/health`.
+- `pnpm --filter @tstack/app export:web` writes a single-page app to `dist/`. See [Preview the Web export](#preview-the-web-export).
 - `pnpm --filter @tstack/app export:android` and `pnpm --filter @tstack/app export:ios` write JavaScript bundles to `dist/`.
 
 Run these commands from the repository root; see the [shared quality policy](../../README.md#quality-policy).
 
 Exports do not compile native code. Native Android validation remains open; JavaScript exports do not establish native correctness. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
 
-## Deployment
+## Preview the Web export
+
+After building the SDK, run these commands from the repository root. Wrangler serves the production files locally without Cloudflare credentials or SSR.
+
+```sh
+EXPO_PUBLIC_API_URL=http://127.0.0.1:39177 pnpm --filter @tstack/app export:web
+pnpm --filter @tstack/app preview:web --port 8788
+```
+
+1. Leave port 39177 unused. Open `http://127.0.0.1:8788/health` directly and refresh. Both loads should show **API health** with **Unable to check API health**.
+2. Open `/unknown` on the same origin. Expo Router should show **Not Found**.
+3. For live data, allow `http://127.0.0.1:8788` in the API's CORS configuration and repeat the export with the reachable API URL. Re-export Web after native exports, which also write to `dist/`.
+
+## Web hosting
+
+`alchemy.run.ts` builds only Web and serves `dist/` through Cloudflare Workers Static Assets. Both Alchemy and `wrangler.preview.jsonc` use `single-page-application` to serve `index.html` for unmatched navigations. Expo Router renders the Not Found screen with HTTP status 200.
+
+Use separate Alchemy stages (`staging` and `production`) for `tstack-app-staging` and `tstack-app-production`. Supply each stage's public `EXPO_PUBLIC_API_URL` at export time. Never reuse a staging bundle in production. Web releases do not run EAS or change native builds. Remote plans, provisioning and deployments require separate authorization.
+
+## Native deployment
 
 `eas.json` defines development, iOS simulator and production builds. Run EAS commands from `apps/app`.
 

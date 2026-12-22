@@ -12,9 +12,10 @@
     "export:android": "expo export --platform android",
     "export:ios": "expo export --platform ios",
     "export:web": "expo export --platform web",
+    "preview:web": "wrangler dev --local --config wrangler.preview.jsonc --ip 127.0.0.1",
     "lint": "eslint .",
     "test": "jest --runInBand",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.alchemy.json"
   },
   "dependencies": {
     "@expo/metro-runtime": "58.0.19",
@@ -39,15 +40,22 @@
     "uniwind": "1.14.1"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@cloudflare/workers-types": "5.20261207.1",
+    "@effect/platform-node": "4.2.1",
     "@react-native/jest-preset": "0.88.2",
     "@react-native/metro-config": "0.88.2",
     "@testing-library/react-native": "14.1.1",
     "@types/jest": "30.0.0",
+    "@types/node": "24.19.4",
     "@types/react": "19.3.3",
+    "alchemy": "2.0.0-beta.87",
+    "effect": "4.2.1",
     "jest": "30.5.2",
     "jest-expo": "58.0.18",
     "tailwindcss": "4.3.5",
     "test-renderer": "1.3.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "wrangler": "4.172.1"
   }
 }
