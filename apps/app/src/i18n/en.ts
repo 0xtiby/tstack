@@ -1,4 +1,17 @@
 export const en = {
+  brand: "TStack",
+  home: {
+    title: "Universal starter",
+    description:
+      "One app for iOS, Android and the web. Check the API connection to make sure your setup is ready.",
+    check: "Check API health",
+  },
+  backHome: "Back to Home",
+  notFound: {
+    title: "Not Found",
+    description:
+      "This page doesn’t exist. Check the address or return to the home screen.",
+  },
   health: {
     title: "API health",
     missingApiUrl:

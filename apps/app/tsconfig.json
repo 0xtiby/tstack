@@ -3,7 +3,7 @@
   "compilerOptions": {
     "lib": ["ESNext"],
     "paths": { "@/*": ["./src/*"] },
-    "types": ["react", "react-native"]
+    "types": ["react", "react-native", "expo/types", "jest", "uniwind/types"]
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
   "exclude": ["node_modules", "dist", "ios", "android"]

@@ -1,5 +1,1 @@
-import { Redirect } from "expo-router";
-
-export default function Index() {
-  return <Redirect href="/health" />;
-}
+export { HomeScreen as default } from "@/features/home/screens/home.screen";
