@@ -29,6 +29,24 @@ Expo inlines public variables into the JavaScript bundle: never put secrets in `
 
 Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/app native:prebuild --clean` from the root. This deletes generated native files; do not edit them directly. Keep the `native:` prefix so pnpm does not run this command automatically before `build`.
 
+## Test on a phone with Expo Go
+
+Use [Expo Go for SDK 58](https://expo.dev/go?sdkVersion=58) on a phone and a workstation on the same trusted Wi-Fi network. Follow steps 1–3 above. Expo Go needs no native build or app identifiers.
+
+1. Check your workstation's Wi-Fi address and the API port printed by Alchemy. The API listens on loopback by default. With `socat` installed, forward it in a separate terminal, replacing `192.168.1.42` with your Wi-Fi address and `1337` with the API port:
+
+   ```sh
+   socat TCP-LISTEN:3000,bind=192.168.1.42,reuseaddr,fork TCP:127.0.0.1:1337
+   ```
+
+2. Open `http://192.168.1.42:3000/health` in the phone browser. Expect `{"status":"ok"}`. Set `EXPO_PUBLIC_API_URL=http://192.168.1.42:3000` in `apps/app/.env` using the same address. On a phone, `localhost` points to the phone itself.
+3. Run `pnpm --filter @tstack/app go` from the repository root in an interactive terminal. Check for **Using Expo Go** and a QR code. Allow the phone to reach both the forwarding port and Metro's printed port (normally 8081) through the workstation firewall.
+4. Scan with Expo Go on Android or Camera on iOS. Choose **Expo Go** if the browser offers both clients. From Home, tap **Check API health**, expect **API status: ok**, then tap **Back to Home**. Stop Metro and `socat` with Ctrl+C when finished.
+
+The [SDK 58 Expo Go manifest](https://github.com/expo/expo/blob/sdk-58/apps/expo-go/package.json) includes Router, Constants, Linking, Screens, Safe Area Context, SVG (for Lucide), Reanimated and Worklets. Use `pnpm --filter @tstack/app dev` with a development build for native code outside Expo Go or to test native configuration.
+
+The terminal QR, Expo Go redirect and Android/iOS development bundles were checked locally. Scanning, LAN access and Home → Health still need a physical Android phone and iPhone. Test hardware features on the device that provides them.
+
 ## Quality checks
 
 - `pnpm lint`, `pnpm format:check` and `pnpm typecheck` include this app; TypeScript inherits root strict settings without DOM types.
