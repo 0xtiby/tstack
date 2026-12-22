@@ -23,6 +23,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: API and SDK contract drift
         run: pnpm sdk:check
+      - name: Expo Doctor
+        run: pnpm dlx expo-doctor@1.21.9 apps/app
       - name: Formatting
         run: pnpm format:check
       - name: Correctness lint
@@ -31,5 +33,5 @@ jobs:
         run: pnpm typecheck
       - name: Project tests
         run: pnpm test
-      - name: Production builds
+      - name: Production builds and Expo exports (Web, iOS, Android)
         run: pnpm build

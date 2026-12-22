@@ -3,7 +3,7 @@
   "name": "tstack-app-local",
   "compatibility_date": "2026-12-09",
   "assets": {
-    "directory": "./dist",
+    "directory": "./dist/web",
     "not_found_handling": "single-page-application",
   },
 }

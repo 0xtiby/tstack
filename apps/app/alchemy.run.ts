@@ -17,7 +17,7 @@ export default Stack(
       name: `${stackName}-${stage}`,
       cwd: import.meta.dirname,
       command: "pnpm export:web",
-      outdir: "dist",
+      outdir: "dist/web",
       env: { EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? "" },
       assets: { notFoundHandling: "single-page-application" },
     });
