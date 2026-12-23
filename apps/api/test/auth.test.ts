@@ -29,47 +29,74 @@ test("email sign-in on the bundled Worker", async (t) => {
     ),
   );
   const logs: string[] = [];
+  const secret = randomBytes(32).toString("hex");
   const start = (from = "login@example.com") =>
     new Miniflare({
       handleStructuredLogs: (log) => logs.push(log.message),
       resourcePersistencePath: `${dir}/state`,
       resourceTmpPath: dir,
-      workers: [
-        {
-          config: {
-            name: "api",
-            compatibilityDate: compatibility.date,
-            compatibilityFlags: compatibility.flags,
-            env: {
-              DB: { type: "d1", id: "auth" },
-              EMAIL: {
-                type: "send-email",
-                allowedSenderAddresses: ["login@example.com"],
+      workers: ["api", "replica"].map(
+        (name) =>
+          ({
+            config: {
+              name,
+              compatibilityDate: compatibility.date,
+              compatibilityFlags: compatibility.flags,
+              env: {
+                DB: { type: "d1", id: "auth" },
+                EMAIL: {
+                  type: "send-email",
+                  allowedSenderAddresses: ["login@example.com"],
+                },
+                BETTER_AUTH_SECRET: {
+                  type: "text",
+                  value: secret,
+                },
+                BETTER_AUTH_URL: { type: "text", value: "http://api" },
+                EMAIL_FROM: { type: "text", value: from },
               },
-              BETTER_AUTH_SECRET: {
-                type: "text",
-                value: randomBytes(32).toString("hex"),
+              manifest: {
+                mainModule: "worker.js",
+                modules: { "worker.js": { type: "esm", contents } },
               },
-              BETTER_AUTH_URL: { type: "text", value: "http://api" },
-              EMAIL_FROM: { type: "text", value: from },
             },
-            manifest: {
-              mainModule: "worker.js",
-              modules: { "worker.js": { type: "esm", contents } },
-            },
-          },
-        },
-      ],
+          }) as const,
+      ),
     });
   let worker = start();
   t.after(() => worker.dispose());
   const email = "reader@example.com";
-  const post = (path: string, body: object) =>
-    worker.dispatchFetch(`http://api/api/auth/${path}`, {
+  const publicResponses: string[] = [];
+  // Use separate IPs for code lifecycle tests so the route limit cannot mask a locked code.
+  let client = 0;
+  const post = async (
+    path: string,
+    body: object,
+    ip = `203.0.113.${++client}`,
+    index = client,
+  ) => {
+    const response = await worker.dispatchFetch(`http://api/api/auth/${path}`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: "http://api" },
+      headers: {
+        "MF-Route-Override": index % 2 ? "replica" : "api",
+        origin: "http://api",
+        "content-type": "application/json",
+        "cf-connecting-ip": ip,
+        "x-forwarded-for": `198.51.100.${index}`,
+        "x-real-ip": `198.51.100.${index}`,
+        forwarded: `for=198.51.100.${index}`,
+      },
       body: JSON.stringify(body),
     });
+    if (!response.ok || path !== "sign-in/email-otp") {
+      assert.ok(!response.headers.has("set-cookie"));
+      publicResponses.push(
+        await response.clone().text(),
+        JSON.stringify([...response.headers]),
+      );
+    }
+    return response;
+  };
   const send = (to = email) =>
     post("email-otp/send-verification-otp", { email: to, type: "sign-in" });
   const verify = (otp: string) => post("sign-in/email-otp", { email, otp });
@@ -129,7 +156,17 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
   assert.equal(((await session.json()) as Session).user.id, user.id);
   assert.equal((await verify(otp)).status, 400);
-  const next = await verify(await requestCode());
+  const previous = await requestCode();
+  const latest = await requestCode();
+  const stale = await verify(previous);
+  assert.equal(stale.status, 400);
+  const other = await post("sign-in/email-otp", {
+    email: "unknown@example.com",
+    otp: latest,
+  });
+  assert.equal(other.status, 400);
+  assert.deepEqual(await stale.json(), await other.json());
+  const next = await verify(latest);
   assert.equal(((await next.json()) as Session).user.id, user.id);
   const locked = await requestCode();
   for (let i = 0; i < 3; i++)
@@ -151,6 +188,57 @@ test("email sign-in on the bundled Worker", async (t) => {
     400,
   );
 
+  await t.test(
+    "both Workers share one limit per Cloudflare IP and OTP route",
+    async () => {
+      const routes = [
+        ["email-otp/send-verification-otp", { type: "sign-in" }, 200],
+        ["sign-in/email-otp", { otp: "000000" }, 400],
+      ] as const;
+      for (const [path, payload, status] of routes) {
+        const request = (i: number, ip = "192.0.2.1") =>
+          post(
+            path,
+            { email: `limit${status}@example.com`, ...payload },
+            ip,
+            i,
+          );
+        const responses = await Promise.all(
+          [0, 1, 2, 3].map((i) => request(i)),
+        );
+        assert.deepEqual(responses.map((r) => r.status).sort(), [
+          status,
+          status,
+          status,
+          429,
+        ]);
+        const blocked = await post(path, { email, ...payload }, "192.0.2.1", 4);
+        assert.equal(blocked.status, 429);
+        const retry = Number(blocked.headers.get("x-retry-after"));
+        assert.ok(retry > 30 && retry <= 60);
+        assert.equal((await request(5, "192.0.2.2")).status, status);
+      }
+      for (const elapsed of [30, 60]) {
+        await db
+          .prepare("UPDATE rate_limit SET last_request = ?")
+          .bind(Date.now() - elapsed * 1000)
+          .run();
+        for (const [path, payload, status] of routes) {
+          const response = await post(
+            path,
+            { email: "retry@example.com", ...payload },
+            "192.0.2.1",
+            1,
+          );
+          assert.equal(response.status, elapsed === 30 ? 429 : status);
+          if (elapsed === 30) {
+            const retry = Number(response.headers.get("x-retry-after"));
+            assert.ok(retry > 0 && retry <= 30);
+          }
+        }
+      }
+    },
+  );
   const ledger = "SELECT * FROM __alchemy_migrations";
   const before = (await db.prepare(ledger).all()).results;
   assert.ok(before.length);
@@ -180,14 +268,28 @@ test("email sign-in on the bundled Worker", async (t) => {
     logs.filter((line) => line.includes("auth.email.delivery_failed")).length;
   for (let i = 0; i < 100 && failures() < 2; i++) await delay(20);
   assert.equal(failures(), 2);
-  const codeInLog = new RegExp(`\\b${otp}\\b`);
-  assert.ok(
-    !logs.some(
-      (line) =>
-        line.includes(email) ||
-        codeInLog.test(line) ||
-        line.includes(cookie) ||
-        line.includes("DrizzleQueryError"),
-    ),
+  await t.test(
+    "logs and public responses omit codes, addresses and credentials",
+    async () => {
+      const sessions = await restarted
+        .prepare("SELECT token FROM session")
+        .all<{ token: string }>();
+      assert.equal(sessions.results.length, 2);
+      const sensitive = [
+        secret,
+        cookie,
+        "@example.com",
+        "DrizzleQueryError",
+        ...sessions.results.map((s) => s.token),
+      ];
+      const codes = new RegExp(
+        `\\b(?:${[otp, previous, latest, locked, expired].join("|")})\\b`,
+      );
+      for (const line of [...logs, ...publicResponses]) {
+        assert.ok(
+          !sensitive.some((value) => line.includes(value)) && !codes.test(line),
+        );
+      }
+    },
   );
 });

@@ -5,6 +5,13 @@ export const authOptions = (
   sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"],
 ) => ({
   logger: { disabled: true },
+  advanced: {
+    ipAddress: { ipAddressHeaders: ["cf-connecting-ip"], ipv6Subnet: 128 },
+  },
+  rateLimit: {
+    enabled: true,
+    storage: "database" as const,
+  },
   // Let Effect sanitize unexpected errors before the HTTP router logs SQL parameters.
   onAPIError: { throw: true },
   hooks: {
@@ -22,6 +29,8 @@ export const authOptions = (
       otpLength: 6,
       expiresIn: 300,
       allowedAttempts: 3,
+      rateLimit: { max: 3, window: 60 },
+      resendStrategy: "rotate",
       storeOTP: "hashed",
       sendVerificationOTP,
     }),
