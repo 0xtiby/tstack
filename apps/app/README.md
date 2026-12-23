@@ -1,0 +1,138 @@
+# Universal app
+
+Expo Router serves Health at `/health` on iOS, Android and Web. Routes in `src/app` delegate to feature screens. `@/` resolves to `src/`.
+
+Feature structure and SDK usage follow the [universal app coding standards](../../docs/coding-standards.md#universal-app).
+
+## Verify Web in a Linux orb
+
+1. From the repository root, run `amp orb services ensure`. The API service prepares the pinned tools, installs the frozen workspace and builds the SDK before starting the local Worker. No `.env`, cloud credentials, tunnel or Mac satellite are needed.
+2. Open the **TStack Expo Web** portal printed by the command. Choose **Check API health** and expect **API status: ok**. In the browser network panel, `GET /api/health` returns `{"status":"ok"}`. Metro forwards this request to the loopback Worker on port 8787 without opening CORS.
+3. Choose **Back to Home**, edit `home.title` in `apps/app/src/i18n/en.ts` and save. Check that the heading changes without a manual reload, then undo the edit.
+
+If a cold install exceeds the readiness timeout, check `amp orb service logs api` and rerun `amp orb services ensure` after setup finishes. Use `amp orb service restart api` to rebuild the Worker after API changes.
+
+## Verify iOS on a Mac satellite
+
+1. Run `amp orb services ensure` in the Linux orb. For native checks only, start `mac_sidecar` with `image: "macos-27"` and `forward_ports: ["8787"]`. The simulator reaches the orb Worker through the Mac's loopback port. Metro runs on the Mac.
+2. From the mirrored repository root in `mac_shell`, prepare the pinned tools, workspace and SDK. Expect `{"status":"ok"}` and choose an available iPhone UDID.
+
+   ```sh
+   xcodebuild -version && pod --version
+   scripts/orb-setup.sh
+   curl -fsS http://localhost:8787/health
+   xcrun simctl list devices available
+   ```
+
+3. Replace `YOUR_UDID` and run this block in one Mac shell. The local debug build needs neither EAS nor distribution signing.
+
+   ```sh
+   udid=YOUR_UDID
+   export PATH="$PWD/.amp/tools/node_modules/.bin:$PATH"
+   export EXPO_PUBLIC_API_URL=http://localhost:8787 IOS_BUNDLE_IDENTIFIER=com.tstack.preview
+   xcrun simctl bootstatus "$udid" -b
+   pnpm --filter @tstack/app exec expo start --dev-client --offline --port 8081 >/tmp/metro.log 2>&1 &
+   CI=1 pnpm --filter @tstack/app exec expo run:ios --device "$udid" --no-bundler
+   ```
+
+   If the simulator cannot reach Metro at Expo's automatic address (for example, `10.0.0.2`), run `curl -fsS http://localhost:8081/status` on the Mac. If it returns `packager-status:running`, reopen the development build using loopback:
+
+   ```sh
+   xcrun simctl openurl "$udid" 'exp+tstack-mobile://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1'
+   ```
+
+4. Tap **Check API health** on Home and expect **API status: ok**. If Expo cannot open the Simulator window after installation, check `/tmp/metro.log` for `iOS Bundled`. Use [AXe](https://github.com/cameroncooke/AXe/releases/tag/v2.3.0) on the Mac to tap without a window:
+
+   ```sh
+   axe tap --udid "$udid" --label 'Check API health'
+   axe describe-ui --udid "$udid" | grep 'API status: ok'
+   xcrun simctl io "$udid" screenshot /tmp/health.png
+   axe tap --udid "$udid" --label 'Back to Home'
+   ```
+
+5. On Home, change `home.title` in `apps/app/src/i18n/en.ts` in the orb. Run `mac_sidecar` with `action: "sync"` and check the new heading in the simulator or a fresh screenshot. Undo the edit, sync again and stop the satellite when finished.
+
+## Run locally
+
+1. Follow the [workspace setup](../../README.md#setup).
+2. Copy `.env.example` to `.env` in this directory. Set `EXPO_PUBLIC_API_URL` to a reachable API base URL (without `/health`, a query or a fragment). Native builds also need `IOS_BUNDLE_IDENTIFIER` or `ANDROID_PACKAGE`.
+3. From the repository root, build the generated SDK with `pnpm --filter @tstack/sdk build`, then start the API with `pnpm --filter @tstack/api dev`.
+4. Run `pnpm --filter @tstack/app web` for Metro Web. For cross-origin requests, include the exact Web origin in the API's `CORS_ALLOWED_ORIGINS` JSON array.
+5. Run `pnpm --filter @tstack/app android` for a connected Android device/emulator, or `pnpm --filter @tstack/app ios` for an iOS simulator. Use `pnpm --filter @tstack/app ios --device` to select a device.
+6. For an already-installed development build, restart Metro with `pnpm --filter @tstack/app dev`.
+
+Android requires [Android Studio, the SDK and a supported JDK](https://docs.expo.dev/workflow/android-studio-emulator/). iOS requires macOS, Xcode and CocoaPods. Local simulator builds do not require an Expo account or signing setup.
+
+Use the API port printed by Alchemy: Android emulators reach the host at `10.0.2.2`; iOS simulators on the API's Mac host can use `localhost`. For example, if the API listens on port 3000, use `http://10.0.2.2:3000` on an Android emulator. Physical devices need a reachable LAN/HTTPS address. Prefer HTTPS for device builds; native platform network policies can reject cleartext HTTP. Do not globally weaken those policies to make a preview pass.
+
+Expo inlines public variables into the JavaScript bundle: never put secrets in `EXPO_PUBLIC_API_URL`. After changing it, restart Metro and reload the app; distributed builds need a new bundle with the updated value. Supply it in the selected EAS build environment for remote builds.
+
+Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/app native:prebuild --clean` from the root. This deletes generated native files; do not edit them directly. Keep the `native:` prefix so pnpm does not run this command automatically before `build`.
+
+## Test on a phone with Expo Go
+
+Use [Expo Go for SDK 58](https://expo.dev/go?sdkVersion=58) on a phone and a workstation on the same trusted Wi-Fi network. Follow steps 1–3 above. Expo Go needs no native build or app identifiers.
+
+1. Check your workstation's Wi-Fi address and the API port printed by Alchemy. The API listens on loopback by default. With `socat` installed, forward it in a separate terminal, replacing `192.168.1.42` with your Wi-Fi address and `1337` with the API port:
+
+   ```sh
+   socat TCP-LISTEN:3000,bind=192.168.1.42,reuseaddr,fork TCP:127.0.0.1:1337
+   ```
+
+2. Open `http://192.168.1.42:3000/health` in the phone browser. Expect `{"status":"ok"}`. Set `EXPO_PUBLIC_API_URL=http://192.168.1.42:3000` in `apps/app/.env` using the same address. On a phone, `localhost` points to the phone itself.
+3. Run `pnpm --filter @tstack/app go` from the repository root in an interactive terminal. Check for **Using Expo Go** and a QR code. Allow the phone to reach both the forwarding port and Metro's printed port (normally 8081) through the workstation firewall.
+4. Scan with Expo Go on Android or Camera on iOS. Choose **Expo Go** if the browser offers both clients. From Home, tap **Check API health**, expect **API status: ok**, then tap **Back to Home**. Stop Metro and `socat` with Ctrl+C when finished.
+
+The [SDK 58 Expo Go manifest](https://github.com/expo/expo/blob/sdk-58/apps/expo-go/package.json) includes Router, Constants, Linking, Screens, Safe Area Context, SVG (for Lucide), Reanimated and Worklets. Use `pnpm --filter @tstack/app dev` with a development build for native code outside Expo Go or to test native configuration.
+
+The terminal QR, Expo Go redirect and Android/iOS development bundles were checked locally. Scanning, LAN access and Home → Health still need a physical Android phone and iPhone. Test hardware features on the device that provides them.
+
+## Quality checks
+
+- `pnpm lint`, `pnpm format:check` and `pnpm typecheck` include this app; TypeScript inherits root strict settings without DOM types.
+- `pnpm --filter @tstack/app exec expo install --check` checks Expo dependency compatibility.
+- `pnpm dlx expo-doctor@1.21.9 apps/app` checks project configuration.
+- `pnpm build` includes all three exports. Turbo caches the outputs by `EXPO_PUBLIC_API_URL` and the production environment files.
+- `pnpm --filter @tstack/app export:web` writes a single-page app to `dist/web/`. See [Preview the Web export](#preview-the-web-export).
+- `pnpm --filter @tstack/app export:ios` and `pnpm --filter @tstack/app export:android` write JavaScript bundles to `dist/ios/` and `dist/android/`, respectively.
+
+Run these commands from the repository root; see the [shared quality policy](../../README.md#quality-policy).
+
+Exports do not compile native code. Native Android validation remains open; JavaScript exports do not establish native correctness. Expo Go and web previews do not replace native checks; native/cloud builds stay outside root quality tasks.
+
+## Preview the Web export
+
+After building the SDK, run these commands from the repository root. Wrangler serves the production files locally without Cloudflare credentials or SSR.
+
+```sh
+EXPO_PUBLIC_API_URL=http://127.0.0.1:39177 pnpm --filter @tstack/app export:web
+pnpm --filter @tstack/app preview:web --port 8788
+```
+
+1. Leave port 39177 unused. Open `http://127.0.0.1:8788/health` directly and refresh. Both loads should show **API health** with **Unable to check API health**.
+2. Open `/unknown` on the same origin. Expo Router should show **Not Found**.
+3. For live data, allow `http://127.0.0.1:8788` in the API's CORS configuration and repeat the export with the reachable API URL.
+
+## Web hosting
+
+`alchemy.run.ts` builds only Web and serves `dist/web/` through Cloudflare Workers Static Assets. Both Alchemy and `wrangler.preview.jsonc` use `single-page-application` to serve `index.html` for unmatched navigations. Expo Router renders the Not Found screen with HTTP status 200.
+
+Use separate Alchemy stages (`staging` and `production`) for `tstack-app-staging` and `tstack-app-production`. Supply each stage's public `EXPO_PUBLIC_API_URL` at export time. Never reuse a staging bundle in production. Web releases do not run EAS or change native builds. Remote plans, provisioning and deployments require separate authorization.
+
+## Native deployment
+
+`eas.json` defines development, iOS simulator and production builds. Run EAS commands from `apps/app`.
+
+**Get separate authorization before remote project creation/linking, signing setup or builds.**
+
+1. Choose the Expo account/project, then run `pnpm dlx eas-cli@28.2.0 login` and `pnpm dlx eas-cli@28.2.0 project:init`.
+2. Set `EXPO_OWNER` and `EAS_PROJECT_ID` in `.env`. Supply these values and the app identifiers in the selected EAS build environment too. Configure signing credentials for device builds; signed iOS builds require Apple Developer membership.
+
+| Action                       | Command from this directory                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| Android development build    | `pnpm dlx eas-cli@28.2.0 build --platform android --profile development`       |
+| iOS simulator build          | `pnpm dlx eas-cli@28.2.0 build --platform ios --profile development-simulator` |
+| iOS device development build | `pnpm dlx eas-cli@28.2.0 build --platform ios --profile development`           |
+| Production builds            | `pnpm dlx eas-cli@28.2.0 build --platform all --profile production`            |
+
+Install the development artifact, then start Metro with `pnpm dev` here. Production builds do not publish to stores; Submit and OTA are not configured.

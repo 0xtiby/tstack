@@ -5,10 +5,11 @@ node_modules/
 .alchemy/
 dist/
 coverage/
-.amp/
-apps/mobile/.expo/
-apps/mobile/ios/
-apps/mobile/android/
+.amp/*
+!.amp/services.yaml
+apps/app/.expo/
+apps/app/ios/
+apps/app/android/
 .env
 .env.*
 !.env.example

@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "preserve",
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["alchemy.run.ts"]
+}

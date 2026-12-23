@@ -1,0 +1,16 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env",
+        ".env.local",
+        ".env.production",
+        ".env.production.local"
+      ],
+      "outputs": ["dist/web/**", "dist/ios/**", "dist/android/**"],
+      "env": ["EXPO_PUBLIC_API_URL"]
+    }
+  }
+}
