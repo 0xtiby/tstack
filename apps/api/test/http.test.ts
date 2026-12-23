@@ -18,6 +18,7 @@ test("the bundled Worker serves the health contract over REST and MCP", async (t
         config: {
           name: "api",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           manifest: {
             mainModule: "worker.js",
             modules: {
@@ -91,6 +92,7 @@ test("CORS permits only configured exact origins, including preflights", async (
         config: {
           name: "cors",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           env: {
             CORS_ALLOWED_ORIGINS: {
               type: "text",
@@ -193,6 +195,7 @@ test("empty or invalid CORS configuration never enables wildcard access", async 
           config: {
             name: "cors-config",
             compatibilityDate: compatibility.date,
+            compatibilityFlags: compatibility.flags,
             env: { CORS_ALLOWED_ORIGINS: { type: "text", value } },
             manifest: {
               mainModule: "worker.js",
@@ -223,6 +226,7 @@ test("unexpected defects return a generic 500 without leaking details", async ()
         config: {
           name: "defect",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           env: {
             CORS_ALLOWED_ORIGINS: {
               type: "text",

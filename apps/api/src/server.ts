@@ -8,6 +8,8 @@ import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import { Api } from "./api.ts";
+import { authHandlers } from "./features/auth/auth.handler.ts";
+import { Auth } from "./features/auth/auth.service.ts";
 import { HealthHandlers } from "./features/health/health.handler.ts";
 import { Health } from "./features/health/health.service.ts";
 import { McpHandler } from "./mcp.handler.ts";
@@ -34,6 +36,7 @@ export const Server = Effect.gen(function* () {
     HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
       Layer.provide(HealthHandlers),
       Layer.provide(Http.Platform),
+      Layer.merge(authHandlers(yield* Auth, allowedOrigins)),
     ),
   );
   const rest = HttpMiddleware.cors({

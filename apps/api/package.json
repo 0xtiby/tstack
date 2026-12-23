@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "alchemy dev",
     "build": "tsx scripts/build.ts",
+    "auth:generate": "auth generate --config scripts/auth.ts --output src/features/auth/generated/schema.ts --yes",
+    "db:generate": "drizzle-kit generate --dialect sqlite --schema src/features/auth/generated/schema.ts --out migrations",
     "openapi": "tsx scripts/openapi.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
@@ -16,17 +18,24 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@better-auth/drizzle-adapter": "1.7.31",
     "@cfworker/json-schema": "4.1.8",
     "@modelcontextprotocol/sdk": "1.32.2",
+    "@tstack/emails": "workspace:*",
     "alchemy": "2.0.0-beta.87",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "1.0.0-rc.6",
     "effect": "4.2.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@alchemy.run/sql": "2.0.0-beta.87",
     "@cloudflare/workers-types": "5.20261207.1",
     "@effect/platform-node": "4.2.1",
     "@tstack/sdk": "workspace:*",
     "@types/node": "24.19.4",
+    "auth": "1.7.31",
+    "drizzle-kit": "1.0.0-rc.6",
     "miniflare": "5.20261207.1",
     "tsx": "4.23.15",
     "typescript": "5.9.3"
