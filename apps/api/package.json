@@ -9,15 +9,18 @@
     "openapi": "tsx scripts/openapi.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.alchemy.json",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test test/*.test.ts test/*.test.mjs",
     "plan": "alchemy plan",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.87",
+    "@cfworker/json-schema": "4.1.8",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "alchemy": "2.0.0-beta.87",
-    "effect": "4.2.1"
+    "effect": "4.2.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261207.1",

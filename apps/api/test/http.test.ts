@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { test } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Miniflare } from "miniflare";
 import { configureSdk, healthGetHealth } from "@tstack/sdk";
 import { build } from "../scripts/build.ts";
 import { openapi } from "../scripts/openapi.ts";
 import { compatibility } from "../src/worker-config.ts";
+import { testMcp } from "./mcp.ts";
 
-test("the bundled Worker serves the health contract", async () => {
+test("the bundled Worker serves the health contract over REST and MCP", async (t) => {
   await build();
   const worker = new Miniflare({
     workers: [
@@ -50,6 +53,7 @@ test("the bundled Worker serves the health contract", async () => {
     const sdkResponse = await healthGetHealth();
     assert.equal(sdkResponse.status, 200);
     assert.deepEqual(sdkResponse.data, { status: "ok" });
+    await testMcp(t, new URL("/mcp", await worker.ready));
     const missing = await worker.dispatchFetch("http://api/missing");
     assert.equal(missing.status, 404);
     const spec = await readFile("generated/openapi.json", "utf8");
@@ -107,6 +111,14 @@ test("CORS permits only configured exact origins, including preflights", async (
     ],
   });
   try {
+    for (const method of ["POST", "OPTIONS"]) {
+      const response = await worker.dispatchFetch("http://api/mcp?x=1", {
+        method,
+        headers: { Origin: "https://app.example.com" },
+      });
+      assert.equal(response.status, 403);
+      assert.equal(response.headers.get("access-control-allow-origin"), null);
+    }
     for (const [origin, allowed] of [
       ["https://app.example.com", true],
       ["http://localhost:4100", true],
@@ -246,6 +258,21 @@ test("unexpected defects return a generic 500 without leaking details", async ()
     );
     configureSdk((await worker.ready).href);
     await assert.rejects(healthGetHealth(), { status: 500, info: {} });
+    const client = new Client({ name: "failure-test", version: "1.0.0" });
+    try {
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL("/mcp", await worker.ready)),
+      );
+      const result = await client.callTool({ name: "health", arguments: {} });
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result.content), /health check failed/i);
+      assert.doesNotMatch(
+        JSON.stringify(result),
+        /private-defect-detail|stack/,
+      );
+    } finally {
+      await client.close();
+    }
   } finally {
     await worker.dispose();
     await rm(outdir, { recursive: true, force: true });

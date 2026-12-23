@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import packageJson from "../package.json" with { type: "json" };
+import { Health } from "./features/health/health.service.ts";
 import { registerHealthTool } from "./features/health/health.tool.ts";
 
 export class Mcp extends Context.Service<
@@ -13,7 +14,7 @@ export class Mcp extends Context.Service<
   {
     readonly handle: (
       request: Request,
-    ) => Effect.Effect<Response, never, Scope.Scope>;
+    ) => Effect.Effect<Response, never, Scope.Scope | Health>;
   }
 >()("mcp/Mcp") {
   static readonly layer = Layer.succeed(
@@ -24,13 +25,13 @@ export class Mcp extends Context.Service<
           Effect.sync(
             () =>
               new McpServer(
-                { name: packageJson.name, version: packageJson.version },
+                { name: "@tstack/mcp", version: packageJson.version },
                 { jsonSchemaValidator: new CfWorkerJsonSchemaValidator() },
               ),
           ),
           (server) => Effect.promise(() => server.close()),
         );
-        registerHealthTool(server);
+        registerHealthTool(server, yield* Health);
         const transport = new WebStandardStreamableHTTPServerTransport({
           sessionIdGenerator: undefined,
           enableJsonResponse: true,

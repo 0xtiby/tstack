@@ -6,13 +6,24 @@ An Effect HttpApi running on a Cloudflare Worker, without storage or account bin
 
 1. Follow the [workspace setup](../../README.md#setup).
 2. Run `pnpm --filter @tstack/api dev` from the repository root.
-3. Open `/openapi.json` at the address printed by Alchemy to inspect the HTTP contract.
+3. At the address printed by Alchemy, request `/health` and inspect the REST contract at `/openapi.json`.
+4. Connect a Streamable HTTP client to `/mcp` at the same address. Call `health` with `{}`. Both diagnostics return `{"status":"ok"}` without `API_URL`.
 
 Alchemy dev uses local workerd providers and local state under `.alchemy/`, without Cloudflare credentials or profiles. The stack selects `localState()` only when `AlchemyContext.dev` is true. Other Alchemy commands retain their standard Cloudflare provider/state behavior.
 
 `src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. It pins the date to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime, so these entrypoints cannot drift. No Node compatibility flag is required.
 
 Feature structure, contracts and Effect service boundaries follow the [API coding standards](../../docs/coding-standards.md#api).
+
+## MCP
+
+`POST /mcp` uses the official SDK's stateless Streamable HTTP transport with JSON responses. Each request gets its own server and transport. There are no persistent sessions, standalone streams, resources or prompts. The public `health` tool calls the same Effect service as `GET /health`. Tools stay outside OpenAPI.
+
+Clients may omit `Origin`. A present origin must match the endpoint's origin exactly, even if REST allows it. Other origins receive 403 before method checks. Unsupported methods receive 405 with `Allow: POST`.
+
+The API tests run concurrent SDK clients against the bundled Worker. They check interruption and cleanup in the Effect Web handler, not a deployed network disconnect.
+
+If a standalone `${name}-mcp-${stage}` Worker exists, retain its stack state and configuration. After an authorized rollout, verify both diagnostics on the API Worker, switch clients to its `/mcp` URL and monitor the old endpoint. Keep the old Worker available for rollback until retirement is separately approved.
 
 ## Browser access (CORS)
 

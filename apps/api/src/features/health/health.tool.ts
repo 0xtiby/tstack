@@ -1,8 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { healthGetHealth } from "@tstack/sdk";
+import * as Effect from "effect/Effect";
 import { en } from "../../i18n/en.ts";
+import type { Health } from "./health.service.ts";
 
-export function registerHealthTool(server: McpServer) {
+export function registerHealthTool(
+  server: McpServer,
+  health: Health["Service"],
+) {
   server.registerTool(
     "health",
     {
@@ -17,7 +21,7 @@ export function registerHealthTool(server: McpServer) {
     },
     async (_, { signal }) => {
       try {
-        const { data } = await healthGetHealth({ signal });
+        const data = await Effect.runPromise(health.check, { signal });
         return {
           content: [{ type: "text", text: JSON.stringify(data) }],
           structuredContent: data,

@@ -6,8 +6,12 @@ import * as Schema from "effect/Schema";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import { Api } from "./api.ts";
 import { HealthHandlers } from "./features/health/health.handler.ts";
+import { Health } from "./features/health/health.service.ts";
+import { McpHandler } from "./mcp.handler.ts";
+import { Mcp } from "./mcp.service.ts";
 
 const CorsOrigin = Schema.String.check(
   Schema.makeFilter((origin) => {
@@ -32,13 +36,22 @@ export const Server = Effect.gen(function* () {
       Layer.provide(Http.Platform),
     ),
   );
+  const rest = HttpMiddleware.cors({
+    // Effect treats an empty origin array as a wildcard; a predicate denies all.
+    allowedOrigins: (origin) => allowedOrigins.includes(origin),
+    allowedMethods: ["GET", "HEAD"],
+    allowedHeaders: ["content-type"],
+    credentials: false,
+  })(fetch);
+  const mcp = McpHandler.pipe(
+    Effect.provide(Mcp.layer),
+    Effect.provideService(Health, yield* Health),
+  );
   return {
-    fetch: HttpMiddleware.cors({
-      // Effect treats an empty origin array as a wildcard; a predicate denies all.
-      allowedOrigins: (origin) => allowedOrigins.includes(origin),
-      allowedMethods: ["GET", "HEAD"],
-      allowedHeaders: ["content-type"],
-      credentials: false,
-    })(fetch),
+    fetch: Effect.gen(function* () {
+      const request = yield* HttpServerRequest.HttpServerRequest;
+      // REST preflight handling must not bypass MCP's Origin and method checks.
+      return yield* request.url.split("?", 1)[0] === "/mcp" ? mcp : rest;
+    }),
   };
 });
