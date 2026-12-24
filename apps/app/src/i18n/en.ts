@@ -19,6 +19,8 @@ export const en = {
     offline: "Can’t reach your account",
     retry: "Try again",
     account: "My account",
+    security: "Security",
+    accountSettings: "Account",
     profile: "Profile",
     name: "Name (optional)",
     save: "Save changes",

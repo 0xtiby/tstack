@@ -1,38 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
-import { OtpInput } from "../components/otp-input";
+import { OtpInput, Resend } from "../components/otp-input";
 import { passwordError, PasswordInput } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
 import { PasswordScreen } from "./password.screen";
 
 const copy = en.auth;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function Resend({
-  seconds,
-  busy,
-  onPress,
-}: {
-  seconds: number;
-  busy: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable role="button" disabled={busy || seconds > 0} onPress={onPress}>
-      <Text
-        className={
-          seconds ? "py-2 text-slate-600" : "py-2 font-semibold text-indigo-700"
-        }
-      >
-        {busy ? copy.busy : seconds ? copy.countdown(seconds) : copy.resend}
-      </Text>
-    </Pressable>
-  );
-}
 
 export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   const [recover, setRecover] = useState(false);
@@ -41,16 +19,10 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(0);
   const [code, setCode] = useState("");
-  const [seconds, setSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (!seconds) return;
-    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
 
   function clearPassword() {
     setPassword("");
@@ -101,8 +73,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       else if (result === "sent") {
         setEmail(address);
         setConfirmation("");
-        setSent(true);
-        setSeconds(30);
+        setSent(sent + 1);
       } else setError(result);
     } catch {
       setError(copy.failed);
@@ -128,7 +99,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
             <Text className="font-semibold text-slate-950">{email}</Text>
           </Text>
           <OtpInput busy={busy} code={code} setCode={setCode} submit={submit} />
-          <Resend seconds={seconds} busy={busy} onPress={() => void submit()} />
+          <Resend key={sent} busy={busy} onPress={() => void submit()} />
         </View>
       ) : (
         <View>
@@ -227,7 +198,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         disabled={busy}
         onPress={() => {
           clearPassword();
-          if (sent) setSent(false);
+          if (sent) setSent(0);
           else setRegister(!register);
         }}
       >

@@ -1,14 +1,27 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
+import { ChevronRight } from "lucide-react-native";
 import { use, useState } from "react";
 import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
-import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { Profile } from "../components/profile";
 import { CurrentAccount } from "../session-gate";
 import { PasswordScreen } from "./password.screen";
+
+function Setting({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      role="button"
+      onPress={onPress}
+      className="min-h-12 flex-row items-center justify-between gap-2 py-3 hover:bg-slate-50"
+    >
+      <Text className="shrink text-base text-slate-800">{label}</Text>
+      <ChevronRight size={18} color="#475569" />
+    </Pressable>
+  );
+}
 
 export function AccountScreen() {
   const account = use(CurrentAccount);
@@ -43,19 +56,31 @@ export function AccountScreen() {
   return (
     <Screen title={en.auth.account}>
       {account && <Profile key={account.id} account={account} />}
-      <Button
+      <Text
+        role="heading"
+        className="mt-3 border-t border-slate-200 pt-4 pb-1 text-base font-semibold text-slate-950"
+      >
+        {en.auth.security}
+      </Text>
+      <Setting
         label={en.sessions.title}
         onPress={() => router.push("/sessions")}
       />
-      <Button
-        label={en.auth.correct}
-        onPress={() => router.push("/change-email")}
-      />
-      <Button
+      <Setting
         label={en.auth.changePassword}
         onPress={() => setMode("change")}
       />
-      <Button label={en.auth.resetPassword} onPress={() => setMode("reset")} />
+      <Setting label={en.auth.resetPassword} onPress={() => setMode("reset")} />
+      <Text
+        role="heading"
+        className="mt-3 border-t border-slate-200 pt-4 pb-1 text-base font-semibold text-slate-950"
+      >
+        {en.auth.accountSettings}
+      </Text>
+      <Setting
+        label={en.auth.correct}
+        onPress={() => router.push("/change-email")}
+      />
       {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
       <Pressable
         role="button"

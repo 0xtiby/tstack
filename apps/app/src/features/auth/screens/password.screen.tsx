@@ -5,7 +5,7 @@ import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
-import { OtpInput } from "../components/otp-input";
+import { OtpInput, Resend } from "../components/otp-input";
 import { PasswordInput, passwordError } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
 
@@ -23,6 +23,7 @@ export function PasswordScreen({
   const client = useQueryClient();
   const [step, setStep] = useState<"reset" | "code" | "change">(mode);
   const [otp, setOtp] = useState("");
+  const [sent, setSent] = useState(0);
   const [currentPassword, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -39,6 +40,7 @@ export function PasswordScreen({
     const result = await auth!.emailOtp.requestPasswordReset({ email });
     if (result.error) return setError(otpFeedback(result.error, false));
     setOtp("");
+    setSent(sent + 1);
     setStep("code");
   }
 
@@ -148,15 +150,7 @@ export function PasswordScreen({
         onPress={() => void submit(request ? sendCode : save)}
       />
       {step === "code" && (
-        <Pressable
-          role="button"
-          disabled={busy}
-          onPress={() => void submit(sendCode)}
-        >
-          <Text className="mt-3 py-2 text-center font-semibold text-indigo-700">
-            {copy.resend}
-          </Text>
-        </Pressable>
+        <Resend key={sent} busy={busy} onPress={() => void submit(sendCode)} />
       )}
       <Pressable role="button" disabled={busy} onPress={onBack}>
         <Text className="mt-3 py-2 text-center font-semibold text-indigo-700">

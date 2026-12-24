@@ -17,6 +17,7 @@ test("recovery waits for a confirmed password and a complete reset code", async 
   const { auth } =
     jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
   expect(auth!.emailOtp.requestPasswordReset).toHaveBeenCalledWith({ email });
+  expect(app.getByRole("button", { name: "Resend in 30s" })).toBeDisabled();
   await fireEvent.changeText(app.getByLabelText("Six-digit code"), "012345");
   const password = "NEWPASS1!";
   await fireEvent.changeText(app.getByLabelText("New password"), password);

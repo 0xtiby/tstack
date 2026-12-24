@@ -1,5 +1,36 @@
-import { Platform, TextInput } from "react-native";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, Text, TextInput } from "react-native";
 import { en } from "@/i18n/en";
+
+export function Resend({
+  busy,
+  onPress,
+}: {
+  busy: boolean;
+  onPress: () => void;
+}) {
+  const [seconds, setSeconds] = useState(30);
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => setSeconds(seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
+  return (
+    <Pressable role="button" disabled={busy || seconds > 0} onPress={onPress}>
+      <Text
+        className={
+          seconds ? "py-2 text-slate-600" : "py-2 font-semibold text-indigo-700"
+        }
+      >
+        {busy
+          ? en.auth.busy
+          : seconds
+            ? en.auth.countdown(seconds)
+            : en.auth.resend}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function OtpInput({
   busy,
