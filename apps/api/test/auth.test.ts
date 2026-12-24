@@ -204,8 +204,9 @@ test("email sign-in on the bundled Worker", async (t) => {
       });
       const otherCookie = other.headers.get("set-cookie")?.split(";")[0];
       assert.ok(otherCookie);
+      const otherId = ((await other.json()) as Session).user.id;
       await accounts.test(
-        "MCP delegation, business permissions and rotation",
+        "MCP and CLI delegation, business permissions and rotation",
         async () => {
           await checkDelegation(
             worker,
@@ -215,6 +216,7 @@ test("email sign-in on the bundled Worker", async (t) => {
             email,
             otherEmail,
             secret,
+            logs,
           );
         },
       );
@@ -224,7 +226,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       ]);
       assert.deepEqual(first.data, { id: user.id, email });
       assert.deepEqual(second.data, {
-        id: ((await other.json()) as Session).user.id,
+        id: otherId,
         email: otherEmail,
       });
       assert.equal(first.headers.get("cache-control"), "no-store");

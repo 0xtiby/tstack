@@ -1,7 +1,6 @@
 # TStack CLI
 
 Local command-line client for the SaaS HTTP API, using the generated [SDK](../../packages/sdk/README.md).
-Authentication and business commands are not implemented.
 
 ## Run locally
 
@@ -23,6 +22,14 @@ Unknown options and unexpected positional arguments print an error to stderr and
 Set `TSTACK_API_URL` to an absolute HTTP(S) API base URL before running API commands. Queries and fragments are not allowed. Help and version do not require API configuration.
 
 Command structure, SDK usage and output conventions follow the [CLI coding standards](../../docs/coding-standards.md#cli).
+
+## Connect a terminal
+
+Use HTTPS for `TSTACK_API_URL` (HTTP is allowed on loopback). Set the API’s first `CORS_ALLOWED_ORIGINS` entry to the Web app origin so the verification address opens the app.
+
+1. Run `tstack auth login`. This clears previous local credentials. Open the displayed address in a browser, sign in and enter the eight-character terminal code, not the email code.
+2. Check the account and approve access. Run `tstack auth whoami` to print its ID and email. The CLI renews access as needed.
+3. Run `tstack auth logout` to remove `~/.tstack/auth.json` locally. It contains bearer credentials (mode `0600` on POSIX). Do not share it.
 
 ## Check
 

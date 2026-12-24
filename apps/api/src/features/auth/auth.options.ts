@@ -52,6 +52,23 @@ export const authOptions = (
   onAPIError: { throw: true },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/device/code") {
+        if (
+          ctx.body?.client_id !== "tstack-cli" ||
+          Object.keys(ctx.body).length !== 1 ||
+          !ctx.headers?.get("content-type")?.startsWith("application/json")
+        )
+          throw new APIError("BAD_REQUEST");
+        return {
+          context: {
+            body: {
+              client_id: "tstack-cli",
+              scope: "read offline_access",
+              resource: `${origin}/account`,
+            },
+          },
+        };
+      }
       // Better Auth otherwise reports success even for a foreign or unknown token.
       if (ctx.path === "/revoke-session") {
         const current = await getAuthoritativeSessionFromCtx(ctx);
@@ -118,6 +135,7 @@ export const authOptions = (
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       resource: `${origin}/mcp`,
+      resources: [`${origin}/account`],
       loginPage: `${web}/consent`,
       consentPage: `${web}/consent`,
       scopes: ["read", "write", "offline_access"],
@@ -131,7 +149,10 @@ export const authOptions = (
       refreshTokenReuseInterval: 0,
       grantTypes: ["authorization_code", "refresh_token"],
     }),
-    oauthDeviceAuthorization(),
+    oauthDeviceAuthorization({
+      verificationUri: `${web}/device`,
+      expiresIn: "10m",
+    }),
     emailOTP({
       overrideDefaultEmailVerification: true,
       otpLength: 6,

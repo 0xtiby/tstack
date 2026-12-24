@@ -28,6 +28,8 @@ if (port) {
     "POST /api/api/auth/email-otp/change-email",
     "POST /api/api/auth/oauth2/public-client-prelogin",
     "POST /api/api/auth/oauth2/consent",
+    "POST /api/api/auth/device/approve",
+    "POST /api/api/auth/device/deny",
     "POST /api/api/auth/email-otp/send-verification-otp",
     "POST /api/api/auth/sign-in/email-otp",
     "POST /api/api/auth/sign-out",
@@ -36,7 +38,10 @@ if (port) {
   config.server.enhanceMiddleware = (middleware, server) => {
     const metro = enhance(middleware, server);
     return (req, res, next) => {
-      if (!routes.has(`${req.method} ${req.url}`)) {
+      const review =
+        req.method === "GET" &&
+        /^\/api\/api\/auth\/device\?user_code=[A-Z2-9]{8}$/.test(req.url);
+      if (!review && !routes.has(`${req.method} ${req.url}`)) {
         return metro(req, res, next);
       }
       if (req.method === "POST" && req.headers.origin !== origin) {

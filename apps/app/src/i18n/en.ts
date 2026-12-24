@@ -1,5 +1,17 @@
 export const en = {
   brand: "TStack",
+  device: {
+    title: "Connect a terminal",
+    hint: "Enter the code shown by tstack auth login. Only use a code from your own terminal.",
+    label: "Device code",
+    review: "Review access",
+    invalid: "Check the code or start a new login in your terminal.",
+    request: (email: string) =>
+      `Allow TStack CLI to read your account (${email}) and keep access after you sign out of this browser?`,
+    approved: "Terminal connected",
+    denied: "Access denied",
+    finish: "You can close this page and return to your terminal.",
+  },
   consent: {
     title: "Allow access?",
     loading: "Checking access request…",

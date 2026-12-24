@@ -144,6 +144,7 @@ export async function checkDelegation(
   email: string,
   otherEmail: string,
   secret: string,
+  logs: string[],
 ) {
   const call = (name?: string, token?: string) =>
     worker.dispatchFetch(serverUrl, {
@@ -168,6 +169,139 @@ export async function checkDelegation(
     /oauth-protected-resource\/mcp/,
   );
   const read = (await authorize(worker, cookie, "read")).token.access_token;
+  const account = (token: string) =>
+    worker.dispatchFetch(`${origin}/account`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+  assert.equal((await account(read)).status, 401);
+  const device = (path: string, body: object, session = cookie) =>
+    worker.dispatchFetch(`${origin}/api/auth/device/${path}`, {
+      method: "POST",
+      headers: { origin, cookie: session, "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  assert.equal(
+    (await device("code", { client_id: "tstack-cli", resource: serverUrl }))
+      .status,
+    400,
+  );
+  const start = async () => {
+    const response = await device("code", { client_id: "tstack-cli" }, "");
+    assert.equal(response.status, 200);
+    const data = (await response.json()) as {
+      user_code: string;
+      device_code: string;
+      verification_uri: string;
+    };
+    assert.equal(data.verification_uri, `${origin}/device`);
+    assert.match(data.user_code, /^[A-Z2-9]{8}$/);
+    return data;
+  };
+  const exchange = (body: Record<string, string>) =>
+    worker.dispatchFetch(`${origin}/api/auth/oauth2/token`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: "tstack-cli",
+        ...body,
+      }).toString(),
+    });
+  const poll = (device_code: string) =>
+    exchange({
+      grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+      device_code,
+    });
+  const review = async (user_code: string) => {
+    const response = await worker.dispatchFetch(
+      `${origin}/api/auth/device?user_code=${user_code}`,
+      { headers: { cookie } },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(
+      ((await response.json()) as { client_id: string }).client_id,
+      "tstack-cli",
+    );
+  };
+  const waiting = await start();
+  assert.equal(
+    ((await (await poll(waiting.device_code)).json()) as { error: string })
+      .error,
+    "authorization_pending",
+  );
+  const refused = await start();
+  await review(refused.user_code);
+  assert.equal(
+    (await device("deny", { userCode: refused.user_code })).status,
+    200,
+  );
+  assert.equal(
+    ((await (await poll(refused.device_code)).json()) as { error: string })
+      .error,
+    "access_denied",
+  );
+  const expired = await start();
+  await db
+    .prepare("UPDATE device_code SET expires_at=1 WHERE user_code=?")
+    .bind(expired.user_code)
+    .run();
+  assert.equal(
+    ((await (await poll(expired.device_code)).json()) as { error: string })
+      .error,
+    "expired_token",
+  );
+  const approved = await start();
+  await review(approved.user_code);
+  assert.equal(
+    (await device("approve", { userCode: approved.user_code }, otherCookie))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await device("approve", { userCode: approved.user_code })).status,
+    200,
+  );
+  const issued = await poll(approved.device_code);
+  assert.equal(issued.status, 200);
+  const cli = (await issued.json()) as StoredOAuthTokens;
+  const claims = JSON.parse(
+    Buffer.from(cli.access_token.split(".")[1]!, "base64url").toString(),
+  );
+  assert.equal(claims.aud, `${origin}/account`);
+  assert.equal(claims.exp - claims.iat, 300);
+  assert.equal((await call("read_note", cli.access_token)).status, 401);
+  assert.equal(
+    ((await (await account(cli.access_token)).json()) as { email: string })
+      .email,
+    email,
+  );
+  assert.equal((await poll(approved.device_code)).status, 400);
+  assert.ok(cli.refresh_token);
+  const renew = (refresh_token: string) =>
+    exchange({ grant_type: "refresh_token", refresh_token });
+  const renewed = await renew(cli.refresh_token);
+  assert.equal(renewed.status, 200);
+  const next = (await renewed.json()) as StoredOAuthTokens;
+  assert.ok(next.refresh_token);
+  const [race] = await Promise.all([
+    renew(next.refresh_token),
+    db.prepare("DELETE FROM oauth_consent WHERE client_id='tstack-cli'").run(),
+  ]);
+  if (race.ok) {
+    const raced = (await race.json()) as StoredOAuthTokens;
+    assert.equal((await account(raced.access_token)).status, 401);
+    assert.equal((await renew(raced.refresh_token!)).status, 400);
+  } else assert.equal(race.status, 400);
+  assert.equal((await account(next.access_token)).status, 401);
+  for (const value of [
+    waiting.device_code,
+    refused.device_code,
+    expired.device_code,
+    approved.device_code,
+    cli.access_token,
+    cli.refresh_token,
+    next.refresh_token,
+  ])
+    assert.ok(!logs.some((line) => line.includes(value)));
   const issuer = betterAuth({
     baseURL: origin,
     secret,

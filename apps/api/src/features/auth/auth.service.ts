@@ -119,20 +119,23 @@ export class Auth extends Context.Service<
           new URL(baseURL).origin,
           origins[0],
         );
+        const store = drizzle(connection);
         const auth = betterAuth({
           ...options,
           plugins: [...options.plugins, expo()],
           baseURL,
           secret: Redacted.value(secret),
           trustedOrigins: [...origins, "tstack-mobile://"],
-          database: drizzleAdapter(drizzle(connection), {
+          database: drizzleAdapter(store, {
             provider: "sqlite",
             schema,
           }),
         });
-        const resource = new URL("/mcp", baseURL).href;
+        const mcp = new URL("/mcp", baseURL).href;
+        const account = new URL("/account", baseURL).href;
         async function verify(
           request: Request,
+          resource: string,
           scope?: McpScope,
           refresh = false,
         ) {
@@ -149,6 +152,7 @@ export class Auth extends Context.Service<
                 });
               if (
                 claims.aud !== resource ||
+                (claims.azp === "tstack-cli") !== (resource === account) ||
                 !claims.sub ||
                 typeof claims.azp !== "string" ||
                 !validLifetime(claims.iat, claims.exp) ||
@@ -169,7 +173,7 @@ export class Auth extends Context.Service<
               if (scope && !claims.scope.split(" ").includes(scope))
                 throw createInsufficientScopeError([scope]);
               const user = await internalAdapter.findUserById(claims.sub);
-              if (!user) return invalid();
+              if (!user?.emailVerified) return invalid();
               principal = { id: user.id, email: user.email };
               return new Response(null, { status: 204 });
             },
@@ -177,18 +181,26 @@ export class Auth extends Context.Service<
           )(request);
           return principal ?? response;
         }
-        return { auth, verify, resource };
+        return { auth, verify, mcp, account, store };
       });
       return Auth.of({
         mcpPrincipal: (request, scope) =>
           create([]).pipe(
-            Effect.flatMap(({ verify }) =>
-              Effect.tryPromise(() => verify(request, scope)),
+            Effect.flatMap(({ verify, mcp }) =>
+              Effect.tryPromise(() => verify(request, mcp, scope)),
             ),
             Effect.orElseSucceed(() => new Response(null, { status: 503 })),
           ),
         principal: Effect.fnUntraced(function* (headers) {
-          const { auth } = yield* create([]);
+          const { auth, verify, account } = yield* create([]);
+          if (headers.has("authorization")) {
+            const result = yield* Effect.tryPromise({
+              try: () =>
+                verify(new Request(account, { headers }), account, "read"),
+              catch: () => "unavailable" as const,
+            });
+            return result instanceof Response ? null : result;
+          }
           const session = yield* Effect.tryPromise({
             try: () =>
               auth.api.getSession({ headers, query: { disableRefresh: true } }),
@@ -204,23 +216,42 @@ export class Auth extends Context.Service<
           );
           if (!provider) return new Response(null, { status: 503 });
           return yield* Effect.tryPromise(async () => {
+            const path = new URL(request.url).pathname;
+            if (path === "/api/auth/device/code") {
+              // The provider seeds the deployment-specific resource during initialization.
+              await provider.auth.$context;
+              await provider.store
+                .insert(schema.oauthClientResource)
+                .values({
+                  id: `cli:${provider.account}`,
+                  clientId: "tstack-cli",
+                  resourceId: provider.account,
+                })
+                .onConflictDoNothing();
+            }
+            const tokenRequest = path === "/api/auth/oauth2/token";
+            const cli =
+              tokenRequest &&
+              request.headers
+                .get("content-type")
+                ?.startsWith("application/x-www-form-urlencoded") &&
+              (await request.clone().formData()).get("client_id") ===
+                "tstack-cli";
             const response = await provider.auth.handler(request);
-            if (
-              !response.ok ||
-              new URL(request.url).pathname !== "/api/auth/oauth2/token"
-            )
-              return response;
+            if (!response.ok || !tokenRequest) return response;
             const { access_token, refresh_token } = (await response
               .clone()
               .json()) as {
               access_token: string;
               refresh_token?: string;
             };
+            const resource = cli ? provider.account : provider.mcp;
             const result = await provider.verify(
-              new Request(provider.resource, {
+              new Request(resource, {
                 headers: { authorization: `Bearer ${access_token}` },
               }),
-              undefined,
+              resource,
+              cli ? "read" : undefined,
               Boolean(refresh_token),
             );
             if (result instanceof Response)
