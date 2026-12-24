@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
-import { signInEmail } from "@tstack/emails";
+import { signInEmail, verificationEmail } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth/minimal";
 import { drizzle } from "drizzle-orm/d1";
@@ -59,15 +59,20 @@ export class Auth extends Context.Service<
           return yield* Effect.fail("unavailable" as const);
         }
         const ctx = yield* Cloudflare.WorkerExecutionContext;
-        const deliver = async (to: string, otp: string) => {
+        const deliver = async (
+          to: string,
+          message: ReturnType<typeof signInEmail>,
+        ) => {
           try {
-            await sender.send({ from, to, ...signInEmail(otp) });
+            await sender.send({ from, to, ...message });
           } catch {
             console.error("auth.email.delivery_failed");
           }
         };
-        const options = authOptions(async ({ email, otp }) => {
-          ctx.raw.waitUntil(deliver(email, otp));
+        const options = authOptions(async ({ email, otp, type }) => {
+          const render =
+            type === "email-verification" ? verificationEmail : signInEmail;
+          ctx.raw.waitUntil(deliver(email, render(otp)));
         });
         return betterAuth({
           ...options,
@@ -89,7 +94,7 @@ export class Auth extends Context.Service<
               auth.api.getSession({ headers, query: { disableRefresh: true } }),
             catch: () => "unavailable" as const,
           });
-          return session
+          return session?.user.emailVerified
             ? { id: session.user.id, email: session.user.email }
             : null;
         }),

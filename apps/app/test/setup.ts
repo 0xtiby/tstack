@@ -19,8 +19,15 @@ jest.mock("better-auth/client", () => ({
       error: null,
     })),
     getCookie: async () => "session=fixture",
-    emailOtp: { sendVerificationOtp: jest.fn(async () => ({ error: null })) },
-    signIn: { emailOtp: jest.fn(async () => ({ error: null })) },
+    emailOtp: {
+      sendVerificationOtp: jest.fn(async () => ({ error: null })),
+      verifyEmail: jest.fn(async () => ({ error: null })),
+    },
+    signUp: { email: jest.fn(async () => ({ error: null })) },
+    signIn: {
+      emailOtp: jest.fn(async () => ({ error: null })),
+      email: jest.fn(async () => ({ error: null })),
+    },
     signOut: jest.fn(async () => ({ error: null })),
   }),
 }));

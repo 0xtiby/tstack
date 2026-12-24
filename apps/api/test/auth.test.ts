@@ -89,7 +89,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       },
       body: JSON.stringify(body),
     });
-    if (!response.ok || path !== "sign-in/email-otp") {
+    if (!response.ok || path === "email-otp/send-verification-otp") {
       assert.ok(!response.headers.has("set-cookie"));
       publicResponses.push(
         await response.clone().text(),
@@ -106,6 +106,9 @@ test("email sign-in on the bundled Worker", async (t) => {
     const response = await send(to);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true });
+    return readCode();
+  }
+  async function readCode(instruction = "sign in to TStack") {
     for (let i = 0; i < 100; i++) {
       const files = (await readdir(dir, { recursive: true })).filter(
         (f) => !seen.has(f),
@@ -117,6 +120,11 @@ test("email sign-in on the bundled Worker", async (t) => {
           /\b\d{6}\b/,
         )?.[0];
         if (code && (await readFile(`${dir}/${html}`, "utf8")).includes(code)) {
+          for (const file of [html, text]) {
+            assert.ok(
+              (await readFile(`${dir}/${file}`, "utf8")).includes(instruction),
+            );
+          }
           seen.add(html);
           seen.add(text);
           return code;
@@ -142,7 +150,7 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.ok(Math.abs(row.expires_at - row.created_at - 300000) < 1000);
   assert.equal(
     (await post("email-otp/verify-email", { email, otp })).status,
-    404,
+    400,
   );
   const attempts = await Promise.all([verify(otp), verify(otp)]);
   assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 400]);
@@ -156,10 +164,10 @@ test("email sign-in on the bundled Worker", async (t) => {
     { headers: { cookie } },
   );
   assert.equal(((await session.json()) as Session).user.id, user.id);
+  configureSdk((await worker.ready).href);
   await t.test(
     "the SDK isolates concurrent accounts and sign-out revokes only its session",
     async () => {
-      configureSdk((await worker.ready).href);
       const account = (token?: string) =>
         accountGetCurrent({
           headers: token ? { cookie: token } : {},
@@ -292,11 +300,179 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
 
   await t.test(
+    "password registration verifies once before opening a session",
+    async (t) => {
+      const credentials = {
+        name: "",
+        email: "new@example.com",
+        password: "ABCDEF1!",
+      };
+      t.after(async () => {
+        await db
+          .prepare("DELETE FROM user WHERE email = ?")
+          .bind(credentials.email)
+          .run();
+      });
+      const signup = await post("sign-up/email", credentials);
+      assert.equal(signup.status, 200);
+      assert.ok(!signup.headers.has("set-cookie"));
+      assert.equal(
+        await db
+          .prepare(
+            "SELECT session.id FROM session JOIN user ON user.id = session.user_id WHERE user.email = ?",
+          )
+          .bind(credentials.email)
+          .first(),
+        null,
+      );
+      const duplicate = await post("sign-up/email", {
+        ...credentials,
+        password: "DIFFERENT2!",
+      });
+      assert.equal(duplicate.status, signup.status);
+      assert.ok(!duplicate.headers.has("set-cookie"));
+      for (const response of [signup, duplicate]) {
+        const data = (await response.json()) as Session & {
+          token: string | null;
+        };
+        assert.equal(data.token, null);
+        assert.equal(data.user.emailVerified, false);
+      }
+      const otp = await readCode("verify your email");
+      const verified = await post("email-otp/verify-email", {
+        email: credentials.email,
+        otp,
+      });
+      assert.equal(verified.status, 200);
+      const cookie = verified.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(cookie);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie } })).data.email,
+        credentials.email,
+      );
+      assert.ok(((await verified.json()) as Session).user.emailVerified);
+      assert.ok(
+        (await post("sign-in/email", credentials)).headers.has("set-cookie"),
+      );
+      assert.equal(
+        (await readdir(dir, { recursive: true })).filter(
+          (f) => f.endsWith(".html") && !seen.has(f),
+        ).length,
+        0,
+      );
+    },
+  );
+  await t.test("password policy rejects each missing requirement", async () => {
+    for (const password of [
+      "ABCDE1!",
+      "A1!".padEnd(129, "X"),
+      "abcdef1!",
+      "ABCDEFG!",
+      "ABCDEFG1",
+      "ABCDEF1 ",
+    ]) {
+      assert.equal(
+        (
+          await post("sign-up/email", {
+            name: "",
+            email: "policy@example.com",
+            password,
+          })
+        ).status,
+        400,
+      );
+    }
+  });
+  await t.test(
+    "only the correct password resumes verification and rotates the code",
+    async (t) => {
+      const email = "resume@example.com";
+      t.after(async () => {
+        await db.prepare("DELETE FROM user WHERE email = ?").bind(email).run();
+      });
+      const password = "A1!".padEnd(128, "X");
+      assert.equal(
+        (await post("sign-up/email", { name: "", email, password })).status,
+        200,
+      );
+      const first = await readCode("verify your email");
+      const wrong = await post("sign-in/email", { email, password: "wrong" });
+      const unknown = await post("sign-in/email", {
+        email: "absent@example.com",
+        password,
+      });
+      assert.equal(wrong.status, 401);
+      assert.equal(unknown.status, 401);
+      assert.deepEqual(await wrong.json(), await unknown.json());
+      const resume = await post("sign-in/email", { email, password });
+      assert.equal(resume.status, 403);
+      assert.equal(
+        ((await resume.json()) as { code: string }).code,
+        "EMAIL_NOT_VERIFIED",
+      );
+      const otp = await readCode("verify your email");
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp: first })).status,
+        400,
+      );
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp })).status,
+        200,
+      );
+      assert.equal(
+        (await post("sign-in/email", { email, password })).status,
+        200,
+      );
+    },
+  );
+  await t.test(
+    "sign-in OTP removes the unproven password and all previous sessions",
+    async (t) => {
+      const email = "recover@example.com";
+      t.after(async () => {
+        await db.prepare("DELETE FROM user WHERE email = ?").bind(email).run();
+      });
+      const password = "ABCD 12!";
+      const signup = await post("sign-up/email", { name: "", email, password });
+      const { user } = (await signup.json()) as Session;
+      await readCode("verify your email");
+      await db
+        .prepare(
+          "INSERT INTO session (id,token,user_id,expires_at,updated_at) VALUES ('old','old',?,?,?)",
+        )
+        .bind(user.id, Date.now() + 60000, Date.now())
+        .run();
+      const recovery = await post("sign-in/email-otp", {
+        email,
+        otp: await requestCode(email),
+      });
+      assert.ok(recovery.headers.has("set-cookie"));
+      assert.equal(
+        await db.prepare("SELECT id FROM session WHERE id = 'old'").first(),
+        null,
+      );
+      assert.equal(
+        await db
+          .prepare("SELECT id FROM account WHERE user_id = ?")
+          .bind(user.id)
+          .first(),
+        null,
+      );
+      assert.equal(
+        (await post("sign-in/email", { email, password })).status,
+        401,
+      );
+    },
+  );
+  await t.test(
     "both Workers share one limit per Cloudflare IP and OTP route",
     async () => {
       const routes = [
         ["email-otp/send-verification-otp", { type: "sign-in" }, 200],
         ["sign-in/email-otp", { otp: "000000" }, 400],
+        ["email-otp/verify-email", { otp: "000000" }, 400],
+        ["sign-up/email", { name: "", password: "weak" }, 400],
+        ["sign-in/email", { password: "wrong" }, 401],
       ] as const;
       for (const [path, payload, status] of routes) {
         const request = (i: number, ip = "192.0.2.1") =>

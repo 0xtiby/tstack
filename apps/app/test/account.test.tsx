@@ -60,3 +60,48 @@ test("an expired account resumes after a pasted code and logout removes private 
   expect(await app.findByText("Sign in")).toBeVisible();
   expect(app.queryByText("reader@example.com")).toBeNull();
 });
+
+test("password registration checks each rule live and confirms before verification", async () => {
+  const email = "new@example.com";
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ id: "1", email }));
+  const app = await renderRouter("./src/app", { initialUrl: "/account" });
+  await fireEvent.press(await app.findByText("Create an account"));
+  await fireEvent.press(app.getByText("Use a password"));
+  await fireEvent.changeText(app.getByLabelText("Email address"), email);
+  const input = app.getByLabelText("Password");
+  for (const [value, hint] of [
+    ["ABCDE1!", "8–128 characters"],
+    ["A1!".padEnd(129, "X"), "8–128 characters"],
+    ["abcdef1!", "One uppercase letter"],
+    ["ABCDEFG!", "One digit"],
+    ["ABCDEFG1", "One special character"],
+    ["ABCDEF1 ", "One special character"],
+  ] as const) {
+    await fireEvent.changeText(input, value);
+    expect(app.getByText(`○ ${hint}`)).toBeVisible();
+  }
+  await fireEvent.changeText(input, "A1!".padEnd(128, "X"));
+  expect(app.queryByText(/^○ /)).toBeNull();
+  const password = "ABCDEF1!";
+  await fireEvent.changeText(input, password);
+  await fireEvent.press(app.getByText("Send verification code"));
+  expect(app.getByText("Passwords don’t match.")).toBeVisible();
+  await fireEvent.changeText(app.getByLabelText("Confirm password"), password);
+  await fireEvent.press(app.getByText("Send verification code"));
+  const { auth } =
+    jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
+  expect(auth!.signUp.email).toHaveBeenCalledWith({
+    name: "",
+    email,
+    password,
+  });
+  await fireEvent.changeText(app.getByLabelText("Six-digit code"), "012345");
+  expect(auth!.emailOtp.verifyEmail).toHaveBeenCalledWith({
+    email,
+    otp: "012345",
+  });
+  expect(await app.findByText("My account")).toBeVisible();
+});

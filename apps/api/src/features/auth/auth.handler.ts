@@ -18,6 +18,9 @@ export const authHandlers = (
     Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
   );
   return Layer.mergeAll(
+    HttpRouter.add("POST", "/api/auth/sign-up/email", handle),
+    HttpRouter.add("POST", "/api/auth/sign-in/email", handle),
+    HttpRouter.add("POST", "/api/auth/email-otp/verify-email", handle),
     HttpRouter.add("POST", "/api/auth/email-otp/send-verification-otp", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email-otp", handle),
     HttpRouter.add("POST", "/api/auth/update-user", handle),
