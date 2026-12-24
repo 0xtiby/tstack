@@ -10,6 +10,7 @@ export function HomeScreen() {
       <Text className="text-base leading-6 text-slate-600">
         {en.home.description}
       </Text>
+      <Button label={en.auth.account} onPress={() => router.push("/account")} />
       <Button label={en.home.check} onPress={() => router.push("/health")} />
     </Screen>
   );

@@ -1,4 +1,26 @@
+// Initialize the router's native fetch polyfill before tests spy on fetch.
+import "expo-router";
+
 // Reanimated 4.7 loads native CSS event handlers even from its Jest mock.
 jest.mock("react-native-reanimated/src/initializers.native", () => ({
   initializeReanimatedModule: jest.fn(),
+}));
+
+// Jest's native runtime cannot load Better Auth's ESM client or the Keychain.
+jest.mock("@better-auth/expo/client", () => ({ expoClient: () => ({}) }));
+jest.mock("better-auth/client/plugins", () => ({ emailOTPClient: () => ({}) }));
+jest.mock("better-auth/client", () => ({
+  createAuthClient: () => ({
+    getSession: jest.fn(async () => ({
+      data: {
+        user: { id: "1" },
+        session: { expiresAt: new Date(Date.now() + 60000) },
+      },
+      error: null,
+    })),
+    getCookie: async () => "session=fixture",
+    emailOtp: { sendVerificationOtp: jest.fn(async () => ({ error: null })) },
+    signIn: { emailOtp: jest.fn(async () => ({ error: null })) },
+    signOut: jest.fn(async () => ({ error: null })),
+  }),
 }));

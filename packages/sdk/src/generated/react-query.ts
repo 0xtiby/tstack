@@ -28,6 +28,9 @@ import {
 } from '../config.js';
 
 import type {
+  AccountGetCurrent200,
+  EffectHttpApiErrorServiceUnavailableEncoded,
+  EffectHttpApiErrorUnauthorizedEncoded,
   HealthGetHealth200
 } from './models.js';
 
@@ -206,6 +209,190 @@ export function useHealthGetHealthSuspense<TData = Awaited<ReturnType<typeof hea
  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getHealthGetHealthSuspenseQueryOptions(options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type accountGetCurrentResponse200 = {
+  data: AccountGetCurrent200
+  status: 200
+}
+
+export type accountGetCurrentResponse401 = {
+  data: EffectHttpApiErrorUnauthorizedEncoded
+  status: 401
+}
+
+export type accountGetCurrentResponse503 = {
+  data: EffectHttpApiErrorServiceUnavailableEncoded
+  status: 503
+}
+
+export type accountGetCurrentResponseSuccess = (accountGetCurrentResponse200) & {
+  headers: Headers;
+};
+export type accountGetCurrentResponseError = (accountGetCurrentResponse401 | accountGetCurrentResponse503) & {
+  headers: Headers;
+};
+
+export const getAccountGetCurrentUrl = () => {
+
+
+
+
+  return `${getApiBaseUrl()}/account`
+}
+
+export const accountGetCurrent = async ( options?: RequestInit): Promise<accountGetCurrentResponseSuccess> => {
+
+  const res = await fetch(getAccountGetCurrentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: accountGetCurrentResponseError['data'], status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: accountGetCurrentResponseSuccess['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as accountGetCurrentResponseSuccess
+}
+
+
+
+
+
+export const getAccountGetCurrentQueryKey = () => {
+    return [
+    `${getApiBaseUrl()}/account`
+    ] as const;
+    }
+
+
+export const getAccountGetCurrentQueryOptions = <TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountGetCurrentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountGetCurrent>>> = ({ signal }) => accountGetCurrent({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type AccountGetCurrentQueryResult = NonNullable<Awaited<ReturnType<typeof accountGetCurrent>>>
+export type AccountGetCurrentQueryError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }
+
+
+export function useAccountGetCurrent<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountGetCurrent>>,
+          TError,
+          Awaited<ReturnType<typeof accountGetCurrent>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrent<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof accountGetCurrent>>,
+          TError,
+          Awaited<ReturnType<typeof accountGetCurrent>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrent<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrent<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountGetCurrentQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAccountGetCurrentSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>( options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAccountGetCurrentQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof accountGetCurrent>>> = ({ signal }) => accountGetCurrent({ signal, ...fetchOptions });
+
+
+
+
+
+   return  queryOptionsBuilder({ queryKey, ...queryOptions, queryFn: queryOptions?.queryFn ?? queryFn}) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> } & { throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never } }
+}
+
+export type AccountGetCurrentSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof accountGetCurrent>>>
+export type AccountGetCurrentSuspenseQueryError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }
+
+
+export function useAccountGetCurrentSuspense<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrentSuspense<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrentSuspense<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useAccountGetCurrentSuspense<TData = Awaited<ReturnType<typeof accountGetCurrent>>, TError = globalThis.Error & { info?: EffectHttpApiErrorUnauthorizedEncoded | EffectHttpApiErrorServiceUnavailableEncoded; status?: number }>(
+  options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof accountGetCurrent>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getAccountGetCurrentSuspenseQueryOptions(options)
 
   const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

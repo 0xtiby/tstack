@@ -7,7 +7,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "0.0.0",
   platforms: ["ios", "android", "web"],
   scheme: "tstack-mobile",
-  plugins: ["expo-dev-client", "expo-router"],
+  plugins: ["expo-dev-client", "expo-router", "expo-secure-store"],
   experiments: { typedRoutes: true },
   ios: {
     ...config.ios,

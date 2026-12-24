@@ -68,7 +68,7 @@ test("the bundled Worker serves the health contract over REST and MCP", async (t
       JSON.parse(spec),
     );
     const document = JSON.parse(spec);
-    assert.deepEqual(Object.keys(document.paths), ["/health"]);
+    assert.deepEqual(Object.keys(document.paths), ["/health", "/account"]);
     assert.deepEqual(
       document.paths["/health"].get.responses["200"].content["application/json"]
         .schema,
@@ -83,6 +83,35 @@ test("the bundled Worker serves the health contract over REST and MCP", async (t
     await worker.dispose();
   }
 });
+
+async function checkPrivatePreflight(
+  worker: Miniflare,
+  origin: string,
+  allowed: boolean,
+) {
+  for (const [path, method] of [
+    ["/account", "GET"],
+    ["/api/auth/sign-out", "POST"],
+  ] as const) {
+    const response = await worker.dispatchFetch(`http://api${path}`, {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Method": method },
+    });
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      allowed ? origin : null,
+    );
+    if (allowed) {
+      assert.equal(
+        response.headers.get("access-control-allow-credentials"),
+        "true",
+      );
+      assert.ok(
+        response.headers.get("access-control-allow-methods")?.includes(method),
+      );
+    }
+  }
+}
 
 test("CORS permits only configured exact origins, including preflights", async () => {
   await build();
@@ -130,6 +159,7 @@ test("CORS permits only configured exact origins, including preflights", async (
       ["https://app.example.com:8443", false],
       ["null", false],
     ] as const) {
+      await checkPrivatePreflight(worker, origin, allowed);
       for (const method of ["GET", "OPTIONS"]) {
         const response = await worker.dispatchFetch("http://api/health", {
           method,

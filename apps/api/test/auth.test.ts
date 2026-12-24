@@ -11,6 +11,7 @@ import {
 } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
+import { accountGetCurrent, configureSdk } from "@tstack/sdk";
 import { Miniflare } from "miniflare";
 import { build } from "../scripts/build.ts";
 import { migrateLocal } from "../scripts/migrate-local.ts";
@@ -101,8 +102,8 @@ test("email sign-in on the bundled Worker", async (t) => {
     post("email-otp/send-verification-otp", { email: to, type: "sign-in" });
   const verify = (otp: string) => post("sign-in/email-otp", { email, otp });
   const seen = new Set<string>();
-  async function requestCode() {
-    const response = await send();
+  async function requestCode(to = email) {
+    const response = await send(to);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true });
     for (let i = 0; i < 100; i++) {
@@ -155,6 +156,49 @@ test("email sign-in on the bundled Worker", async (t) => {
     { headers: { cookie } },
   );
   assert.equal(((await session.json()) as Session).user.id, user.id);
+  await t.test(
+    "the SDK isolates concurrent accounts and sign-out revokes only its session",
+    async () => {
+      configureSdk((await worker.ready).href);
+      const account = (token?: string) =>
+        accountGetCurrent({
+          headers: token ? { cookie: token } : {},
+        });
+      await assert.rejects(account(), { status: 401 });
+      const otherEmail = "other@example.com";
+      const other = await post("sign-in/email-otp", {
+        email: otherEmail,
+        otp: await requestCode(otherEmail),
+      });
+      const otherCookie = other.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(otherCookie);
+      const [first, second] = await Promise.all([
+        account(cookie),
+        account(otherCookie),
+      ]);
+      assert.deepEqual(first.data, { id: user.id, email });
+      assert.deepEqual(second.data, {
+        id: ((await other.json()) as Session).user.id,
+        email: otherEmail,
+      });
+      assert.equal(first.headers.get("cache-control"), "no-store");
+      const signOut = (origin: string) =>
+        worker.dispatchFetch("http://api/api/auth/sign-out", {
+          method: "POST",
+          headers: {
+            cookie: otherCookie,
+            "expo-origin": origin,
+            "content-type": "application/json",
+          },
+          body: "{}",
+        });
+      assert.equal((await signOut("other-app://")).status, 403);
+      assert.equal((await account(otherCookie)).status, 200);
+      assert.equal((await signOut("tstack-mobile://")).status, 200);
+      await assert.rejects(account(otherCookie), { status: 401 });
+      assert.equal((await account(cookie)).status, 200);
+    },
+  );
   assert.equal((await verify(otp)).status, 400);
   const previous = await requestCode();
   const latest = await requestCode();
@@ -256,7 +300,10 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
   await migrateLocal(worker, migrations);
   assert.deepEqual(
-    await restarted.prepare("SELECT id, probe FROM user").first(),
+    await restarted
+      .prepare("SELECT id, probe FROM user WHERE id = ?")
+      .bind(user.id)
+      .first(),
     { id: user.id, probe: null },
   );
   for (const to of [email, "unknown@example.com"]) {

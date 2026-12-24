@@ -1,4 +1,4 @@
-import { get } from "node:http";
+import { request } from "node:http";
 import expo from "expo/metro-config";
 import { withUniwindConfig } from "uniwind/metro";
 
@@ -6,20 +6,50 @@ const config = withUniwindConfig(expo.getDefaultConfig(import.meta.dirname), {
   cssEntryFile: "./src/global.css",
 });
 
-// Keep the Worker private and serve its health check on the Web portal origin.
+// Keep the Worker private and serve the app's endpoints on the portal origin.
 const port = process.env.ORB_API_PORT;
 if (port) {
+  const origin = new URL(process.env.EXPO_PUBLIC_API_URL).origin;
+  const routes = new Set([
+    "GET /api/health",
+    "GET /api/account",
+    "GET /api/api/auth/get-session",
+    "POST /api/api/auth/email-otp/send-verification-otp",
+    "POST /api/api/auth/sign-in/email-otp",
+    "POST /api/api/auth/sign-out",
+  ]);
   const enhance = config.server.enhanceMiddleware;
   config.server.enhanceMiddleware = (middleware, server) => {
     const metro = enhance(middleware, server);
     return (req, res, next) => {
-      if (req.method !== "GET" || req.url !== "/api/health") {
+      if (!routes.has(`${req.method} ${req.url}`)) {
         return metro(req, res, next);
       }
-      get({ host: "127.0.0.1", port, path: "/health" }, (response) => {
-        res.writeHead(response.statusCode, response.headers);
-        response.pipe(res);
-      }).on("error", () => res.writeHead(502).end());
+      if (req.method === "POST" && req.headers.origin !== origin) {
+        return res.writeHead(403).end();
+      }
+      const headers = {};
+      if (req.headers["content-type"])
+        headers["content-type"] = req.headers["content-type"];
+      if (req.method === "POST") headers.origin = `http://localhost:${port}`;
+      const cookie = req.headers.cookie
+        ?.split(/;\s*/)
+        .find((value) => value.startsWith("better-auth.session_token="));
+      if (cookie) headers.cookie = cookie;
+      const upstream = request(
+        {
+          host: "127.0.0.1",
+          port,
+          method: req.method,
+          path: req.url.slice(4),
+          headers,
+        },
+        (response) => {
+          res.writeHead(response.statusCode, response.headers);
+          response.pipe(res);
+        },
+      ).on("error", () => res.writeHead(502).end());
+      req.pipe(upstream);
     };
   };
 }

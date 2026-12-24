@@ -9,6 +9,9 @@ import {
 } from '../config.js';
 
 import type {
+  AccountGetCurrent200,
+  EffectHttpApiErrorServiceUnavailableEncoded,
+  EffectHttpApiErrorUnauthorizedEncoded,
   HealthGetHealth200
 } from './models.js';
 
@@ -56,4 +59,64 @@ export const healthGetHealth = async ( options?: RequestInit): Promise<healthGet
   }
   const data: healthGetHealthResponseSuccess['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as healthGetHealthResponseSuccess
+}
+
+
+
+export type accountGetCurrentResponse200 = {
+  data: AccountGetCurrent200
+  status: 200
+}
+
+export type accountGetCurrentResponse401 = {
+  data: EffectHttpApiErrorUnauthorizedEncoded
+  status: 401
+}
+
+export type accountGetCurrentResponse503 = {
+  data: EffectHttpApiErrorServiceUnavailableEncoded
+  status: 503
+}
+
+export type accountGetCurrentResponseSuccess = (accountGetCurrentResponse200) & {
+  headers: Headers;
+};
+export type accountGetCurrentResponseError = (accountGetCurrentResponse401 | accountGetCurrentResponse503) & {
+  headers: Headers;
+};
+
+export const getAccountGetCurrentUrl = () => {
+
+
+
+
+  return `${getApiBaseUrl()}/account`
+}
+
+export const accountGetCurrent = async ( options?: RequestInit): Promise<accountGetCurrentResponseSuccess> => {
+
+  const res = await fetch(getAccountGetCurrentUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+  if (!res.ok) {
+
+    const err: globalThis.Error & {info?: accountGetCurrentResponseError['data'], status?: number} = new globalThis.Error();
+    err.status = res.status;
+    try {
+      err.info = body ? JSON.parse(body) : {};
+    } catch (cause) {
+      Object.defineProperty(err, 'cause', { value: cause, configurable: true, writable: true });
+    }
+    throw err;
+  }
+  const data: accountGetCurrentResponseSuccess['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as accountGetCurrentResponseSuccess
 }

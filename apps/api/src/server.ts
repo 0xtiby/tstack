@@ -7,7 +7,9 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { Api } from "./api.ts";
+import { AccountHandlers } from "./features/account/account.handler.ts";
 import { authHandlers } from "./features/auth/auth.handler.ts";
 import { Auth } from "./features/auth/auth.service.ts";
 import { HealthHandlers } from "./features/health/health.handler.ts";
@@ -35,6 +37,7 @@ export const Server = Effect.gen(function* () {
   const fetch = yield* HttpRouter.toHttpEffect(
     HttpApiBuilder.layer(Api, { openapiPath: "/openapi.json" }).pipe(
       Layer.provide(HealthHandlers),
+      Layer.provide(AccountHandlers),
       Layer.provide(Http.Platform),
       Layer.merge(authHandlers(yield* Auth, allowedOrigins)),
     ),
@@ -46,6 +49,14 @@ export const Server = Effect.gen(function* () {
     allowedHeaders: ["content-type"],
     credentials: false,
   })(fetch);
+  const privateRest = HttpMiddleware.cors({
+    allowedOrigins: (origin) => allowedOrigins.includes(origin),
+    allowedMethods: ["GET", "POST"],
+    allowedHeaders: ["content-type"],
+    credentials: true,
+  })(fetch).pipe(
+    Effect.map(HttpServerResponse.setHeader("cache-control", "no-store")),
+  );
   const mcp = McpHandler.pipe(
     Effect.provide(Mcp.layer),
     Effect.provideService(Health, yield* Health),
@@ -54,7 +65,11 @@ export const Server = Effect.gen(function* () {
     fetch: Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
       // REST preflight handling must not bypass MCP's Origin and method checks.
-      return yield* request.url.split("?", 1)[0] === "/mcp" ? mcp : rest;
+      const path = request.url.split("?", 1)[0]!;
+      if (path === "/mcp") return yield* mcp;
+      return yield* path === "/account" || path.startsWith("/api/auth/")
+        ? privateRest
+        : rest;
     }),
   };
 });

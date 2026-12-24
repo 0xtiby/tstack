@@ -1,14 +1,14 @@
 # Universal app
 
-Expo Router serves Health at `/health` on iOS, Android and Web. Routes in `src/app` delegate to feature screens. `@/` resolves to `src/`.
+Expo Router keeps `/health` public on iOS, Android and Web. Put private routes under `src/app/(private)` to restore the session before rendering the requested screen. The app never navigates to a caller-supplied return URL. `@/` resolves to `src/`.
 
 Feature structure and SDK usage follow the [universal app coding standards](../../docs/coding-standards.md#universal-app).
 
 ## Verify Web in a Linux orb
 
 1. From the repository root, run `amp orb services ensure`. The API service prepares the pinned tools, installs the frozen workspace and builds the SDK before starting the local Worker. No `.env`, cloud credentials, tunnel or Mac satellite are needed.
-2. Open the **TStack Expo Web** portal printed by the command. Choose **Check API health** and expect **API status: ok**. In the browser network panel, `GET /api/health` returns `{"status":"ok"}`. Metro forwards this request to the loopback Worker on port 8787 without opening CORS.
-3. Choose **Back to Home**, edit `home.title` in `apps/app/src/i18n/en.ts` and save. Check that the heading changes without a manual reload, then undo the edit.
+2. Open `/account` on the **TStack Expo Web** portal. Enter a test email and choose **Continue with email code**. Read the latest simulated message under `apps/api/.alchemy/mail/` privately. Paste all six digits. Expect your email after sign-in and after refreshing. Sign out and check that Back cannot show it again.
+3. Visit `/health` without signing in. Expect **API status: ok**. Metro forwards the app's requests to the loopback Worker on port 8787 without opening CORS.
 
 If a cold install exceeds the readiness timeout, check `amp orb service logs api` and rerun `amp orb services ensure` after setup finishes. Use `amp orb service restart api` to rebuild the Worker after API changes.
 
@@ -41,7 +41,7 @@ If a cold install exceeds the readiness timeout, check `amp orb service logs api
    xcrun simctl openurl "$udid" 'exp+tstack-mobile://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_auto_launch=1&__expo_disable_onboarding=1'
    ```
 
-4. Tap **Check API health** on Home and expect **API status: ok**. If Expo cannot open the Simulator window after installation, check `/tmp/metro.log` for `iOS Bundled`. Use [AXe](https://github.com/cameroncooke/AXe/releases/tag/v2.3.0) on the Mac to tap without a window:
+4. Sign in with the simulated code as above. Relaunch the app and check that **My account** shows your email without another code. Tap **Check API health** on Home and expect **API status: ok**. If Expo cannot open the Simulator window after installation, check `/tmp/metro.log` for `iOS Bundled`. Use [AXe](https://github.com/cameroncooke/AXe/releases/tag/v2.3.0) on the Mac to tap without a window:
 
    ```sh
    axe tap --udid "$udid" --label 'Check API health'

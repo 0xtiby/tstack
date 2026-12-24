@@ -56,7 +56,8 @@ CORS_ALLOWED_ORIGINS='["http://localhost:8081"]' pnpm --filter @tstack/api dev
 
 - Missing configuration or `[]` grants no cross-origin browser access. CLI, MCP and native Expo calls still work. Expo Web only needs an allowed origin when it calls the API across origins. The [orb setup](../app/README.md#verify-web-in-a-linux-orb) uses a same-origin proxy.
 - Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
-- Browser CORS permits `GET`/`HEAD` and the `Content-Type` request header. Cross-origin credentials are disabled. Use a same-origin proxy for browser sign-in and set `BETTER_AUTH_URL` to the public origin.
+- `/api/auth/*` and `/account` allow credentialed `GET`/`POST` from configured origins. Serve the app and API on the same site so browsers can send the session cookie. Public routes allow `GET`/`HEAD` without credentials.
+- `GET /account` returns only the signed-in user's ID and email. `POST /api/auth/sign-out` revokes the current session. Native clients use the `tstack-mobile://` scheme and SecureStore.
 - CORS controls browser access to responses, not caller authentication or authorization. Configure a separate allowlist for each environment before an authorized cloud activation.
 
 ## Checks and contract export

@@ -1,5 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
+import { expo } from "@better-auth/expo";
 import { signInEmail } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth/minimal";
@@ -12,9 +13,14 @@ import * as Redacted from "effect/Redacted";
 import { authOptions } from "./auth.options.ts";
 import * as schema from "./generated/schema.ts";
 
+export type Principal = { id: string; email: string };
+
 export class Auth extends Context.Service<
   Auth,
   {
+    principal: (
+      headers: Headers,
+    ) => Effect.Effect<Principal | null, "unavailable", RuntimeContext>;
     handle: (
       request: Request,
       origins: readonly string[],
@@ -40,39 +46,58 @@ export class Auth extends Context.Service<
       const from = yield* Config.String("EMAIL_FROM").pipe(
         Config.withDefault(""),
       );
-      return Auth.of({
-        handle: Effect.fnUntraced(function* (request, origins) {
-          const connection = yield* db.raw;
-          const sender = yield* mail.raw;
-          if (
-            !connection ||
-            !sender ||
-            !baseURL ||
-            !from ||
-            Redacted.value(secret).length < 32
-          ) {
-            return new Response(null, { status: 503 });
+      const create = Effect.fnUntraced(function* (origins: readonly string[]) {
+        const connection = yield* db.raw;
+        const sender = yield* mail.raw;
+        if (
+          !connection ||
+          !sender ||
+          !baseURL ||
+          !from ||
+          Redacted.value(secret).length < 32
+        ) {
+          return yield* Effect.fail("unavailable" as const);
+        }
+        const ctx = yield* Cloudflare.WorkerExecutionContext;
+        const deliver = async (to: string, otp: string) => {
+          try {
+            await sender.send({ from, to, ...signInEmail(otp) });
+          } catch {
+            console.error("auth.email.delivery_failed");
           }
-          const ctx = yield* Cloudflare.WorkerExecutionContext;
-          const deliver = async (to: string, otp: string) => {
-            try {
-              await sender.send({ from, to, ...signInEmail(otp) });
-            } catch {
-              console.error("auth.email.delivery_failed");
-            }
-          };
-          const auth = betterAuth({
-            ...authOptions(async ({ email, otp }) => {
-              ctx.raw.waitUntil(deliver(email, otp));
-            }),
-            baseURL,
-            secret: Redacted.value(secret),
-            trustedOrigins: [...origins],
-            database: drizzleAdapter(drizzle(connection), {
-              provider: "sqlite",
-              schema,
-            }),
+        };
+        const options = authOptions(async ({ email, otp }) => {
+          ctx.raw.waitUntil(deliver(email, otp));
+        });
+        return betterAuth({
+          ...options,
+          plugins: [...options.plugins, expo()],
+          baseURL,
+          secret: Redacted.value(secret),
+          trustedOrigins: [...origins, "tstack-mobile://"],
+          database: drizzleAdapter(drizzle(connection), {
+            provider: "sqlite",
+            schema,
+          }),
+        });
+      });
+      return Auth.of({
+        principal: Effect.fnUntraced(function* (headers) {
+          const auth = yield* create([]);
+          const session = yield* Effect.tryPromise({
+            try: () =>
+              auth.api.getSession({ headers, query: { disableRefresh: true } }),
+            catch: () => "unavailable" as const,
           });
+          return session
+            ? { id: session.user.id, email: session.user.email }
+            : null;
+        }),
+        handle: Effect.fnUntraced(function* (request, origins) {
+          const auth = yield* create(origins).pipe(
+            Effect.orElseSucceed(() => null),
+          );
+          if (!auth) return new Response(null, { status: 503 });
           return yield* Effect.tryPromise(() => auth.handler(request)).pipe(
             Effect.orElseSucceed(() => new Response(null, { status: 500 })),
           );
