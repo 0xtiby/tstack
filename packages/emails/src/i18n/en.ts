@@ -10,3 +10,9 @@ export const verification = {
   subject: "Verify your TStack email address",
   instruction: "Enter this code to verify your email address for TStack:",
 };
+
+export const changeEmail = {
+  ...signIn,
+  subject: "Confirm your new TStack email address",
+  instruction: "Enter this code to confirm your new email address in TStack:",
+};

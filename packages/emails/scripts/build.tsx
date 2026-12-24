@@ -1,11 +1,12 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { render, toPlainText } from "@react-email/render";
-import { signIn, verification } from "../src/i18n/en.ts";
+import { changeEmail, signIn, verification } from "../src/i18n/en.ts";
 
 await mkdir("src/generated", { recursive: true });
 for (const [name, copy] of Object.entries({
   "sign-in": signIn,
   verification,
+  "change-email": changeEmail,
 })) {
   const html = await render(
     <html lang="en">

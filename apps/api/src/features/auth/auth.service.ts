@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
-import { signInEmail, verificationEmail } from "@tstack/emails";
+import { changeEmail, signInEmail, verificationEmail } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth/minimal";
 import { drizzle } from "drizzle-orm/d1";
@@ -71,7 +71,11 @@ export class Auth extends Context.Service<
         };
         const options = authOptions(async ({ email, otp, type }) => {
           const render =
-            type === "email-verification" ? verificationEmail : signInEmail;
+            type === "change-email"
+              ? changeEmail
+              : type === "email-verification"
+                ? verificationEmail
+                : signInEmail;
           ctx.raw.waitUntil(deliver(email, render(otp)));
         });
         return betterAuth({

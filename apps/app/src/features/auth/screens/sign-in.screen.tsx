@@ -1,23 +1,13 @@
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
+import { OtpInput } from "../components/otp-input";
+import { otpFeedback } from "../otp-feedback";
 
 const copy = en.auth;
-
-function feedback(
-  { code, status }: { code?: string; status: number },
-  verifying: boolean,
-) {
-  if (status === 429) return copy.limited;
-  if (status === 401) return copy.credentials;
-  if (code === "OTP_EXPIRED") return copy.expired;
-  if (code === "TOO_MANY_ATTEMPTS") return copy.locked;
-  if (status === 400 && verifying) return copy.invalid;
-  return copy.failed;
-}
 
 function Resend({
   seconds,
@@ -120,19 +110,21 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       const result = withPassword
         ? await client.emailOtp.verifyEmail({ email, otp })
         : await client.signIn.emailOtp({ email, otp });
-      return result.error ? feedback(result.error, true) : "signed-in";
+      return result.error ? otpFeedback(result.error, true) : "signed-in";
     }
     if (withPassword && (!register || sent)) {
       const { error } = await client.signIn.email({ email, password });
       if (!error) return "signed-in";
       return error.code === "EMAIL_NOT_VERIFIED"
         ? "sent"
-        : feedback(error, false);
+        : error.status === 401
+          ? copy.credentials
+          : otpFeedback(error, false);
     }
     const result = withPassword
       ? await client.signUp.email({ email, password, name: "" })
       : await client.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
-    return result.error ? feedback(result.error, false) : "sent";
+    return result.error ? otpFeedback(result.error, false) : "sent";
   }
 
   async function submit(otp?: string) {
@@ -166,24 +158,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
             {withPassword && register ? copy.verificationSent : copy.sent}{" "}
             <Text className="font-semibold text-slate-950">{email}</Text>
           </Text>
-          <TextInput
-            key="otp"
-            autoFocus
-            accessibilityLabel={copy.code}
-            autoComplete={
-              Platform.OS === "android" ? "sms-otp" : "one-time-code"
-            }
-            textContentType="oneTimeCode"
-            inputMode="numeric"
-            editable={!busy}
-            value={code}
-            onChangeText={(value) => {
-              const digits = value.replace(/\D/g, "").slice(0, 6);
-              setCode(digits);
-              if (digits.length === 6) void submit(digits);
-            }}
-            className="rounded-xl border border-slate-300 p-4 text-center text-2xl font-semibold tracking-[8px] text-slate-950"
-          />
+          <OtpInput busy={busy} code={code} setCode={setCode} submit={submit} />
           <Resend seconds={seconds} busy={busy} onPress={() => void submit()} />
         </View>
       ) : (

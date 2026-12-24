@@ -22,6 +22,8 @@ jest.mock("better-auth/client", () => ({
     emailOtp: {
       sendVerificationOtp: jest.fn(async () => ({ error: null })),
       verifyEmail: jest.fn(async () => ({ error: null })),
+      requestEmailChange: jest.fn(async () => ({ error: null })),
+      changeEmail: jest.fn(async () => ({ error: null })),
     },
     signUp: { email: jest.fn(async () => ({ error: null })) },
     signIn: {

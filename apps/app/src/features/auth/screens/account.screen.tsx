@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { use, useState } from "react";
 import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
+import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { Profile } from "../components/profile";
@@ -31,6 +32,10 @@ export function AccountScreen() {
   return (
     <Screen title={en.auth.account}>
       {account && <Profile key={account.id} account={account} />}
+      <Button
+        label={en.auth.correct}
+        onPress={() => router.push("/change-email")}
+      />
       {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
       <Pressable
         role="button"

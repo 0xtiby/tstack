@@ -102,11 +102,15 @@ test("email sign-in on the bundled Worker", async (t) => {
     post("email-otp/send-verification-otp", { email: to, type: "sign-in" });
   const verify = (otp: string) => post("sign-in/email-otp", { email, otp });
   const seen = new Set<string>();
-  async function requestCode(to = email) {
-    const response = await send(to);
+  async function requestCode(
+    to = email,
+    delivery = send(to),
+    instruction?: string,
+  ) {
+    const response = await delivery;
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true });
-    return readCode();
+    return readCode(instruction);
   }
   async function readCode(instruction = "sign in to TStack") {
     for (let i = 0; i < 100; i++) {
@@ -462,6 +466,131 @@ test("email sign-in on the bundled Worker", async (t) => {
         (await post("sign-in/email", { email, password })).status,
         401,
       );
+    },
+  );
+  await t.test(
+    "changing a passwordless account requires both inboxes",
+    async () => {
+      const original = "before@example.com";
+      const newEmail = "after@example.com";
+      async function loginAs(address: string) {
+        const result = await post("sign-in/email-otp", {
+          email: address,
+          otp: await requestCode(address),
+        });
+        const token = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(token);
+        return { token, id: ((await result.json()) as Session).user.id };
+      }
+      const owner = await loginAs(original);
+      const account = async () =>
+        (await accountGetCurrent({ headers: { cookie: owner.token } })).data;
+      const change = (path: string, body: object, token = owner.token) =>
+        worker.dispatchFetch(`http://api/api/auth/${path}`, {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://api",
+            "cf-connecting-ip": `203.0.113.${++client}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+      const currentCode = () =>
+        requestCode(
+          original,
+          change("email-otp/send-verification-otp", {
+            email: original,
+            type: "email-verification",
+          }),
+          "verify your email",
+        );
+      const request = (otp?: string, target = newEmail) =>
+        change("email-otp/request-email-change", { newEmail: target, otp });
+      const confirm = (otp: string) =>
+        change("email-otp/change-email", { newEmail, otp });
+      assert.equal((await change("change-email", { newEmail })).status, 404);
+      assert.equal(
+        (
+          await change("email-otp/send-verification-otp", {
+            type: "change-email",
+            email: newEmail,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await change(
+            "email-otp/request-email-change",
+            { newEmail, otp: "123456" },
+            "",
+          )
+        ).status,
+        401,
+      );
+      const expire = () =>
+        db
+          .prepare(
+            "UPDATE verification SET expires_at = 0 WHERE identifier IN (?, ?)",
+          )
+          .bind(
+            `email-verification-otp-${original}`,
+            `change-email-otp-${owner.id}:${newEmail}`,
+          )
+          .run();
+      const expiredCurrent = await currentCode();
+      await expire();
+      assert.equal((await request(expiredCurrent)).status, 400);
+      const taken = await request(await currentCode(), email);
+      assert.equal(taken.status, 200);
+      assert.deepEqual(await taken.json(), { success: true });
+      assert.deepEqual(await account(), { id: owner.id, email: original });
+      const expiredNew = await requestCode(
+        newEmail,
+        request(await currentCode()),
+        "confirm your new email address",
+      );
+      await expire();
+      assert.equal((await confirm(expiredNew)).status, 400);
+      const abandoned = await requestCode(
+        newEmail,
+        request(await currentCode()),
+        "confirm your new email address",
+      );
+      const replaced = await currentCode();
+      assert.equal((await confirm(abandoned)).status, 400);
+      const first = await currentCode();
+      assert.equal((await request(replaced)).status, 400);
+      assert.equal((await request()).status, 400);
+      assert.equal((await confirm(first)).status, 400);
+      const second = await requestCode(
+        newEmail,
+        request(first),
+        "confirm your new email address",
+      );
+      assert.notEqual(first, second);
+      assert.equal((await request(first)).status, 400);
+      assert.equal(
+        (
+          await change(
+            "email-otp/change-email",
+            { newEmail, otp: second },
+            cookie,
+          )
+        ).status,
+        400,
+      );
+      assert.equal((await confirm(first)).status, 400);
+      assert.deepEqual(await account(), { id: owner.id, email: original });
+      assert.equal((await confirm(second)).status, 200);
+      assert.deepEqual(await account(), { id: owner.id, email: newEmail });
+      const fresh = await loginAs(newEmail);
+      const former = await loginAs(original);
+      assert.equal(fresh.id, owner.id);
+      assert.notEqual(former.id, owner.id);
+      for (const { token } of [owner, fresh, former])
+        assert.equal((await change("sign-out", {}, token)).status, 200);
     },
   );
   await t.test(

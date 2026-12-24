@@ -1,4 +1,9 @@
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+} from "better-auth/api";
+import { generateRandomString } from "better-auth/crypto";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
 
 export function requirePasswordComplexity(password: string) {
@@ -50,7 +55,26 @@ export const authOptions = (
         ctx.path === "/email-otp/send-verification-otp" &&
         ctx.body?.type !== "sign-in"
       ) {
-        throw new APIError("BAD_REQUEST");
+        const session = await getSessionFromCtx(ctx);
+        if (
+          ctx.body?.type !== "email-verification" ||
+          !session ||
+          session.user.email !== ctx.body.email
+        )
+          throw new APIError("BAD_REQUEST");
+        // Email OTP rotates per destination. Restarting must also retire abandoned destinations.
+        const prefix = `change-email-otp-${session.user.id}:`;
+        await ctx.context.adapter.deleteMany({
+          model: "verification",
+          where: [
+            { field: "identifier", operator: "gte", value: prefix },
+            {
+              field: "identifier",
+              operator: "lt",
+              value: `${prefix}\u{10ffff}`,
+            },
+          ],
+        });
       }
     }),
   },
@@ -58,6 +82,15 @@ export const authOptions = (
     emailOTP({
       overrideDefaultEmailVerification: true,
       otpLength: 6,
+      changeEmail: { enabled: true, verifyCurrentEmail: true },
+      generateOTP({ type }, ctx) {
+        if (type !== "change-email") return undefined;
+        let code: string;
+        do {
+          code = generateRandomString(6, "0-9");
+        } while (code === ctx?.body?.otp);
+        return code;
+      },
       expiresIn: 300,
       allowedAttempts: 3,
       rateLimit: { max: 3, window: 60 },

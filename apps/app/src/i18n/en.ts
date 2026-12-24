@@ -10,6 +10,17 @@ export const en = {
     save: "Save changes",
     saved: "Name saved.",
     saveError: "Couldn’t save your name. Try again.",
+    newEmail: "New email address",
+    differentEmail: "Enter a different email address.",
+    changeHint: (email: string) =>
+      `First verify ${email}, then confirm your new address. Your current address stays active until you finish.`,
+    startChange: "Send code to current address",
+    currentProof: "Verify current email",
+    newProof: "Confirm new email",
+    newHint: (email: string) =>
+      `If ${email} is available, enter the six-digit code sent there. To request another code, verify your current address again.`,
+    restart: "Restart with a new code",
+    cancel: "Cancel",
     logout: "Sign out",
     logoutError: "Couldn’t sign out. Please try again.",
     signIn: "Sign in",
