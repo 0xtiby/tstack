@@ -2,7 +2,12 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { expo } from "@better-auth/expo";
 import { requireMcpAuth } from "@better-auth/mcp";
-import { changeEmail, signInEmail, verificationEmail } from "@tstack/emails";
+import {
+  changeEmail,
+  resetPasswordEmail,
+  signInEmail,
+  verificationEmail,
+} from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
@@ -103,12 +108,12 @@ export class Auth extends Context.Service<
         };
         const options = authOptions(
           async ({ email, otp, type }) => {
-            const render =
-              type === "change-email"
-                ? changeEmail
-                : type === "email-verification"
-                  ? verificationEmail
-                  : signInEmail;
+            const render = {
+              "change-email": changeEmail,
+              "email-verification": verificationEmail,
+              "forget-password": resetPasswordEmail,
+              "sign-in": signInEmail,
+            }[type];
             ctx.raw.waitUntil(deliver(email, render(otp)));
           },
           new URL(baseURL).origin,

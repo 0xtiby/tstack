@@ -10,7 +10,7 @@ export function OtpInput({
   busy: boolean;
   code: string;
   setCode: (value: string) => void;
-  submit: (otp: string) => void;
+  submit?: (otp: string) => void;
 }) {
   return (
     <TextInput
@@ -24,7 +24,7 @@ export function OtpInput({
       onChangeText={(value) => {
         const digits = value.replace(/\D/g, "").slice(0, 6);
         setCode(digits);
-        if (digits.length === 6) submit(digits);
+        if (digits.length === 6) submit?.(digits);
       }}
       className="rounded-xl border border-slate-300 p-4 text-center text-2xl font-semibold tracking-[8px] text-slate-950"
     />

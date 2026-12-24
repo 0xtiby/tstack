@@ -16,3 +16,9 @@ export const changeEmail = {
   subject: "Confirm your new TStack email address",
   instruction: "Enter this code to confirm your new email address in TStack:",
 };
+
+export const resetPassword = {
+  ...signIn,
+  subject: "Your TStack password reset code",
+  instruction: "Enter this code to reset your TStack password:",
+};

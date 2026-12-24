@@ -32,6 +32,7 @@ export const authOptions = (
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
+    revokeSessionsOnPasswordReset: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
   },
@@ -61,8 +62,15 @@ export const authOptions = (
         if (target?.session.userId !== current.user.id)
           throw new APIError("FORBIDDEN");
       }
-      if (ctx.path === "/sign-up/email")
+      if (
+        ctx.path === "/sign-up/email" ||
+        ctx.path === "/email-otp/reset-password"
+      )
         requirePasswordComplexity(ctx.body.password);
+      if (ctx.path === "/change-password") {
+        requirePasswordComplexity(ctx.body.newPassword);
+        ctx.body.revokeOtherSessions = true;
+      }
       if (
         ctx.path === "/update-user" &&
         (typeof ctx.body?.name !== "string" ||

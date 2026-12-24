@@ -47,6 +47,22 @@ export const en = {
     usePassword: "Use a password",
     useCode: "Use an email code instead",
     password: "Password",
+    forgot: "Forgot password?",
+    resetPassword: "Set or reset password",
+    changePassword: "Change password",
+    currentPassword: "Current password",
+    newPassword: "New password",
+    savePassword: "Save password",
+    sendReset: "Send reset code",
+    resetHint: (email: string) =>
+      `We’ll send a code to ${email}. Saving a password signs you out on every device.`,
+    resetSent: (email: string) =>
+      `If ${email} has an account, enter the six-digit reset code sent there.`,
+    changePasswordHint:
+      "You’ll stay signed in here. Other devices will be signed out.",
+    passwordChanged: "Password changed. Other devices are signed out.",
+    wrongPassword: "Check your current password or reset it by email.",
+    noPassword: "Use Set or reset password to create your first password.",
     confirm: "Confirm password",
     passwordSignIn: "Sign in with password",
     sendVerification: "Send verification code",

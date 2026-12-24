@@ -78,12 +78,14 @@ test("email sign-in on the bundled Worker", async (t) => {
     body: object,
     ip = `203.0.113.${++client}`,
     index = client,
+    cookie?: string,
   ) => {
     const response = await worker.dispatchFetch(
       `http://localhost/api/auth/${path}`,
       {
         method: "POST",
         headers: {
+          ...(cookie && { cookie }),
           "MF-Route-Override": index % 2 ? "replica" : "api",
           origin: "http://localhost",
           "content-type": "application/json",
@@ -557,6 +559,110 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal(
         (await post("sign-in/email", { email, password })).status,
         401,
+      );
+    },
+  );
+  await t.test(
+    "password resets end all sessions and changes renew only the caller",
+    async () => {
+      const email = "reset@example.com";
+      const login = async (password?: string) => {
+        const response = password
+          ? await post("sign-in/email", { email, password })
+          : await post("sign-in/email-otp", {
+              email,
+              otp: await requestCode(email),
+            });
+        const cookie = response.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(cookie);
+        return { cookie, id: ((await response.json()) as Session).user.id };
+      };
+      const account = (cookie: string) =>
+        accountGetCurrent({ headers: { cookie } });
+      const owner = await login();
+      let device = owner;
+      const request = (email: string) =>
+        post("email-otp/request-password-reset", { email });
+      const missing = "missing@example.com";
+      const unknown = await request(missing);
+      assert.equal(unknown.status, 200);
+      assert.deepEqual(await unknown.json(), {
+        success: true,
+      });
+      assert.equal(
+        (
+          await post("email-otp/reset-password", {
+            email: missing,
+            otp: "012345",
+            password: "ABCDEF1!",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        await db
+          .prepare("SELECT id FROM user WHERE email = ?")
+          .bind(missing)
+          .first(),
+        null,
+      );
+      const invalid = [
+        "ABCDE1!",
+        "A1!".padEnd(129, "X"),
+        "abcdef1!",
+        "ABCDEFG!",
+        "ABCDEF1 ",
+      ];
+      for (const password of ["ABCDEF1!", "X1!".padEnd(128, "X")]) {
+        const other = await login();
+        const otp = await requestCode(
+          email,
+          request(email),
+          "reset your TStack password",
+        );
+        const reset = (password: string) =>
+          post("email-otp/reset-password", { email, otp, password });
+        for (const weak of invalid)
+          assert.equal((await reset(weak)).status, 400);
+        assert.equal((await reset(password)).status, 200);
+        assert.equal((await reset("REUSED1!")).status, 400);
+        await assert.rejects(account(device.cookie), { status: 401 });
+        await assert.rejects(account(other.cookie), { status: 401 });
+        device = await login(password);
+        assert.equal(device.id, owner.id);
+      }
+      let current = "X1!".padEnd(128, "X");
+      for (const [next, revokeOtherSessions] of [
+        ["CHANGE1!", undefined],
+        ["A2!".padEnd(128, "X"), false],
+      ] as const) {
+        const other = await login(current);
+        const change = (newPassword: string, currentPassword = current) =>
+          post(
+            "change-password",
+            { currentPassword, newPassword, revokeOtherSessions },
+            undefined,
+            undefined,
+            device.cookie,
+          );
+        for (const weak of invalid)
+          assert.equal((await change(weak)).status, 400);
+        assert.equal((await change(next, "incorrect")).status, 400);
+        assert.equal((await account(other.cookie)).data.id, owner.id);
+        const result = await change(next);
+        assert.equal(result.status, 200);
+        const cookie = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(cookie);
+        await assert.rejects(account(device.cookie), { status: 401 });
+        await assert.rejects(account(other.cookie), { status: 401 });
+        assert.equal((await account(cookie)).data.id, owner.id);
+        device = { cookie, id: owner.id };
+        current = next;
+      }
+      assert.equal(
+        (await post("sign-out", {}, undefined, undefined, device.cookie))
+          .status,
+        200,
       );
     },
   );

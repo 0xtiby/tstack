@@ -5,9 +5,12 @@ import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { OtpInput } from "../components/otp-input";
+import { passwordError, PasswordInput } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
+import { PasswordScreen } from "./password.screen";
 
 const copy = en.auth;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Resend({
   seconds,
@@ -31,48 +34,8 @@ function Resend({
   );
 }
 
-function passwordRules(password: string) {
-  return [
-    [copy.length, password.length >= 8 && password.length <= 128],
-    [copy.uppercase, /\p{Lu}/u.test(password)],
-    [copy.digit, /\d/.test(password)],
-    [copy.special, /[\p{P}\p{S}]/u.test(password)],
-  ] as const;
-}
-
-function PasswordInput({
-  label,
-  value,
-  onChange,
-  busy,
-  register,
-  onSubmit,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  busy: boolean;
-  register: boolean;
-  onSubmit?: () => void;
-}) {
-  return (
-    <>
-      <Text className="mb-2 mt-4 font-medium text-slate-700">{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        autoComplete={register ? "new-password" : "current-password"}
-        secureTextEntry
-        editable={!busy}
-        value={value}
-        onChangeText={onChange}
-        onSubmitEditing={onSubmit}
-        className="rounded-xl border border-slate-300 p-3 text-base text-slate-950"
-      />
-    </>
-  );
-}
-
 export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
+  const [recover, setRecover] = useState(false);
   const [register, setRegister] = useState(false);
   const [withPassword, setWithPassword] = useState(false);
   const [password, setPassword] = useState("");
@@ -96,12 +59,10 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   function validationError(address: string) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) return copy.invalidEmail;
+    if (!emailPattern.test(address)) return copy.invalidEmail;
     if (!withPassword) return;
     if (!register) return password ? undefined : copy.credentials;
-    if (passwordRules(password).some(([, valid]) => !valid))
-      return copy.requirements;
-    if (password !== confirmation) return copy.mismatch;
+    return passwordError(password, confirmation);
   }
 
   async function authenticate(email: string, otp?: string) {
@@ -150,6 +111,14 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       setBusy(false);
     }
   }
+  if (recover)
+    return (
+      <PasswordScreen
+        email={email.trim()}
+        mode="reset"
+        onBack={() => setRecover(false)}
+      />
+    );
   return (
     <Screen title={sent ? copy.verify : register ? copy.register : copy.signIn}>
       {sent ? (
@@ -183,7 +152,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
             <>
               <PasswordInput
                 label={copy.password}
-                register={register}
+                kind={register ? "new" : "current"}
                 busy={busy}
                 value={password}
                 onChange={(value) => {
@@ -192,32 +161,33 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
                 }}
                 onSubmit={register ? undefined : () => void submit()}
               />
-              {register && (
-                <>
-                  <View className="mt-3 gap-1" accessibilityLiveRegion="polite">
-                    {passwordRules(password).map(([label, valid]) => (
-                      <Text
-                        key={label}
-                        className={
-                          valid ? "text-emerald-700" : "text-slate-600"
-                        }
-                      >
-                        {valid ? "✓" : "○"} {label}
-                      </Text>
-                    ))}
-                  </View>
-                  <PasswordInput
-                    label={copy.confirm}
-                    register
-                    busy={busy}
-                    value={confirmation}
-                    onChange={(value) => {
-                      setConfirmation(value);
-                      setError("");
-                    }}
-                    onSubmit={() => void submit()}
-                  />
-                </>
+              {register ? (
+                <PasswordInput
+                  label={copy.confirm}
+                  kind="confirm"
+                  busy={busy}
+                  value={confirmation}
+                  onChange={(value) => {
+                    setConfirmation(value);
+                    setError("");
+                  }}
+                  onSubmit={() => void submit()}
+                />
+              ) : (
+                <Pressable
+                  role="button"
+                  disabled={busy}
+                  onPress={() => {
+                    clearPassword();
+                    if (!emailPattern.test(email.trim()))
+                      return setError(copy.invalidEmail);
+                    setRecover(true);
+                  }}
+                >
+                  <Text className="pt-3 font-semibold text-indigo-700">
+                    {copy.forgot}
+                  </Text>
+                </Pressable>
               )}
             </>
           )}

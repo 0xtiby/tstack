@@ -8,10 +8,12 @@ import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { Profile } from "../components/profile";
 import { CurrentAccount } from "../session-gate";
+import { PasswordScreen } from "./password.screen";
 
 export function AccountScreen() {
   const account = use(CurrentAccount);
   const client = useQueryClient();
+  const [mode, setMode] = useState<"change" | "reset" | null>(null);
   const [status, setStatus] = useState<"ready" | "busy" | "error">("ready");
   async function signOut() {
     if (status === "busy") return;
@@ -29,6 +31,15 @@ export function AccountScreen() {
       setStatus("error");
     }
   }
+  if (account && mode)
+    return (
+      <PasswordScreen
+        key={account.id}
+        email={account.email}
+        mode={mode}
+        onBack={() => setMode(null)}
+      />
+    );
   return (
     <Screen title={en.auth.account}>
       {account && <Profile key={account.id} account={account} />}
@@ -40,6 +51,11 @@ export function AccountScreen() {
         label={en.auth.correct}
         onPress={() => router.push("/change-email")}
       />
+      <Button
+        label={en.auth.changePassword}
+        onPress={() => setMode("change")}
+      />
+      <Button label={en.auth.resetPassword} onPress={() => setMode("reset")} />
       {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
       <Pressable
         role="button"
