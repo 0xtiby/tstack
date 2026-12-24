@@ -1,4 +1,12 @@
 services:
+  emails:
+    command: .amp/tools/node_modules/.bin/node scripts/mailbox.ts
+    env:
+      WEB_URL: ${services.web.publicURL}
+    portal:
+      url: /
+      title: Emails
+      review: false
   api:
     command: >-
       PATH="$PWD/.amp/tools/node_modules/.bin:$PATH"
