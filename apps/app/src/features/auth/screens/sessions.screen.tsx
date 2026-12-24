@@ -12,6 +12,7 @@ const copy = en.sessions;
 
 function browser(agent: string | null | undefined) {
   if (!agent) return copy.unknown;
+  if (/^tstack\/\S+ CFNetwork\//i.test(agent)) return copy.ios;
   if (/Edg(A|iOS)?\//.test(agent)) return "Edge";
   if (/OPR\//.test(agent)) return "Opera";
   if (/Firefox\/|FxiOS\//.test(agent)) return "Firefox";
@@ -40,7 +41,7 @@ export function SessionsScreen() {
         throw new Error();
       }
       if (!data) throw new Error();
-      return data.toSorted(
+      return [...data].sort(
         (a, b) =>
           Number(b.id === account.sessionId) -
           Number(a.id === account.sessionId),

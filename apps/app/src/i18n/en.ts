@@ -105,6 +105,7 @@ export const en = {
   sessions: {
     title: "Active sessions",
     current: "This device",
+    ios: "TStack for iOS",
     unknown: "Unknown device",
     loading: "Checking devices…",
     empty: "No other devices are signed in.",
