@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { use, useState } from "react";
-import { Text } from "react-native";
+import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
-import { Button } from "@/components/ui/button";
 import { en } from "@/i18n/en";
 import { auth } from "@/lib/auth";
+import { Profile } from "../components/profile";
 import { CurrentAccount } from "../session-gate";
 
 export function AccountScreen() {
@@ -30,12 +30,18 @@ export function AccountScreen() {
   }
   return (
     <Screen title={en.auth.account}>
-      <Text className="text-base text-slate-600">{account?.email}</Text>
+      {account && <Profile key={account.id} account={account} />}
       {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
-      <Button
-        label={status === "busy" ? en.auth.busy : en.auth.logout}
+      <Pressable
+        role="button"
+        disabled={status === "busy"}
         onPress={signOut}
-      />
+        className="mt-5 min-h-12 justify-center border-t border-slate-200 pt-3"
+      >
+        <Text className="text-base font-semibold text-indigo-700">
+          {status === "busy" ? en.auth.busy : en.auth.logout}
+        </Text>
+      </Pressable>
     </Screen>
   );
 }

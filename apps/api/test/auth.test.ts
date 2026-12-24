@@ -212,6 +212,65 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.deepEqual(await stale.json(), await other.json());
   const next = await verify(latest);
   assert.equal(((await next.json()) as Session).user.id, user.id);
+  await t.test(
+    "only the signed-in profile changes across devices",
+    async () => {
+      const device = next.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(device && device !== cookie);
+      const update = (body: object, token = cookie) =>
+        worker.dispatchFetch("http://api/api/auth/update-user", {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://api",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+      const read = async (token: string) => {
+        const response = await worker.dispatchFetch(
+          "http://api/api/auth/get-session",
+          {
+            headers: { cookie: token },
+          },
+        );
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        return ((await response.json()) as Session).user.name;
+      };
+      assert.equal((await update({ name: "Ada Lovelace" })).status, 200);
+      assert.equal(await read(device), "Ada Lovelace");
+      assert.equal((await update({ name: "Anonymous" }, "")).status, 401);
+      const strangerEmail = "stranger@example.com";
+      const stranger = await post("sign-in/email-otp", {
+        email: strangerEmail,
+        otp: await requestCode(strangerEmail),
+      });
+      const token = stranger.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(token);
+      assert.equal(await read(token), "");
+      assert.equal(
+        (await update({ id: user.id, name: "Wrong" }, token)).status,
+        400,
+      );
+      const logout = await worker.dispatchFetch(
+        "http://api/api/auth/sign-out",
+        {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://api",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        },
+      );
+      assert.equal(logout.status, 200);
+      assert.equal((await update({ image: "photo" })).status, 400);
+      assert.equal(await read(cookie), "Ada Lovelace");
+      assert.equal((await update({ name: "" }, device)).status, 200);
+      assert.equal(await read(cookie), "");
+    },
+  );
   const locked = await requestCode();
   for (let i = 0; i < 3; i++)
     assert.equal(

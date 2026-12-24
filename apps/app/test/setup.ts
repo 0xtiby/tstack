@@ -13,7 +13,7 @@ jest.mock("better-auth/client", () => ({
   createAuthClient: () => ({
     getSession: jest.fn(async () => ({
       data: {
-        user: { id: "1" },
+        user: { id: "1", name: "" },
         session: { expiresAt: new Date(Date.now() + 60000) },
       },
       error: null,

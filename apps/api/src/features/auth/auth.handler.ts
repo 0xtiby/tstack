@@ -20,6 +20,7 @@ export const authHandlers = (
   return Layer.mergeAll(
     HttpRouter.add("POST", "/api/auth/email-otp/send-verification-otp", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email-otp", handle),
+    HttpRouter.add("POST", "/api/auth/update-user", handle),
     HttpRouter.add("POST", "/api/auth/sign-out", handle),
     HttpRouter.add("GET", "/api/auth/get-session", handle),
   );

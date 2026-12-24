@@ -17,6 +17,13 @@ export const authOptions = (
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (
+        ctx.path === "/update-user" &&
+        (typeof ctx.body?.name !== "string" ||
+          Object.keys(ctx.body).length !== 1)
+      ) {
+        throw new APIError("BAD_REQUEST");
+      }
+      if (
         ctx.path === "/email-otp/send-verification-otp" &&
         ctx.body?.type !== "sign-in"
       ) {

@@ -9,7 +9,9 @@ import { auth } from "@/lib/auth";
 import { configurationError } from "@/lib/sdk";
 import { SignInScreen } from "./screens/sign-in.screen";
 
-export const CurrentAccount = createContext<AccountGetCurrent200 | null>(null);
+export const CurrentAccount = createContext<
+  (AccountGetCurrent200 & { name: string }) | null
+>(null);
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const client = useQueryClient();
@@ -32,8 +34,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
             };
       try {
         const { data } = await accountGetCurrent({ ...credentials, signal });
+        if (data.id !== result.data.user.id) throw new Error();
         return {
-          account: data,
+          account: { ...data, name: result.data.user.name.trim() },
           expiresAt: new Date(result.data.session.expiresAt).getTime(),
         };
       } catch (error) {
