@@ -41,6 +41,8 @@ if (port) {
       }
       const headers = {};
       if (req.headers.accept) headers.accept = req.headers.accept;
+      if (req.headers["user-agent"])
+        headers["user-agent"] = req.headers["user-agent"];
       if (req.headers["content-type"])
         headers["content-type"] = req.headers["content-type"];
       if (req.method === "POST") headers.origin = `http://localhost:${port}`;
