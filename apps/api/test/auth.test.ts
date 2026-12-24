@@ -800,6 +800,22 @@ test("email sign-in on the bundled Worker", async (t) => {
         ["email-otp/send-verification-otp", { type: "sign-in" }, 200],
         ["sign-in/email-otp", { otp: "000000" }, 400],
         ["email-otp/verify-email", { otp: "000000" }, 400],
+        ["email-otp/request-password-reset", {}, 200],
+        [
+          "email-otp/reset-password",
+          { otp: "000000", password: "NEWPASS1!" },
+          400,
+        ],
+        [
+          "email-otp/request-email-change",
+          { newEmail: "new@example.com", otp: "000000" },
+          401,
+        ],
+        [
+          "email-otp/change-email",
+          { newEmail: "new@example.com", otp: "000000" },
+          401,
+        ],
         ["sign-up/email", { name: "", password: "weak" }, 400],
         ["sign-in/email", { password: "wrong" }, 401],
       ] as const;
