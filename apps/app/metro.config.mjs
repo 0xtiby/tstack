@@ -23,6 +23,8 @@ if (port) {
     "POST /api/api/auth/email-otp/verify-email",
     "POST /api/api/auth/email-otp/request-email-change",
     "POST /api/api/auth/email-otp/change-email",
+    "POST /api/api/auth/oauth2/public-client-prelogin",
+    "POST /api/api/auth/oauth2/consent",
     "POST /api/api/auth/email-otp/send-verification-otp",
     "POST /api/api/auth/sign-in/email-otp",
     "POST /api/api/auth/sign-out",
@@ -38,6 +40,7 @@ if (port) {
         return res.writeHead(403).end();
       }
       const headers = {};
+      if (req.headers.accept) headers.accept = req.headers.accept;
       if (req.headers["content-type"])
         headers["content-type"] = req.headers["content-type"];
       if (req.method === "POST") headers.origin = `http://localhost:${port}`;

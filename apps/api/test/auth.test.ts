@@ -16,13 +16,14 @@ import { Miniflare } from "miniflare";
 import { build } from "../scripts/build.ts";
 import { migrateLocal } from "../scripts/migrate-local.ts";
 import { compatibility } from "../src/worker-config.ts";
+import { checkDelegation } from "./oauth.ts";
 
 type Session = { user: { id: string; emailVerified: boolean; name: string } };
 
 test("email sign-in on the bundled Worker", async (t) => {
   const dir = await mkdtemp(".alchemy-auth-");
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await build("src/worker.ts", dir);
+  await build("test/fixtures/oauth-worker.ts", dir);
   const contents = await readFile(`${dir}/worker.js`, "utf8");
   assert.ok(
     !/react-dom|react\.transitional\.element|renderToStaticMarkup|@react-email/.test(
@@ -53,7 +54,7 @@ test("email sign-in on the bundled Worker", async (t) => {
                   type: "text",
                   value: secret,
                 },
-                BETTER_AUTH_URL: { type: "text", value: "http://api" },
+                BETTER_AUTH_URL: { type: "text", value: "http://localhost" },
                 EMAIL_FROM: { type: "text", value: from },
               },
               manifest: {
@@ -78,20 +79,23 @@ test("email sign-in on the bundled Worker", async (t) => {
     ip = `203.0.113.${++client}`,
     index = client,
   ) => {
-    const response = await worker.dispatchFetch(`http://api/api/auth/${path}`, {
-      method: "POST",
-      headers: {
-        "MF-Route-Override": index % 2 ? "replica" : "api",
-        origin: "http://api",
-        "content-type": "application/json",
-        "cf-connecting-ip": ip,
-        "user-agent": `Device/${index}`,
-        "x-forwarded-for": `198.51.100.${index}`,
-        "x-real-ip": `198.51.100.${index}`,
-        forwarded: `for=198.51.100.${index}`,
+    const response = await worker.dispatchFetch(
+      `http://localhost/api/auth/${path}`,
+      {
+        method: "POST",
+        headers: {
+          "MF-Route-Override": index % 2 ? "replica" : "api",
+          origin: "http://localhost",
+          "content-type": "application/json",
+          "cf-connecting-ip": ip,
+          "user-agent": `Device/${index}`,
+          "x-forwarded-for": `198.51.100.${index}`,
+          "x-real-ip": `198.51.100.${index}`,
+          forwarded: `for=198.51.100.${index}`,
+        },
+        body: JSON.stringify(body),
       },
-      body: JSON.stringify(body),
-    });
+    );
     if (!response.ok || path === "email-otp/send-verification-otp") {
       assert.ok(!response.headers.has("set-cookie"));
       publicResponses.push(
@@ -145,6 +149,14 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.equal(unavailable.status, 500);
   assert.equal(await unavailable.text(), "");
   const db = await migrateLocal(worker);
+  const metadata = await worker.dispatchFetch(
+    "http://localhost/.well-known/oauth-protected-resource/mcp",
+  );
+  assert.equal(metadata.status, 200);
+  assert.equal(
+    ((await metadata.json()) as { resource: string }).resource,
+    "http://localhost/mcp",
+  );
   const otp = await requestCode();
   assert.equal(await db.prepare("SELECT id FROM user").first(), null);
   const row = await db
@@ -167,7 +179,7 @@ test("email sign-in on the bundled Worker", async (t) => {
   const cookie = login.headers.get("set-cookie")?.split(";")[0];
   assert.ok(cookie);
   const session = await worker.dispatchFetch(
-    "http://api/api/auth/get-session",
+    "http://localhost/api/auth/get-session",
     { headers: { cookie } },
   );
   const initial = (await session.json()) as Session & {
@@ -190,6 +202,20 @@ test("email sign-in on the bundled Worker", async (t) => {
       });
       const otherCookie = other.headers.get("set-cookie")?.split(";")[0];
       assert.ok(otherCookie);
+      await accounts.test(
+        "MCP delegation, business permissions and rotation",
+        async () => {
+          await checkDelegation(
+            worker,
+            db,
+            cookie,
+            otherCookie,
+            email,
+            otherEmail,
+            secret,
+          );
+        },
+      );
       const [first, second] = await Promise.all([
         account(cookie),
         account(otherCookie),
@@ -205,7 +231,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         async () => {
           const list = async (cookie: string) => {
             const response = await worker.dispatchFetch(
-              "http://api/api/auth/list-sessions",
+              "http://localhost/api/auth/list-sessions",
               { headers: { cookie } },
             );
             assert.equal(response.status, 200);
@@ -219,12 +245,12 @@ test("email sign-in on the bundled Worker", async (t) => {
           };
           const revoke = (token?: string) =>
             worker.dispatchFetch(
-              `http://api/api/auth/${token ? "revoke-session" : "revoke-other-sessions"}`,
+              `http://localhost/api/auth/${token ? "revoke-session" : "revoke-other-sessions"}`,
               {
                 method: "POST",
                 headers: {
                   cookie,
-                  origin: "http://api",
+                  origin: "http://localhost",
                   "content-type": "application/json",
                 },
                 body: JSON.stringify({ token }),
@@ -261,7 +287,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         },
       );
       const signOut = (origin: string) =>
-        worker.dispatchFetch("http://api/api/auth/sign-out", {
+        worker.dispatchFetch("http://localhost/api/auth/sign-out", {
           method: "POST",
           headers: {
             cookie: otherCookie,
@@ -296,18 +322,18 @@ test("email sign-in on the bundled Worker", async (t) => {
       const device = next.headers.get("set-cookie")?.split(";")[0];
       assert.ok(device && device !== cookie);
       const update = (body: object, token = cookie) =>
-        worker.dispatchFetch("http://api/api/auth/update-user", {
+        worker.dispatchFetch("http://localhost/api/auth/update-user", {
           method: "POST",
           headers: {
             cookie: token,
-            origin: "http://api",
+            origin: "http://localhost",
             "content-type": "application/json",
           },
           body: JSON.stringify(body),
         });
       const read = async (token: string) => {
         const response = await worker.dispatchFetch(
-          "http://api/api/auth/get-session",
+          "http://localhost/api/auth/get-session",
           {
             headers: { cookie: token },
           },
@@ -331,12 +357,12 @@ test("email sign-in on the bundled Worker", async (t) => {
         400,
       );
       const logout = await worker.dispatchFetch(
-        "http://api/api/auth/sign-out",
+        "http://localhost/api/auth/sign-out",
         {
           method: "POST",
           headers: {
             cookie: token,
-            origin: "http://api",
+            origin: "http://localhost",
             "content-type": "application/json",
           },
           body: "{}",
@@ -552,11 +578,11 @@ test("email sign-in on the bundled Worker", async (t) => {
       const account = async () =>
         (await accountGetCurrent({ headers: { cookie: owner.token } })).data;
       const change = (path: string, body: object, token = owner.token) =>
-        worker.dispatchFetch(`http://api/api/auth/${path}`, {
+        worker.dispatchFetch(`http://localhost/api/auth/${path}`, {
           method: "POST",
           headers: {
             cookie: token,
-            origin: "http://api",
+            origin: "http://localhost",
             "cf-connecting-ip": `203.0.113.${++client}`,
             "content-type": "application/json",
           },
@@ -788,7 +814,9 @@ test("email sign-in on the bundled Worker", async (t) => {
         );
       };
       const get = (path: string) =>
-        worker.dispatchFetch(`http://api${path}`, { headers: { cookie } });
+        worker.dispatchFetch(`http://localhost${path}`, {
+          headers: { cookie },
+        });
       const expiry = async () => {
         const response = await get("/api/auth/get-session");
         const result = (await response.json()) as typeof initial;

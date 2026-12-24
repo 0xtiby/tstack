@@ -58,7 +58,8 @@ export const Server = Effect.gen(function* () {
     Effect.map(HttpServerResponse.setHeader("cache-control", "no-store")),
   );
   const mcp = McpHandler.pipe(
-    Effect.provide(Mcp.layer),
+    Effect.provideService(Mcp, yield* Mcp),
+    Effect.provideService(Auth, yield* Auth),
     Effect.provideService(Health, yield* Health),
   );
   return {

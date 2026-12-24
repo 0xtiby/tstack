@@ -1,7 +1,23 @@
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+
+export async function messageBody(response: {
+  headers: Pick<Headers, "get">;
+  text(): Promise<string>;
+  json(): Promise<unknown>;
+}) {
+  if (!response.headers.get("content-type")?.startsWith("text/event-stream"))
+    return response.json();
+  const events = (await response.text())
+    .split("\n")
+    .filter((line) => line.startsWith("data:"));
+  assert.equal(events.length, 1);
+  return JSON.parse(events[0]!.slice(5));
+}
 
 export async function testMcp(t: TestContext, endpoint: URL) {
   function post(message: unknown, headers: Record<string, string> = {}) {
@@ -20,8 +36,16 @@ export async function testMcp(t: TestContext, endpoint: URL) {
     "two SDK clients discover and call health without sharing sessions",
     async () => {
       await Promise.all(
-        ["first", "second"].map(async (name) => {
-          const client = new Client({ name, version: "1.0.0" });
+        ["2025-11-25", "2026-07-28"].map(async (version) => {
+          const client = new Client(
+            { name: "diagnostic", version: "1.0.0" },
+            {
+              supportedProtocolVersions: [version],
+              versionNegotiation: {
+                mode: version === "2025-11-25" ? "legacy" : { pin: version },
+              },
+            },
+          );
           const transport = new StreamableHTTPClientTransport(endpoint);
           try {
             await client.connect(transport);
@@ -33,7 +57,8 @@ export async function testMcp(t: TestContext, endpoint: URL) {
               version: "0.0.0",
             });
             assert.equal(transport.sessionId, undefined);
-            assert.deepEqual(await client.ping(), {});
+            if (version === "2025-11-25")
+              assert.deepEqual(await client.ping(), {});
             const { tools } = await client.listTools();
             assert.deepEqual(
               tools.map((tool) => tool.name),
@@ -45,12 +70,8 @@ export async function testMcp(t: TestContext, endpoint: URL) {
             });
             assert.notEqual(result.isError, true);
             assert.deepEqual(result.structuredContent, { status: "ok" });
-            for (const discover of [
-              () => client.listResources(),
-              () => client.listPrompts(),
-            ]) {
-              await assert.rejects(discover, { code: -32601 });
-            }
+            assert.deepEqual((await client.listResources()).resources, []);
+            assert.deepEqual((await client.listPrompts()).prompts, []);
           } finally {
             await client.close();
           }
@@ -104,7 +125,7 @@ export async function testMcp(t: TestContext, endpoint: URL) {
         { Origin: endpoint.origin },
       );
       assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), {
+      assert.deepEqual(await messageBody(response), {
         jsonrpc: "2.0",
         id: 9,
         result: {},
@@ -117,20 +138,23 @@ export async function testMcp(t: TestContext, endpoint: URL) {
     async () => {
       const ping = { jsonrpc: "2.0", id: 17, method: "ping" };
       const cases: [unknown, Record<string, string>, number, number][] = [
-        [{ invalid: "sensitive-input" }, {}, 400, -32700],
+        [{ invalid: "sensitive-input" }, {}, 400, -32600],
         [ping, { Accept: "application/json" }, 406, -32000],
         [ping, { "Content-Type": "text/plain" }, 415, -32000],
-        [ping, { "MCP-Protocol-Version": "unsupported" }, 400, -32000],
+        [ping, { "MCP-Protocol-Version": "unsupported" }, 400, -32602],
         [{ ...ping, method: "unknown/method" }, {}, 200, -32601],
       ];
       for (const [message, headers, status, code] of cases) {
         const response = await post(message, headers);
         assert.equal(response.status, status);
-        const body = await response.json();
+        const body = await messageBody(response);
         assert.equal(body.jsonrpc, "2.0");
         assert.equal(body.error.code, code);
         assert.equal(body.result, undefined);
-        assert.equal(body.error.data, undefined);
+        assert.deepEqual(
+          body.error.data,
+          code === -32602 ? { envelope: { missing: ["_meta"] } } : undefined,
+        );
         assert.doesNotMatch(
           JSON.stringify(body),
           /sensitive-input|stack|node_modules|\.ts:\d/,
@@ -187,7 +211,7 @@ export async function testMcp(t: TestContext, endpoint: URL) {
           );
           assert.equal(response.status, 200);
           assert.equal(response.headers.get("mcp-session-id"), null);
-          const body = await response.json();
+          const body = await messageBody(response);
           assert.equal(body.id, 1);
           assert.equal(
             body.result.protocolVersion,
@@ -206,7 +230,7 @@ export async function testMcp(t: TestContext, endpoint: URL) {
               "MCP-Protocol-Version": body.result.protocolVersion,
             },
           );
-          assert.deepEqual(await ping.json(), {
+          assert.deepEqual(await messageBody(ping), {
             jsonrpc: "2.0",
             id: index + 100,
             result: {},

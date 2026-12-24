@@ -4,6 +4,7 @@ import { authOptions } from "../src/features/auth/auth.options.ts";
 
 // The generator needs the adapter dialect, never a live D1 connection.
 export const auth = betterAuth({
+  baseURL: "http://localhost",
   database: drizzleAdapter({}, { provider: "sqlite" }),
   ...authOptions(async () => {
     throw new Error("Schema generation cannot send email");

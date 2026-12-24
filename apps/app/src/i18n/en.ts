@@ -1,5 +1,19 @@
 export const en = {
   brand: "TStack",
+  consent: {
+    title: "Allow access?",
+    loading: "Checking access request…",
+    request: "wants access to",
+    client: "Client ID:",
+    read: "Read your data",
+    write: "Create, change and delete your data",
+    offline_access: "Keep access when you’re signed out",
+    empty: "Select at least one data permission or deny access.",
+    allow: "Allow access",
+    deny: "Deny",
+    failed: "Access request unavailable",
+    restart: "Start a new connection from your client and try again.",
+  },
   auth: {
     loading: "Checking your session…",
     offline: "Can’t reach your account",

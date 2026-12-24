@@ -17,11 +17,19 @@ Feature structure, contracts and Effect service boundaries follow the [API codin
 
 ## MCP
 
-`POST /mcp` uses the official SDK's stateless Streamable HTTP transport with JSON responses. Each request gets its own server and transport. There are no persistent sessions, standalone streams, resources or prompts. The public `health` tool calls the same Effect service as `GET /health`. Tools stay outside OpenAPI.
+`POST /mcp` uses SDK v2 with `legacy: "stateless"`. Clients must accept both JSON and event streams for 2025 requests. Each request gets its own server and transport. There are no persistent sessions, standalone streams, resources or prompts. The public `health` tool calls the same Effect service as `GET /health`. Tools stay outside OpenAPI.
 
 Clients may omit `Origin`. A present origin must match the endpoint's origin exactly, even if REST allows it. Other origins receive 403 before method checks. Unsupported methods receive 405 with `Allow: POST`.
 
 The API tests run concurrent SDK clients against the bundled Worker. They check interruption and cleanup in the Effect Web handler, not a deployed network disconnect.
+
+### Authorize a client locally
+
+1. Configure [email sign-in](#local-email-sign-in). Use an HTTPS or loopback `BETTER_AUTH_URL` origin. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` (otherwise the provider expects `/consent` on the API origin).
+2. Point a PKCE client at `/mcp`. Discovery starts at `/.well-known/oauth-protected-resource/mcp`. Register a public client with its callback and request `read`, `write` or both. Request `offline_access` separately for refresh tokens.
+3. Sign in on Web and choose permissions. Only `read` starts checked. `write` includes deletion. Denying returns `access_denied` to the registered callback.
+
+Production registers only `health`. Run `pnpm --filter @tstack/api test` for the disposable protected tools and REST ownership check. The provider rotates refresh tokens without a reuse window. Rotation alone does not check current consent, so the Worker checks D1 before returning a token and again on protected calls. A withdrawn grant invalidates tokens containing it, even if a refresh raced the change. Access tokens target exactly `/mcp` and expire within 300 seconds.
 
 If a standalone `${name}-mcp-${stage}` Worker exists, retain its stack state and configuration. After an authorized rollout, verify both diagnostics on the API Worker, switch clients to its `/mcp` URL and monitor the old endpoint. Keep the old Worker available for rollback until retirement is separately approved.
 

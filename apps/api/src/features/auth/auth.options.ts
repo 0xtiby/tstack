@@ -1,3 +1,5 @@
+import { mcp } from "@better-auth/mcp";
+import { oauthDeviceAuthorization } from "@better-auth/oauth-provider";
 import {
   APIError,
   createAuthMiddleware,
@@ -6,6 +8,7 @@ import {
 } from "better-auth/api";
 import { generateRandomString } from "better-auth/crypto";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
+import { jwt } from "better-auth/plugins/jwt";
 
 const day = 24 * 60 * 60;
 
@@ -21,6 +24,8 @@ export function requirePasswordComplexity(password: string) {
 
 export const authOptions = (
   sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"],
+  origin = "http://localhost",
+  web = origin,
 ) => ({
   logger: { disabled: true },
   session: { expiresIn: 7 * day, updateAge: day, freshAge: day },
@@ -66,6 +71,15 @@ export const authOptions = (
         throw new APIError("BAD_REQUEST");
       }
       if (
+        ctx.path === "/oauth2/consent" &&
+        ctx.body?.accept &&
+        !ctx.body.scope
+          ?.split(" ")
+          .some((scope: string) => scope === "read" || scope === "write")
+      ) {
+        throw new APIError("BAD_REQUEST", { code: "invalid_scope" });
+      }
+      if (
         ctx.path === "/email-otp/send-verification-otp" &&
         ctx.body?.type !== "sign-in"
       ) {
@@ -93,6 +107,23 @@ export const authOptions = (
     }),
   },
   plugins: [
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource: `${origin}/mcp`,
+      loginPage: `${web}/consent`,
+      consentPage: `${web}/consent`,
+      scopes: ["read", "write", "offline_access"],
+      clientRegistrationDefaultScopes: ["read"],
+      clientRegistrationAllowedScopes: ["read", "write", "offline_access"],
+      clientRegistrationDefaultApplicationType: "infer",
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      allowPublicClientPrelogin: true,
+      accessTokenExpiresIn: 300,
+      refreshTokenReuseInterval: 0,
+      grantTypes: ["authorization_code", "refresh_token"],
+    }),
+    oauthDeviceAuthorization(),
     emailOTP({
       overrideDefaultEmailVerification: true,
       otpLength: 6,

@@ -81,7 +81,7 @@ test(
     const app = HttpEffect.toWebHandlerLayer(
       McpHandler,
       Layer.merge(
-        Mcp.layer,
+        Mcp.layer(),
         Layer.succeed(Health, {
           check: Effect.gen(function* () {
             yield* Effect.acquireRelease(
