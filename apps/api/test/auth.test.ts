@@ -16,7 +16,7 @@ import { Miniflare } from "miniflare";
 import { build } from "../scripts/build.ts";
 import { migrateLocal } from "../scripts/migrate-local.ts";
 import { compatibility } from "../src/worker-config.ts";
-import { checkDelegation } from "./oauth.ts";
+import { checkDelegation, deletionGrants } from "./oauth.ts";
 
 type Session = { user: { id: string; emailVerified: boolean; name: string } };
 
@@ -121,7 +121,10 @@ test("email sign-in on the bundled Worker", async (t) => {
     assert.deepEqual(await response.json(), { success: true });
     return readCode(instruction);
   }
-  async function readCode(instruction = "sign in to TStack") {
+  async function readCode(
+    instruction = "sign in to TStack",
+    pattern = /\b(\d{6})\b/,
+  ) {
     for (let i = 0; i < 100; i++) {
       const files = (await readdir(dir, { recursive: true })).filter(
         (f) => !seen.has(f),
@@ -129,10 +132,11 @@ test("email sign-in on the bundled Worker", async (t) => {
       const html = files.find((f) => f.endsWith(".html"));
       const text = files.find((f) => f.endsWith(".txt"));
       if (html && text) {
-        const code = (await readFile(`${dir}/${text}`, "utf8")).match(
-          /\b\d{6}\b/,
-        )?.[0];
-        if (code && (await readFile(`${dir}/${html}`, "utf8")).includes(code)) {
+        const match = (await readFile(`${dir}/${text}`, "utf8")).match(pattern);
+        if (
+          match?.[1] &&
+          (await readFile(`${dir}/${html}`, "utf8")).includes(match[0])
+        ) {
           for (const file of [html, text]) {
             assert.ok(
               (await readFile(`${dir}/${file}`, "utf8")).includes(instruction),
@@ -140,7 +144,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           }
           seen.add(html);
           seen.add(text);
-          return code;
+          return match[1];
         }
       }
       await delay(20);
@@ -189,6 +193,144 @@ test("email sign-in on the bundled Worker", async (t) => {
   };
   assert.equal(initial.user.id, user.id);
   configureSdk((await worker.ready).href);
+  await t.test(
+    "permanent deletion requires a matching session and a single-use email link",
+    async () => {
+      const email = "remove@example.com";
+      const login = async () => {
+        const result = await post("sign-in/email-otp", {
+          email,
+          otp: await requestCode(email),
+        });
+        const session = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(session);
+        return { session, user: ((await result.json()) as Session).user };
+      };
+      const owner = await login();
+      const second = await login();
+      assert.equal(
+        (
+          await post(
+            "update-user",
+            { name: "Old profile" },
+            undefined,
+            undefined,
+            owner.session,
+          )
+        ).status,
+        200,
+      );
+      const remove = (session?: string, token?: string) =>
+        post("delete-user", { token }, undefined, undefined, session);
+      const requestLink = async () => {
+        const response = await remove(owner.session);
+        assert.equal(response.status, 200);
+        assert.equal(
+          ((await response.json()) as { message: string }).message,
+          "Verification email sent",
+        );
+        return readCode(
+          "24 hours",
+          /http:\/\/localhost\/delete-account#([a-z0-9]{32})/,
+        );
+      };
+      const first = await requestLink();
+      assert.equal((await remove(undefined, first)).status, 401);
+      assert.equal((await remove(cookie, first)).status, 404);
+      const expired = await requestLink();
+      const row = await db
+        .prepare(
+          "SELECT expires_at - created_at AS lifetime FROM verification WHERE identifier = ?",
+        )
+        .bind(`delete-account-${expired}`)
+        .first<{ lifetime: number }>();
+      assert.ok(row && Math.abs(row.lifetime - 86400000) < 1000);
+      await db
+        .prepare("UPDATE verification SET expires_at = 0 WHERE identifier = ?")
+        .bind(`delete-account-${expired}`)
+        .run();
+      assert.equal((await remove(owner.session, expired)).status, 404);
+      const token = await requestLink();
+      const checkRevoked = await deletionGrants(worker, owner.session);
+      const reset = await requestCode(
+        email,
+        post("email-otp/request-password-reset", { email }),
+        "reset your TStack password",
+      );
+      const oldCode = await requestCode(email);
+      const verification = await requestCode(
+        email,
+        post(
+          "email-otp/send-verification-otp",
+          { email, type: "email-verification" },
+          undefined,
+          undefined,
+          owner.session,
+        ),
+        "verify your email address",
+      );
+      const deleted = await remove(second.session, token);
+      assert.equal(deleted.status, 200);
+      assert.match(
+        deleted.headers.get("set-cookie") ?? "",
+        /session_token=;.*Max-Age=0/i,
+      );
+      for (const table of [
+        "account",
+        "session",
+        "device_code",
+        "oauth_consent",
+        "oauth_refresh_token",
+        "oauth_access_token",
+      ])
+        assert.equal(
+          await db
+            .prepare(`SELECT id FROM ${table} WHERE user_id = ?`)
+            .bind(owner.user.id)
+            .first(),
+          null,
+        );
+      for (const { session } of [owner, second])
+        await assert.rejects(
+          accountGetCurrent({ headers: { cookie: session } }),
+          { status: 401 },
+        );
+      assert.equal(
+        (await post("sign-in/email-otp", { email, otp: oldCode })).status,
+        400,
+      );
+      const fresh = await login();
+      assert.notEqual(fresh.user.id, owner.user.id);
+      assert.equal(fresh.user.name, "");
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp: verification }))
+          .status,
+        400,
+      );
+      await checkRevoked();
+      assert.equal(
+        (
+          await post("email-otp/reset-password", {
+            email,
+            otp: reset,
+            password: "NEWPASS1!",
+          })
+        ).status,
+        400,
+      );
+      assert.equal((await remove(fresh.session, token)).status, 404);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie: fresh.session } })).data
+          .id,
+        fresh.user.id,
+      );
+      await post("sign-out", {}, undefined, undefined, fresh.session);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie } })).data.id,
+        user.id,
+      );
+    },
+  );
   await t.test(
     "the SDK isolates concurrent accounts and sign-out revokes only its session",
     async (accounts) => {

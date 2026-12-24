@@ -136,16 +136,7 @@ async function authorize(worker: Miniflare, cookie: string, selection: string) {
   return { token, clientId: client!.client_id };
 }
 
-export async function checkDelegation(
-  worker: Miniflare,
-  db: Awaited<ReturnType<Miniflare["getD1Database"]>>,
-  cookie: string,
-  otherCookie: string,
-  email: string,
-  otherEmail: string,
-  secret: string,
-  logs: string[],
-) {
+function clients(worker: Miniflare, cookie: string) {
   const call = (name?: string, token?: string) =>
     worker.dispatchFetch(serverUrl, {
       method: "POST",
@@ -162,29 +153,16 @@ export async function checkDelegation(
           : { method: "tools/list" }),
       }),
     });
-  const denied = await call("read_note");
-  assert.equal(denied.status, 401);
-  assert.match(
-    denied.headers.get("www-authenticate")!,
-    /oauth-protected-resource\/mcp/,
-  );
-  const read = (await authorize(worker, cookie, "read")).token.access_token;
   const account = (token: string) =>
     worker.dispatchFetch(`${origin}/account`, {
       headers: { authorization: `Bearer ${token}` },
     });
-  assert.equal((await account(read)).status, 401);
   const device = (path: string, body: object, session = cookie) =>
     worker.dispatchFetch(`${origin}/api/auth/device/${path}`, {
       method: "POST",
       headers: { origin, cookie: session, "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-  assert.equal(
-    (await device("code", { client_id: "tstack-cli", resource: serverUrl }))
-      .status,
-    400,
-  );
   const start = async () => {
     const response = await device("code", { client_id: "tstack-cli" }, "");
     assert.equal(response.status, 200);
@@ -222,6 +200,77 @@ export async function checkDelegation(
       "tstack-cli",
     );
   };
+  return { call, account, device, start, exchange, poll, review };
+}
+
+export async function deletionGrants(worker: Miniflare, cookie: string) {
+  const { call, account, device, start, exchange, poll, review } = clients(
+    worker,
+    cookie,
+  );
+  const { token, clientId } = await authorize(
+    worker,
+    cookie,
+    "read offline_access",
+  );
+  const code = await start();
+  await review(code.user_code);
+  assert.equal(
+    (await device("approve", { userCode: code.user_code })).status,
+    200,
+  );
+  const cli = (await (
+    await poll(code.device_code)
+  ).json()) as StoredOAuthTokens;
+  const mcpRead = () => call("read_note", token.access_token);
+  assert.equal((await mcpRead()).status, 200);
+  assert.equal((await account(cli.access_token)).status, 200);
+  return async () => {
+    assert.equal((await mcpRead()).status, 401);
+    assert.equal((await account(cli.access_token)).status, 401);
+    for (const [client_id, grant] of [
+      [clientId, token],
+      ["tstack-cli", cli],
+    ] as const) {
+      assert.ok(grant.refresh_token);
+      const response = await exchange({
+        client_id,
+        grant_type: "refresh_token",
+        refresh_token: grant.refresh_token,
+        resource: grant === cli ? `${origin}/account` : serverUrl,
+      });
+      assert.equal(response.status, 400);
+    }
+  };
+}
+
+export async function checkDelegation(
+  worker: Miniflare,
+  db: Awaited<ReturnType<Miniflare["getD1Database"]>>,
+  cookie: string,
+  otherCookie: string,
+  email: string,
+  otherEmail: string,
+  secret: string,
+  logs: string[],
+) {
+  const { call, account, device, start, exchange, poll, review } = clients(
+    worker,
+    cookie,
+  );
+  const denied = await call("read_note");
+  assert.equal(denied.status, 401);
+  assert.match(
+    denied.headers.get("www-authenticate")!,
+    /oauth-protected-resource\/mcp/,
+  );
+  const read = (await authorize(worker, cookie, "read")).token.access_token;
+  assert.equal((await account(read)).status, 401);
+  assert.equal(
+    (await device("code", { client_id: "tstack-cli", resource: serverUrl }))
+      .status,
+    400,
+  );
   const waiting = await start();
   assert.equal(
     ((await (await poll(waiting.device_code)).json()) as { error: string })

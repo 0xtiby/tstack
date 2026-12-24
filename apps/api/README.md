@@ -46,7 +46,13 @@ BETTER_AUTH_SECRET="$(openssl rand -hex 32)" BETTER_AUTH_URL=http://localhost:13
 2. Read the simulated `.html` and `.txt` files under `apps/api/.alchemy/local/email/`. Keep codes and cookies out of logs. Local and CI bindings never deliver mail externally.
 3. POST the same `email` and the six-digit `otp` as strings to `/api/auth/sign-in/email-otp`. Send the returned cookie to `GET /api/auth/get-session` to check the verified user. Codes expire after five minutes or three incorrect attempts.
 
-Run `pnpm --filter @tstack/emails build` after changing the sign-in template or English copy. Commit the generated template so standalone builds need no React renderer.
+Run `pnpm --filter @tstack/emails build` after changing an email template or English copy. Commit the generated templates so standalone builds need no React renderer.
+
+### Verify permanent deletion
+
+1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. With no configured origin, links use `BETTER_AUTH_URL`. For the same-origin Metro proxy, open the simulated link’s `/delete-account#…` path on the Web portal instead. Keep the fragment private.
+2. Use a disposable account. Choose **My account → Delete account → Send deletion link**. Open the simulated link within 24 hours and sign in to the same account if prompted.
+3. Choose **Permanently delete account**. Expect the sign-in screen. Register again with the same email and check that the account ID changed and the profile is empty.
 
 ## Schema changes
 

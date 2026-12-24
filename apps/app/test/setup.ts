@@ -22,6 +22,13 @@ jest.mock("better-auth/client", () => ({
     listSessions: jest.fn(),
     revokeSession: jest.fn(),
     revokeOtherSessions: jest.fn(),
+    deleteUser: jest.fn(async ({ token }) => ({
+      data: {
+        success: true,
+        message: token ? "User deleted" : "Verification email sent",
+      },
+      error: null,
+    })),
     changePassword: jest.fn(async () => ({ error: null })),
     emailOtp: {
       requestPasswordReset: jest.fn(async () => ({ error: null })),

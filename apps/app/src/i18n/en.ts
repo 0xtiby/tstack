@@ -1,5 +1,17 @@
 export const en = {
   brand: "TStack",
+  deletion: {
+    title: "Delete account",
+    warning: (email: string) =>
+      `Deleting ${email} will permanently erase your account data, sign you out on every device and disconnect linked tools. You can’t undo this.`,
+    request: "Send deletion link",
+    sent: (email: string) =>
+      `Check ${email} for a single-use link. It expires in 24 hours. Sign in to this account to confirm deletion.`,
+    confirm: "Permanently delete account",
+    failed: "Couldn’t send the link. Please try again.",
+    invalid:
+      "Couldn’t confirm deletion. Check the signed-in address and your connection. If the link expired or was already used, request a new one.",
+  },
   device: {
     title: "Connect a terminal",
     hint: "Enter the code shown by tstack auth login. Only use a code from your own terminal.",

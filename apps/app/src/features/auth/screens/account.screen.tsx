@@ -81,6 +81,10 @@ export function AccountScreen() {
         label={en.auth.correct}
         onPress={() => router.push("/change-email")}
       />
+      <Setting
+        label={en.deletion.title}
+        onPress={() => router.push("/delete-account")}
+      />
       {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
       <Pressable
         role="button"

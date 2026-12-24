@@ -22,3 +22,14 @@ export const resetPassword = {
   subject: "Your TStack password reset code",
   instruction: "Enter this code to reset your TStack password:",
 };
+
+export const deleteAccount = {
+  subject: "Confirm deletion of your TStack account",
+  instruction:
+    "Sign in to the same account to confirm permanent deletion. You can’t undo this action.",
+  action: "Review account deletion",
+  expiry:
+    "This single-use link expires in 24 hours. Never share it with anyone.",
+  footer:
+    "If you didn’t request deletion, ignore this email. Your account will stay active.",
+};

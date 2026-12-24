@@ -18,6 +18,7 @@ if (port) {
     "POST /api/api/auth/revoke-session",
     "POST /api/api/auth/revoke-other-sessions",
     "POST /api/api/auth/update-user",
+    "POST /api/api/auth/delete-user",
     "POST /api/api/auth/sign-up/email",
     "POST /api/api/auth/sign-in/email",
     "POST /api/api/auth/change-password",

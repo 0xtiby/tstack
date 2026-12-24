@@ -4,6 +4,7 @@ import { expo } from "@better-auth/expo";
 import { requireMcpAuth } from "@better-auth/mcp";
 import {
   changeEmail,
+  deleteAccountEmail,
   resetPasswordEmail,
   signInEmail,
   verificationEmail,
@@ -122,6 +123,20 @@ export class Auth extends Context.Service<
         const store = drizzle(connection);
         const auth = betterAuth({
           ...options,
+          user: {
+            deleteUser: {
+              enabled: true,
+              deleteTokenExpiresIn: 24 * 60 * 60,
+              async sendDeleteAccountVerification({ user, token }) {
+                // Keep the proof out of request logs and require an explicit POST from the app.
+                const link = new URL("/delete-account", origins[0] ?? baseURL);
+                link.hash = token;
+                ctx.raw.waitUntil(
+                  deliver(user.email, deleteAccountEmail(link.href)),
+                );
+              },
+            },
+          },
           plugins: [...options.plugins, expo()],
           baseURL,
           secret: Redacted.value(secret),

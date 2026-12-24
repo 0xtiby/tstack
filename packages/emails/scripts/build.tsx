@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { render, toPlainText } from "@react-email/render";
 import {
   changeEmail,
+  deleteAccount,
   resetPassword,
   signIn,
   verification,
@@ -13,6 +14,7 @@ for (const [name, copy] of Object.entries({
   verification,
   "change-email": changeEmail,
   "reset-password": resetPassword,
+  "delete-account": deleteAccount,
 })) {
   const html = await render(
     <html lang="en">
@@ -20,9 +22,13 @@ for (const [name, copy] of Object.entries({
         style={{ fontFamily: "sans-serif", color: "#162136", margin: "32px" }}
       >
         <p>{copy.instruction}</p>
-        <strong style={{ fontSize: "32px", letterSpacing: "4px" }}>
-          OTP_CODE
-        </strong>
+        {"action" in copy ? (
+          <a href="DELETE_URL">{copy.action}</a>
+        ) : (
+          <strong style={{ fontSize: "32px", letterSpacing: "4px" }}>
+            OTP_CODE
+          </strong>
+        )}
         <p>{copy.expiry}</p>
         <p style={{ color: "#526078" }}>{copy.footer}</p>
       </body>
