@@ -6,9 +6,9 @@ Feature structure and SDK usage follow the [universal app coding standards](../.
 
 ## Verify Web in a Linux orb
 
-1. From the repository root, run `amp orb services ensure`. The API service prepares the pinned tools, installs the frozen workspace and builds the SDK before starting the local Worker. No `.env`, cloud credentials, tunnel or Mac satellite are needed.
+1. From the repository root, run `amp orb services ensure`. The Web service prepares the pinned tools, installs the frozen workspace and builds the SDK. The local Worker uses the Web portal for consent, device approval and deletion links. No `.env`, cloud credentials, tunnel or Mac satellite are needed.
 2. Open `/account` on the **TStack Expo Web** portal. Enter a test email and choose **Continue with email code**. Read the latest simulated message under `apps/api/.alchemy/mail/` privately. Paste all six digits. Expect your email after sign-in and after refreshing. Sign out and check that Back cannot show it again.
-3. Visit `/health` without signing in. Expect **API status: ok**. Metro forwards the app's requests to the loopback Worker on port 8787 without opening CORS.
+3. Visit `/health` without signing in. Expect **API status: ok**. Metro forwards the app's requests to the loopback Worker on port 8787.
 
 If a cold install exceeds the readiness timeout, check `amp orb service logs api` and rerun `amp orb services ensure` after setup finishes. Use `amp orb service restart api` to rebuild the Worker after API changes.
 

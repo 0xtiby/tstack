@@ -50,7 +50,7 @@ Run `pnpm --filter @tstack/emails build` after changing an email template or Eng
 
 ### Verify permanent deletion
 
-1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. With no configured origin, links use `BETTER_AUTH_URL`. For the same-origin Metro proxy, open the simulated link’s `/delete-account#…` path on the Web portal instead. Keep the fragment private.
+1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. The orb sets this automatically. With no configured origin, links use `BETTER_AUTH_URL`. Keep the fragment private.
 2. Use a disposable account. Choose **My account → Delete account → Send deletion link**. Open the simulated link within 24 hours and sign in to the same account if prompted.
 3. Choose **Permanently delete account**. Expect the sign-in screen. Register again with the same email and check that the account ID changed and the profile is empty.
 
