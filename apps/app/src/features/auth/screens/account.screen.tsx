@@ -33,6 +33,10 @@ export function AccountScreen() {
     <Screen title={en.auth.account}>
       {account && <Profile key={account.id} account={account} />}
       <Button
+        label={en.sessions.title}
+        onPress={() => router.push("/sessions")}
+      />
+      <Button
         label={en.auth.correct}
         onPress={() => router.push("/change-email")}
       />

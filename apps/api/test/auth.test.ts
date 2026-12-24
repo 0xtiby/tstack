@@ -31,7 +31,7 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
   const logs: string[] = [];
   const secret = randomBytes(32).toString("hex");
-  const start = (from = "login@example.com") =>
+  const start = (from = "login@example.com", clock = "") =>
     new Miniflare({
       handleStructuredLogs: (log) => logs.push(log.message),
       resourcePersistencePath: `${dir}/state`,
@@ -58,7 +58,9 @@ test("email sign-in on the bundled Worker", async (t) => {
               },
               manifest: {
                 mainModule: "worker.js",
-                modules: { "worker.js": { type: "esm", contents } },
+                modules: {
+                  "worker.js": { type: "esm", contents: clock + contents },
+                },
               },
             },
           }) as const,
@@ -83,6 +85,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         origin: "http://api",
         "content-type": "application/json",
         "cf-connecting-ip": ip,
+        "user-agent": `Device/${index}`,
         "x-forwarded-for": `198.51.100.${index}`,
         "x-real-ip": `198.51.100.${index}`,
         forwarded: `for=198.51.100.${index}`,
@@ -167,11 +170,14 @@ test("email sign-in on the bundled Worker", async (t) => {
     "http://api/api/auth/get-session",
     { headers: { cookie } },
   );
-  assert.equal(((await session.json()) as Session).user.id, user.id);
+  const initial = (await session.json()) as Session & {
+    session: { createdAt: string; expiresAt: string };
+  };
+  assert.equal(initial.user.id, user.id);
   configureSdk((await worker.ready).href);
   await t.test(
     "the SDK isolates concurrent accounts and sign-out revokes only its session",
-    async () => {
+    async (accounts) => {
       const account = (token?: string) =>
         accountGetCurrent({
           headers: token ? { cookie: token } : {},
@@ -194,6 +200,66 @@ test("email sign-in on the bundled Worker", async (t) => {
         email: otherEmail,
       });
       assert.equal(first.headers.get("cache-control"), "no-store");
+      await accounts.test(
+        "only the owner can end other device sessions",
+        async () => {
+          const list = async (cookie: string) => {
+            const response = await worker.dispatchFetch(
+              "http://api/api/auth/list-sessions",
+              { headers: { cookie } },
+            );
+            assert.equal(response.status, 200);
+            assert.equal(response.headers.get("cache-control"), "no-store");
+            return (await response.json()) as {
+              token: string;
+              userAgent: string;
+              ipAddress: string;
+              createdAt: string;
+            }[];
+          };
+          const revoke = (token?: string) =>
+            worker.dispatchFetch(
+              `http://api/api/auth/${token ? "revoke-session" : "revoke-other-sessions"}`,
+              {
+                method: "POST",
+                headers: {
+                  cookie,
+                  origin: "http://api",
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({ token }),
+              },
+            );
+          const [foreign] = await list(otherCookie);
+          assert.equal((await revoke(foreign.token)).status, 403);
+          assert.equal((await account(otherCookie)).status, 200);
+          const loginDevice = async (index: number) => {
+            const response = await post(
+              "sign-in/email-otp",
+              { email, otp: await requestCode() },
+              `203.0.113.${index}`,
+              index,
+            );
+            const device = response.headers.get("set-cookie")?.split(";")[0];
+            assert.ok(device);
+            return device;
+          };
+          const tablet = await loginDevice(101);
+          const phone = await loginDevice(102);
+          const sessions = await list(cookie);
+          assert.equal(sessions.length, 3);
+          const target = sessions.find((s) => s.userAgent === "Device/101");
+          assert.ok(target && Date.parse(target.createdAt));
+          assert.equal(target.ipAddress, "203.0.113.101");
+          assert.equal((await revoke(target.token)).status, 200);
+          await assert.rejects(account(tablet), { status: 401 });
+          assert.equal((await account(phone)).status, 200);
+          assert.equal((await revoke()).status, 200);
+          await assert.rejects(account(phone), { status: 401 });
+          assert.equal((await account(cookie)).status, 200);
+          assert.equal((await list(cookie)).length, 1);
+        },
+      );
       const signOut = (origin: string) =>
         worker.dispatchFetch("http://api/api/auth/sign-out", {
           method: "POST",
@@ -701,6 +767,43 @@ test("email sign-in on the bundled Worker", async (t) => {
           !sensitive.some((value) => line.includes(value)) && !codes.test(line),
         );
       }
+    },
+  );
+  await t.test(
+    "renewal extends expiry but not freshness at 24 hours",
+    async () => {
+      const day = 86_400_000;
+      const created = Date.parse(initial.session.createdAt);
+      const expires = Date.parse(initial.session.expiresAt);
+      assert.equal(expires - created, 7 * day);
+      const advance = async (time: number) => {
+        await worker.dispose();
+        // Node's mock timers do not affect workerd's isolated clock.
+        worker = start(
+          undefined,
+          `globalThis.Date = class extends Date {
+        static now() { return ${time}; }
+        constructor(...args) { super(...(args.length ? args : [${time}])); }
+      };\n`,
+        );
+      };
+      const get = (path: string) =>
+        worker.dispatchFetch(`http://api${path}`, { headers: { cookie } });
+      const expiry = async () => {
+        const response = await get("/api/auth/get-session");
+        const result = (await response.json()) as typeof initial;
+        return Date.parse(result.session.expiresAt);
+      };
+      await advance(created + day - 1);
+      assert.equal(await expiry(), expires);
+      assert.equal((await get("/api/auth/list-sessions")).status, 200);
+      await advance(created + day);
+      assert.equal(await expiry(), expires + day);
+      assert.equal((await get("/api/auth/list-sessions")).status, 403);
+      await advance(expires + 1);
+      assert.equal((await get("/account")).status, 200);
+      await advance(expires + day + 1);
+      assert.equal((await get("/account")).status, 401);
     },
   );
 });

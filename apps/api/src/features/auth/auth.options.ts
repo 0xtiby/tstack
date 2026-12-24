@@ -1,10 +1,13 @@
 import {
   APIError,
   createAuthMiddleware,
+  getAuthoritativeSessionFromCtx,
   getSessionFromCtx,
 } from "better-auth/api";
 import { generateRandomString } from "better-auth/crypto";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
+
+const day = 24 * 60 * 60;
 
 export function requirePasswordComplexity(password: string) {
   if (
@@ -20,6 +23,7 @@ export const authOptions = (
   sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"],
 ) => ({
   logger: { disabled: true },
+  session: { expiresIn: 7 * day, updateAge: day, freshAge: day },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
@@ -42,6 +46,16 @@ export const authOptions = (
   onAPIError: { throw: true },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // Better Auth otherwise reports success even for a foreign or unknown token.
+      if (ctx.path === "/revoke-session") {
+        const current = await getAuthoritativeSessionFromCtx(ctx);
+        if (!current) throw new APIError("UNAUTHORIZED");
+        const target = await ctx.context.internalAdapter.findSession(
+          ctx.body.token,
+        );
+        if (target?.session.userId !== current.user.id)
+          throw new APIError("FORBIDDEN");
+      }
       if (ctx.path === "/sign-up/email")
         requirePasswordComplexity(ctx.body.password);
       if (

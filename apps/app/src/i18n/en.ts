@@ -58,6 +58,22 @@ export const en = {
     limited: "Too many requests. Try again later.",
     failed: "Couldn’t connect. Please try again.",
   },
+  sessions: {
+    title: "Active sessions",
+    current: "This device",
+    unknown: "Unknown device",
+    loading: "Checking devices…",
+    empty: "No other devices are signed in.",
+    signedIn: (date: string) => `Signed in ${date}`,
+    end: "Sign out device",
+    endDevice: (name: string, ip: string, date: string) =>
+      `Sign out ${name} ${ip}, signed in ${date}`,
+    others: "Sign out all other devices",
+    stale: "Sign out and sign in again to view your devices.",
+    failed: "Couldn’t load your devices.",
+    revokeFailed: "Couldn’t sign out the selected devices. Please try again.",
+    back: "Back to my account",
+  },
   home: {
     title: "Universal starter",
     description:

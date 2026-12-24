@@ -10,7 +10,7 @@ import { configurationError } from "@/lib/sdk";
 import { SignInScreen } from "./screens/sign-in.screen";
 
 export const CurrentAccount = createContext<
-  (AccountGetCurrent200 & { name: string }) | null
+  (AccountGetCurrent200 & { name: string; sessionId: string }) | null
 >(null);
 
 export function SessionGate({ children }: { children: ReactNode }) {
@@ -36,7 +36,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
         const { data } = await accountGetCurrent({ ...credentials, signal });
         if (data.id !== result.data.user.id) throw new Error();
         return {
-          account: { ...data, name: result.data.user.name.trim() },
+          account: {
+            ...data,
+            name: result.data.user.name.trim(),
+            sessionId: result.data.session.id,
+          },
           expiresAt: new Date(result.data.session.expiresAt).getTime(),
         };
       } catch (error) {

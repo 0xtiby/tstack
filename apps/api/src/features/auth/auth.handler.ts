@@ -28,5 +28,8 @@ export const authHandlers = (
     HttpRouter.add("POST", "/api/auth/update-user", handle),
     HttpRouter.add("POST", "/api/auth/sign-out", handle),
     HttpRouter.add("GET", "/api/auth/get-session", handle),
+    HttpRouter.add("GET", "/api/auth/list-sessions", handle),
+    HttpRouter.add("POST", "/api/auth/revoke-session", handle),
+    HttpRouter.add("POST", "/api/auth/revoke-other-sessions", handle),
   );
 };

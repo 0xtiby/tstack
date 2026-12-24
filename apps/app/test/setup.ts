@@ -14,11 +14,14 @@ jest.mock("better-auth/client", () => ({
     getSession: jest.fn(async () => ({
       data: {
         user: { id: "1", name: "" },
-        session: { expiresAt: new Date(Date.now() + 60000) },
+        session: { id: "here", expiresAt: new Date(Date.now() + 60000) },
       },
       error: null,
     })),
     getCookie: async () => "session=fixture",
+    listSessions: jest.fn(),
+    revokeSession: jest.fn(),
+    revokeOtherSessions: jest.fn(),
     emailOtp: {
       sendVerificationOtp: jest.fn(async () => ({ error: null })),
       verifyEmail: jest.fn(async () => ({ error: null })),
