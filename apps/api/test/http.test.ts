@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { test } from "node:test";
+import {
+  Client,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
 import { Miniflare } from "miniflare";
 import { configureSdk, healthGetHealth } from "@tstack/sdk";
 import { build } from "../scripts/build.ts";
 import { openapi } from "../scripts/openapi.ts";
 import { compatibility } from "../src/worker-config.ts";
+import { testMcp } from "./mcp.ts";
 
-test("the bundled Worker serves the health contract", async () => {
+test("the bundled Worker serves the health contract over REST and MCP", async (t) => {
   await build();
   const worker = new Miniflare({
     workers: [
@@ -15,6 +20,7 @@ test("the bundled Worker serves the health contract", async () => {
         config: {
           name: "api",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           manifest: {
             mainModule: "worker.js",
             modules: {
@@ -50,6 +56,7 @@ test("the bundled Worker serves the health contract", async () => {
     const sdkResponse = await healthGetHealth();
     assert.equal(sdkResponse.status, 200);
     assert.deepEqual(sdkResponse.data, { status: "ok" });
+    await testMcp(t, new URL("/mcp", await worker.ready));
     const missing = await worker.dispatchFetch("http://api/missing");
     assert.equal(missing.status, 404);
     const spec = await readFile("generated/openapi.json", "utf8");
@@ -63,7 +70,7 @@ test("the bundled Worker serves the health contract", async () => {
       JSON.parse(spec),
     );
     const document = JSON.parse(spec);
-    assert.deepEqual(Object.keys(document.paths), ["/health"]);
+    assert.deepEqual(Object.keys(document.paths), ["/health", "/account"]);
     assert.deepEqual(
       document.paths["/health"].get.responses["200"].content["application/json"]
         .schema,
@@ -79,6 +86,35 @@ test("the bundled Worker serves the health contract", async () => {
   }
 });
 
+async function checkPrivatePreflight(
+  worker: Miniflare,
+  origin: string,
+  allowed: boolean,
+) {
+  for (const [path, method] of [
+    ["/account", "GET"],
+    ["/api/auth/sign-out", "POST"],
+  ] as const) {
+    const response = await worker.dispatchFetch(`http://api${path}`, {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Method": method },
+    });
+    assert.equal(
+      response.headers.get("access-control-allow-origin"),
+      allowed ? origin : null,
+    );
+    if (allowed) {
+      assert.equal(
+        response.headers.get("access-control-allow-credentials"),
+        "true",
+      );
+      assert.ok(
+        response.headers.get("access-control-allow-methods")?.includes(method),
+      );
+    }
+  }
+}
+
 test("CORS permits only configured exact origins, including preflights", async () => {
   await build();
   const worker = new Miniflare({
@@ -87,6 +123,7 @@ test("CORS permits only configured exact origins, including preflights", async (
         config: {
           name: "cors",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           env: {
             CORS_ALLOWED_ORIGINS: {
               type: "text",
@@ -107,6 +144,14 @@ test("CORS permits only configured exact origins, including preflights", async (
     ],
   });
   try {
+    for (const method of ["POST", "OPTIONS"]) {
+      const response = await worker.dispatchFetch("http://api/mcp?x=1", {
+        method,
+        headers: { Origin: "https://app.example.com" },
+      });
+      assert.equal(response.status, 403);
+      assert.equal(response.headers.get("access-control-allow-origin"), null);
+    }
     for (const [origin, allowed] of [
       ["https://app.example.com", true],
       ["http://localhost:4100", true],
@@ -116,6 +161,7 @@ test("CORS permits only configured exact origins, including preflights", async (
       ["https://app.example.com:8443", false],
       ["null", false],
     ] as const) {
+      await checkPrivatePreflight(worker, origin, allowed);
       for (const method of ["GET", "OPTIONS"]) {
         const response = await worker.dispatchFetch("http://api/health", {
           method,
@@ -181,6 +227,7 @@ test("empty or invalid CORS configuration never enables wildcard access", async 
           config: {
             name: "cors-config",
             compatibilityDate: compatibility.date,
+            compatibilityFlags: compatibility.flags,
             env: { CORS_ALLOWED_ORIGINS: { type: "text", value } },
             manifest: {
               mainModule: "worker.js",
@@ -211,6 +258,7 @@ test("unexpected defects return a generic 500 without leaking details", async ()
         config: {
           name: "defect",
           compatibilityDate: compatibility.date,
+          compatibilityFlags: compatibility.flags,
           env: {
             CORS_ALLOWED_ORIGINS: {
               type: "text",
@@ -246,6 +294,21 @@ test("unexpected defects return a generic 500 without leaking details", async ()
     );
     configureSdk((await worker.ready).href);
     await assert.rejects(healthGetHealth(), { status: 500, info: {} });
+    const client = new Client({ name: "failure-test", version: "1.0.0" });
+    try {
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL("/mcp", await worker.ready)),
+      );
+      const result = await client.callTool({ name: "health", arguments: {} });
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result.content), /health check failed/i);
+      assert.doesNotMatch(
+        JSON.stringify(result),
+        /private-defect-detail|stack/,
+      );
+    } finally {
+      await client.close();
+    }
   } finally {
     await worker.dispose();
     await rm(outdir, { recursive: true, force: true });

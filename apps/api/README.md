@@ -1,18 +1,64 @@
 # API
 
-An Effect HttpApi running on a Cloudflare Worker, without storage or account bindings.
+An Effect HttpApi running on a Cloudflare Worker. Better Auth handles email sign-in separately from the business OpenAPI contract.
 
 ## Local development
 
 1. Follow the [workspace setup](../../README.md#setup).
 2. Run `pnpm --filter @tstack/api dev` from the repository root.
-3. Open `/openapi.json` at the address printed by Alchemy to inspect the HTTP contract.
+3. At the address printed by Alchemy, request `/health` and inspect the REST contract at `/openapi.json`.
+4. Connect a Streamable HTTP client to `/mcp` at the same address. Call `health` with `{}`. Both diagnostics return `{"status":"ok"}` without `API_URL`.
 
 Alchemy dev uses local workerd providers and local state under `.alchemy/`, without Cloudflare credentials or profiles. The stack selects `localState()` only when `AlchemyContext.dev` is true. Other Alchemy commands retain their standard Cloudflare provider/state behavior.
 
-`src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. It pins the date to `2026-11-02`, the newest date supported by Alchemy beta.87's local runtime, so these entrypoints cannot drift. No Node compatibility flag is required.
+`src/worker-config.ts` shares the compatibility date and flags between the Worker declaration, standalone build and runtime tests. Alchemy beta.87 supports dates through `2026-11-02`. Better Auth requires `nodejs_compat`.
 
 Feature structure, contracts and Effect service boundaries follow the [API coding standards](../../docs/coding-standards.md#api).
+
+## MCP
+
+`POST /mcp` uses SDK v2 with `legacy: "stateless"`. Clients must accept both JSON and event streams for 2025 requests. Each request gets its own server and transport. There are no persistent sessions, standalone streams, resources or prompts. The public `health` tool calls the same Effect service as `GET /health`. Tools stay outside OpenAPI.
+
+Clients may omit `Origin`. A present origin must match the endpoint's origin exactly, even if REST allows it. Other origins receive 403 before method checks. Unsupported methods receive 405 with `Allow: POST`.
+
+The API tests run concurrent SDK clients against the bundled Worker. They check interruption and cleanup in the Effect Web handler, not a deployed network disconnect.
+
+### Authorize a client locally
+
+1. Configure [email sign-in](#local-email-sign-in). Use an HTTPS or loopback `BETTER_AUTH_URL` origin. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` (otherwise the provider expects `/consent` on the API origin).
+2. Point a PKCE client at `/mcp`. Discovery starts at `/.well-known/oauth-protected-resource/mcp`. Register a public client with its callback and request `read`, `write` or both. Request `offline_access` separately for refresh tokens.
+3. Sign in on Web and choose permissions. Only `read` starts checked. `write` includes deletion. Denying returns `access_denied` to the registered callback.
+
+Production registers only `health`. Run `pnpm --filter @tstack/api test` for the disposable protected tools and REST ownership check. The provider rotates refresh tokens without a reuse window. Rotation alone does not check current consent, so the Worker checks D1 before returning a token and again on protected calls. A withdrawn grant invalidates tokens containing it, even if a refresh raced the change. Access tokens target exactly `/mcp` and expire within 300 seconds.
+
+If a standalone `${name}-mcp-${stage}` Worker exists, retain its stack state and configuration. After an authorized rollout, verify both diagnostics on the API Worker, switch clients to its `/mcp` URL and monitor the old endpoint. Keep the old Worker available for rollback until retirement is separately approved.
+
+## Local email sign-in
+
+Start the local Worker with a temporary signing secret. Set `BETTER_AUTH_URL` to the Worker origin if Alchemy uses a different port. Keep a stable secret outside the repository to retain sessions across restarts. Without the auth settings, the Worker still serves `/health` and returns 503 for auth.
+
+```sh
+BETTER_AUTH_SECRET="$(openssl rand -hex 32)" BETTER_AUTH_URL=http://localhost:1337 \
+  EMAIL_FROM=login@example.com pnpm --filter @tstack/api dev
+```
+
+1. POST JSON `{"email":"reader@example.com","type":"sign-in"}` to `/api/auth/email-otp/send-verification-otp` with the Worker origin as `Origin`.
+2. Read the simulated `.html` and `.txt` files under `apps/api/.alchemy/local/email/`. Keep codes and cookies out of logs. Local and CI bindings never deliver mail externally.
+3. POST the same `email` and the six-digit `otp` as strings to `/api/auth/sign-in/email-otp`. Send the returned cookie to `GET /api/auth/get-session` to check the verified user. Codes expire after five minutes or three incorrect attempts.
+
+Run `pnpm --filter @tstack/emails build` after changing an email template or English copy. Commit the generated templates so standalone builds need no React renderer.
+
+### Verify permanent deletion
+
+1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. The orb sets this automatically. With no configured origin, links use `BETTER_AUTH_URL`. Keep the fragment private.
+2. Use a disposable account. Choose **My account → Delete account → Send deletion link**. Open the simulated link within 24 hours and sign in to the same account if prompted.
+3. Choose **Permanently delete account**. Expect the sign-in screen. Register again with the same email and check that the account ID changed and the profile is empty.
+
+## Schema changes
+
+1. After changing Better Auth options, run `pnpm --filter @tstack/api auth:generate`. Never edit the generated schema directly.
+2. Run `pnpm --filter @tstack/api db:generate --name change-name`. Review and commit the new SQL and snapshot alongside the schema. Drizzle Kit v1 generates the directory layout Alchemy accepts.
+3. Restart Alchemy dev. Only Alchemy applies migrations to the stage's D1 database and records them in `__alchemy_migrations`. The standalone Miniflare script and tests use the same Alchemy migration engine on isolated local databases.
 
 ## Browser access (CORS)
 
@@ -24,7 +70,8 @@ CORS_ALLOWED_ORIGINS='["http://localhost:8081"]' pnpm --filter @tstack/api dev
 
 - Missing configuration or `[]` grants no cross-origin browser access. CLI, MCP and native Expo calls still work. Expo Web only needs an allowed origin when it calls the API across origins. The [orb setup](../app/README.md#verify-web-in-a-linux-orb) uses a same-origin proxy.
 - Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
-- The current read-only API permits `GET`/`HEAD` and the `Content-Type` request header, handles preflight requests and varies responses by `Origin`. Cross-origin credentials are disabled; revisit the policy when adding authentication or write endpoints.
+- `/api/auth/*` and `/account` allow credentialed `GET`/`POST` from configured origins. Serve the app and API on the same site so browsers can send the session cookie. Public routes allow `GET`/`HEAD` without credentials.
+- `GET /account` returns only the signed-in user's ID and email. `POST /api/auth/sign-out` revokes the current session. Native clients use the `tstack-mobile://` scheme and SecureStore.
 - CORS controls browser access to responses, not caller authentication or authorization. Configure a separate allowlist for each environment before an authorized cloud activation.
 
 ## Checks and contract export

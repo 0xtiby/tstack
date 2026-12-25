@@ -4,6 +4,28 @@
  * API
  * OpenAPI spec version: 0.0.0
  */
+export type _EffectHttpApiErrorServiceUnavailableEncodedTag = typeof _EffectHttpApiErrorServiceUnavailableEncodedTag[keyof typeof _EffectHttpApiErrorServiceUnavailableEncodedTag];
+
+
+export const _EffectHttpApiErrorServiceUnavailableEncodedTag = {
+  ServiceUnavailable: 'ServiceUnavailable',
+} as const;
+
+export interface EffectHttpApiErrorServiceUnavailableEncoded {
+  _tag: _EffectHttpApiErrorServiceUnavailableEncodedTag;
+}
+
+export type _EffectHttpApiErrorUnauthorizedEncodedTag = typeof _EffectHttpApiErrorUnauthorizedEncodedTag[keyof typeof _EffectHttpApiErrorUnauthorizedEncodedTag];
+
+
+export const _EffectHttpApiErrorUnauthorizedEncodedTag = {
+  Unauthorized: 'Unauthorized',
+} as const;
+
+export interface EffectHttpApiErrorUnauthorizedEncoded {
+  _tag: _EffectHttpApiErrorUnauthorizedEncodedTag;
+}
+
 export type HealthGetHealth200Status = typeof HealthGetHealth200Status[keyof typeof HealthGetHealth200Status];
 
 
@@ -13,5 +35,10 @@ export const HealthGetHealth200Status = {
 
 export type HealthGetHealth200 = {
   status: HealthGetHealth200Status;
+};
+
+export type AccountGetCurrent200 = {
+  id: string;
+  email: string;
 };
 

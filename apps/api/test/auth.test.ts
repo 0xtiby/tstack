@@ -1,0 +1,1103 @@
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
+import { test } from "node:test";
+import { accountGetCurrent, configureSdk } from "@tstack/sdk";
+import { Miniflare } from "miniflare";
+import { build } from "../scripts/build.ts";
+import { migrateLocal } from "../scripts/migrate-local.ts";
+import { compatibility } from "../src/worker-config.ts";
+import { checkDelegation, deletionGrants } from "./oauth.ts";
+
+type Session = { user: { id: string; emailVerified: boolean; name: string } };
+
+test("email sign-in on the bundled Worker", async (t) => {
+  const dir = await mkdtemp(".alchemy-auth-");
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await build("test/fixtures/oauth-worker.ts", dir);
+  const contents = await readFile(`${dir}/worker.js`, "utf8");
+  assert.ok(
+    !/react-dom|react\.transitional\.element|renderToStaticMarkup|@react-email/.test(
+      contents,
+    ),
+  );
+  const logs: string[] = [];
+  const secret = randomBytes(32).toString("hex");
+  const start = (from = "login@example.com", clock = "") =>
+    new Miniflare({
+      handleStructuredLogs: (log) => logs.push(log.message),
+      resourcePersistencePath: `${dir}/state`,
+      resourceTmpPath: dir,
+      workers: ["api", "replica"].map(
+        (name) =>
+          ({
+            config: {
+              name,
+              compatibilityDate: compatibility.date,
+              compatibilityFlags: compatibility.flags,
+              env: {
+                DB: { type: "d1", id: "auth" },
+                EMAIL: {
+                  type: "send-email",
+                  allowedSenderAddresses: ["login@example.com"],
+                },
+                BETTER_AUTH_SECRET: {
+                  type: "text",
+                  value: secret,
+                },
+                BETTER_AUTH_URL: { type: "text", value: "http://localhost" },
+                EMAIL_FROM: { type: "text", value: from },
+              },
+              manifest: {
+                mainModule: "worker.js",
+                modules: {
+                  "worker.js": { type: "esm", contents: clock + contents },
+                },
+              },
+            },
+          }) as const,
+      ),
+    });
+  let worker = start();
+  t.after(() => worker.dispose());
+  const email = "reader@example.com";
+  const publicResponses: string[] = [];
+  // Use separate IPs for code lifecycle tests so the route limit cannot mask a locked code.
+  let client = 0;
+  const post = async (
+    path: string,
+    body: object,
+    ip = `203.0.113.${++client}`,
+    index = client,
+    cookie?: string,
+  ) => {
+    const response = await worker.dispatchFetch(
+      `http://localhost/api/auth/${path}`,
+      {
+        method: "POST",
+        headers: {
+          ...(cookie && { cookie }),
+          "MF-Route-Override": index % 2 ? "replica" : "api",
+          origin: "http://localhost",
+          "content-type": "application/json",
+          "cf-connecting-ip": ip,
+          "user-agent": `Device/${index}`,
+          "x-forwarded-for": `198.51.100.${index}`,
+          "x-real-ip": `198.51.100.${index}`,
+          forwarded: `for=198.51.100.${index}`,
+        },
+        body: JSON.stringify(body),
+      },
+    );
+    if (!response.ok || path === "email-otp/send-verification-otp") {
+      assert.ok(!response.headers.has("set-cookie"));
+      publicResponses.push(
+        await response.clone().text(),
+        JSON.stringify([...response.headers]),
+      );
+    }
+    return response;
+  };
+  const send = (to = email) =>
+    post("email-otp/send-verification-otp", { email: to, type: "sign-in" });
+  const verify = (otp: string) => post("sign-in/email-otp", { email, otp });
+  const seen = new Set<string>();
+  async function requestCode(
+    to = email,
+    delivery = send(to),
+    instruction?: string,
+  ) {
+    const response = await delivery;
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { success: true });
+    return readCode(instruction);
+  }
+  async function readCode(
+    instruction = "sign in to TStack",
+    pattern = /\b(\d{6})\b/,
+  ) {
+    for (let i = 0; i < 100; i++) {
+      const files = (await readdir(dir, { recursive: true })).filter(
+        (f) => !seen.has(f),
+      );
+      const html = files.find((f) => f.endsWith(".html"));
+      const text = files.find((f) => f.endsWith(".txt"));
+      if (html && text) {
+        const match = (await readFile(`${dir}/${text}`, "utf8")).match(pattern);
+        if (
+          match?.[1] &&
+          (await readFile(`${dir}/${html}`, "utf8")).includes(match[0])
+        ) {
+          for (const file of [html, text]) {
+            assert.ok(
+              (await readFile(`${dir}/${file}`, "utf8")).includes(instruction),
+            );
+          }
+          seen.add(html);
+          seen.add(text);
+          return match[1];
+        }
+      }
+      await delay(20);
+    }
+    assert.fail("Expected matching text and HTML deliveries");
+  }
+  const unavailable = await send();
+  assert.equal(unavailable.status, 500);
+  assert.equal(await unavailable.text(), "");
+  const db = await migrateLocal(worker);
+  const metadata = await worker.dispatchFetch(
+    "http://localhost/.well-known/oauth-protected-resource/mcp",
+  );
+  assert.equal(metadata.status, 200);
+  assert.equal(
+    ((await metadata.json()) as { resource: string }).resource,
+    "http://localhost/mcp",
+  );
+  const otp = await requestCode();
+  assert.equal(await db.prepare("SELECT id FROM user").first(), null);
+  const row = await db
+    .prepare("SELECT value, expires_at, created_at FROM verification")
+    .first<{ value: string; expires_at: number; created_at: number }>();
+  assert.ok(
+    row &&
+      row.value === `${createHash("sha256").update(otp).digest("base64url")}:0`,
+  );
+  assert.ok(Math.abs(row.expires_at - row.created_at - 300000) < 1000);
+  assert.equal(
+    (await post("email-otp/verify-email", { email, otp })).status,
+    400,
+  );
+  const attempts = await Promise.all([verify(otp), verify(otp)]);
+  assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 400]);
+  const login = attempts.find((r) => r.ok)!;
+  const { user } = (await login.json()) as Session;
+  assert.ok(user.id && user.emailVerified && user.name === "");
+  const cookie = login.headers.get("set-cookie")?.split(";")[0];
+  assert.ok(cookie);
+  const session = await worker.dispatchFetch(
+    "http://localhost/api/auth/get-session",
+    { headers: { cookie } },
+  );
+  const initial = (await session.json()) as Session & {
+    session: { createdAt: string; expiresAt: string };
+  };
+  assert.equal(initial.user.id, user.id);
+  configureSdk((await worker.ready).href);
+  await t.test(
+    "permanent deletion requires a matching session and a single-use email link",
+    async () => {
+      const email = "remove@example.com";
+      const login = async () => {
+        const result = await post("sign-in/email-otp", {
+          email,
+          otp: await requestCode(email),
+        });
+        const session = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(session);
+        return { session, user: ((await result.json()) as Session).user };
+      };
+      const owner = await login();
+      const second = await login();
+      assert.equal(
+        (
+          await post(
+            "update-user",
+            { name: "Old profile" },
+            undefined,
+            undefined,
+            owner.session,
+          )
+        ).status,
+        200,
+      );
+      const remove = (session?: string, token?: string) =>
+        post("delete-user", { token }, undefined, undefined, session);
+      const requestLink = async () => {
+        const response = await remove(owner.session);
+        assert.equal(response.status, 200);
+        assert.equal(
+          ((await response.json()) as { message: string }).message,
+          "Verification email sent",
+        );
+        return readCode(
+          "24 hours",
+          /http:\/\/localhost\/delete-account#([a-z0-9]{32})/,
+        );
+      };
+      const first = await requestLink();
+      assert.equal((await remove(undefined, first)).status, 401);
+      assert.equal((await remove(cookie, first)).status, 404);
+      const expired = await requestLink();
+      const row = await db
+        .prepare(
+          "SELECT expires_at - created_at AS lifetime FROM verification WHERE identifier = ?",
+        )
+        .bind(`delete-account-${expired}`)
+        .first<{ lifetime: number }>();
+      assert.ok(row && Math.abs(row.lifetime - 86400000) < 1000);
+      await db
+        .prepare("UPDATE verification SET expires_at = 0 WHERE identifier = ?")
+        .bind(`delete-account-${expired}`)
+        .run();
+      assert.equal((await remove(owner.session, expired)).status, 404);
+      const token = await requestLink();
+      const checkRevoked = await deletionGrants(worker, owner.session);
+      const reset = await requestCode(
+        email,
+        post("email-otp/request-password-reset", { email }),
+        "reset your TStack password",
+      );
+      const oldCode = await requestCode(email);
+      const verification = await requestCode(
+        email,
+        post(
+          "email-otp/send-verification-otp",
+          { email, type: "email-verification" },
+          undefined,
+          undefined,
+          owner.session,
+        ),
+        "verify your email address",
+      );
+      const deleted = await remove(second.session, token);
+      assert.equal(deleted.status, 200);
+      assert.match(
+        deleted.headers.get("set-cookie") ?? "",
+        /session_token=;.*Max-Age=0/i,
+      );
+      for (const table of [
+        "account",
+        "session",
+        "device_code",
+        "oauth_consent",
+        "oauth_refresh_token",
+        "oauth_access_token",
+      ])
+        assert.equal(
+          await db
+            .prepare(`SELECT id FROM ${table} WHERE user_id = ?`)
+            .bind(owner.user.id)
+            .first(),
+          null,
+        );
+      for (const { session } of [owner, second])
+        await assert.rejects(
+          accountGetCurrent({ headers: { cookie: session } }),
+          { status: 401 },
+        );
+      assert.equal(
+        (await post("sign-in/email-otp", { email, otp: oldCode })).status,
+        400,
+      );
+      const fresh = await login();
+      assert.notEqual(fresh.user.id, owner.user.id);
+      assert.equal(fresh.user.name, "");
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp: verification }))
+          .status,
+        400,
+      );
+      await checkRevoked();
+      assert.equal(
+        (
+          await post("email-otp/reset-password", {
+            email,
+            otp: reset,
+            password: "NEWPASS1!",
+          })
+        ).status,
+        400,
+      );
+      assert.equal((await remove(fresh.session, token)).status, 404);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie: fresh.session } })).data
+          .id,
+        fresh.user.id,
+      );
+      await post("sign-out", {}, undefined, undefined, fresh.session);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie } })).data.id,
+        user.id,
+      );
+    },
+  );
+  await t.test(
+    "the SDK isolates concurrent accounts and sign-out revokes only its session",
+    async (accounts) => {
+      const account = (token?: string) =>
+        accountGetCurrent({
+          headers: token ? { cookie: token } : {},
+        });
+      await assert.rejects(account(), { status: 401 });
+      const otherEmail = "other@example.com";
+      const other = await post("sign-in/email-otp", {
+        email: otherEmail,
+        otp: await requestCode(otherEmail),
+      });
+      const otherCookie = other.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(otherCookie);
+      const otherId = ((await other.json()) as Session).user.id;
+      await accounts.test(
+        "MCP and CLI delegation, business permissions and rotation",
+        async () => {
+          await checkDelegation(
+            worker,
+            db,
+            cookie,
+            otherCookie,
+            email,
+            otherEmail,
+            secret,
+            logs,
+          );
+        },
+      );
+      const [first, second] = await Promise.all([
+        account(cookie),
+        account(otherCookie),
+      ]);
+      assert.deepEqual(first.data, { id: user.id, email });
+      assert.deepEqual(second.data, {
+        id: otherId,
+        email: otherEmail,
+      });
+      assert.equal(first.headers.get("cache-control"), "no-store");
+      await accounts.test(
+        "only the owner can end other device sessions",
+        async () => {
+          const list = async (cookie: string) => {
+            const response = await worker.dispatchFetch(
+              "http://localhost/api/auth/list-sessions",
+              { headers: { cookie } },
+            );
+            assert.equal(response.status, 200);
+            assert.equal(response.headers.get("cache-control"), "no-store");
+            return (await response.json()) as {
+              token: string;
+              userAgent: string;
+              ipAddress: string;
+              createdAt: string;
+            }[];
+          };
+          const revoke = (token?: string) =>
+            worker.dispatchFetch(
+              `http://localhost/api/auth/${token ? "revoke-session" : "revoke-other-sessions"}`,
+              {
+                method: "POST",
+                headers: {
+                  cookie,
+                  origin: "http://localhost",
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({ token }),
+              },
+            );
+          const [foreign] = await list(otherCookie);
+          assert.equal((await revoke(foreign.token)).status, 403);
+          assert.equal((await account(otherCookie)).status, 200);
+          const loginDevice = async (index: number) => {
+            const response = await post(
+              "sign-in/email-otp",
+              { email, otp: await requestCode() },
+              `203.0.113.${index}`,
+              index,
+            );
+            const device = response.headers.get("set-cookie")?.split(";")[0];
+            assert.ok(device);
+            return device;
+          };
+          const tablet = await loginDevice(101);
+          const phone = await loginDevice(102);
+          const sessions = await list(cookie);
+          assert.equal(sessions.length, 3);
+          const target = sessions.find((s) => s.userAgent === "Device/101");
+          assert.ok(target && Date.parse(target.createdAt));
+          assert.equal(target.ipAddress, "203.0.113.101");
+          assert.equal((await revoke(target.token)).status, 200);
+          await assert.rejects(account(tablet), { status: 401 });
+          assert.equal((await account(phone)).status, 200);
+          assert.equal((await revoke()).status, 200);
+          await assert.rejects(account(phone), { status: 401 });
+          assert.equal((await account(cookie)).status, 200);
+          assert.equal((await list(cookie)).length, 1);
+        },
+      );
+      const signOut = (origin: string) =>
+        worker.dispatchFetch("http://localhost/api/auth/sign-out", {
+          method: "POST",
+          headers: {
+            cookie: otherCookie,
+            "expo-origin": origin,
+            "content-type": "application/json",
+          },
+          body: "{}",
+        });
+      assert.equal((await signOut("other-app://")).status, 403);
+      assert.equal((await account(otherCookie)).status, 200);
+      assert.equal((await signOut("tstack-mobile://")).status, 200);
+      await assert.rejects(account(otherCookie), { status: 401 });
+      assert.equal((await account(cookie)).status, 200);
+    },
+  );
+  assert.equal((await verify(otp)).status, 400);
+  const previous = await requestCode();
+  const latest = await requestCode();
+  const stale = await verify(previous);
+  assert.equal(stale.status, 400);
+  const other = await post("sign-in/email-otp", {
+    email: "unknown@example.com",
+    otp: latest,
+  });
+  assert.equal(other.status, 400);
+  assert.deepEqual(await stale.json(), await other.json());
+  const next = await verify(latest);
+  assert.equal(((await next.json()) as Session).user.id, user.id);
+  await t.test(
+    "only the signed-in profile changes across devices",
+    async () => {
+      const device = next.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(device && device !== cookie);
+      const update = (body: object, token = cookie) =>
+        worker.dispatchFetch("http://localhost/api/auth/update-user", {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://localhost",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+      const read = async (token: string) => {
+        const response = await worker.dispatchFetch(
+          "http://localhost/api/auth/get-session",
+          {
+            headers: { cookie: token },
+          },
+        );
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        return ((await response.json()) as Session).user.name;
+      };
+      assert.equal((await update({ name: "Ada Lovelace" })).status, 200);
+      assert.equal(await read(device), "Ada Lovelace");
+      assert.equal((await update({ name: "Anonymous" }, "")).status, 401);
+      const strangerEmail = "stranger@example.com";
+      const stranger = await post("sign-in/email-otp", {
+        email: strangerEmail,
+        otp: await requestCode(strangerEmail),
+      });
+      const token = stranger.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(token);
+      assert.equal(await read(token), "");
+      assert.equal(
+        (await update({ id: user.id, name: "Wrong" }, token)).status,
+        400,
+      );
+      const logout = await worker.dispatchFetch(
+        "http://localhost/api/auth/sign-out",
+        {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://localhost",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        },
+      );
+      assert.equal(logout.status, 200);
+      assert.equal((await update({ image: "photo" })).status, 400);
+      assert.equal(await read(cookie), "Ada Lovelace");
+      assert.equal((await update({ name: "" }, device)).status, 200);
+      assert.equal(await read(cookie), "");
+    },
+  );
+  const locked = await requestCode();
+  for (let i = 0; i < 3; i++)
+    assert.equal(
+      (await verify(locked === "000000" ? "111111" : "000000")).status,
+      400,
+    );
+  assert.equal((await verify(locked)).status, 403);
+  const expired = await requestCode();
+  await db.prepare("UPDATE verification SET expires_at = 0").run();
+  assert.equal((await verify(expired)).status, 400);
+  assert.equal(
+    (
+      await post("email-otp/send-verification-otp", {
+        email,
+        type: "email-verification",
+      })
+    ).status,
+    400,
+  );
+
+  await t.test(
+    "password registration verifies once before opening a session",
+    async (t) => {
+      const credentials = {
+        name: "",
+        email: "new@example.com",
+        password: "ABCDEF1!",
+      };
+      t.after(async () => {
+        await db
+          .prepare("DELETE FROM user WHERE email = ?")
+          .bind(credentials.email)
+          .run();
+      });
+      const signup = await post("sign-up/email", credentials);
+      assert.equal(signup.status, 200);
+      assert.ok(!signup.headers.has("set-cookie"));
+      assert.equal(
+        await db
+          .prepare(
+            "SELECT session.id FROM session JOIN user ON user.id = session.user_id WHERE user.email = ?",
+          )
+          .bind(credentials.email)
+          .first(),
+        null,
+      );
+      const duplicate = await post("sign-up/email", {
+        ...credentials,
+        password: "DIFFERENT2!",
+      });
+      assert.equal(duplicate.status, signup.status);
+      assert.ok(!duplicate.headers.has("set-cookie"));
+      for (const response of [signup, duplicate]) {
+        const data = (await response.json()) as Session & {
+          token: string | null;
+        };
+        assert.equal(data.token, null);
+        assert.equal(data.user.emailVerified, false);
+      }
+      const otp = await readCode("verify your email");
+      const verified = await post("email-otp/verify-email", {
+        email: credentials.email,
+        otp,
+      });
+      assert.equal(verified.status, 200);
+      const cookie = verified.headers.get("set-cookie")?.split(";")[0];
+      assert.ok(cookie);
+      assert.equal(
+        (await accountGetCurrent({ headers: { cookie } })).data.email,
+        credentials.email,
+      );
+      assert.ok(((await verified.json()) as Session).user.emailVerified);
+      assert.ok(
+        (await post("sign-in/email", credentials)).headers.has("set-cookie"),
+      );
+      assert.equal(
+        (await readdir(dir, { recursive: true })).filter(
+          (f) => f.endsWith(".html") && !seen.has(f),
+        ).length,
+        0,
+      );
+    },
+  );
+  await t.test("password policy rejects each missing requirement", async () => {
+    for (const password of [
+      "ABCDE1!",
+      "A1!".padEnd(129, "X"),
+      "abcdef1!",
+      "ABCDEFG!",
+      "ABCDEFG1",
+      "ABCDEF1 ",
+    ]) {
+      assert.equal(
+        (
+          await post("sign-up/email", {
+            name: "",
+            email: "policy@example.com",
+            password,
+          })
+        ).status,
+        400,
+      );
+    }
+  });
+  await t.test(
+    "only the correct password resumes verification and rotates the code",
+    async (t) => {
+      const email = "resume@example.com";
+      t.after(async () => {
+        await db.prepare("DELETE FROM user WHERE email = ?").bind(email).run();
+      });
+      const password = "A1!".padEnd(128, "X");
+      assert.equal(
+        (await post("sign-up/email", { name: "", email, password })).status,
+        200,
+      );
+      const first = await readCode("verify your email");
+      const wrong = await post("sign-in/email", { email, password: "wrong" });
+      const unknown = await post("sign-in/email", {
+        email: "absent@example.com",
+        password,
+      });
+      assert.equal(wrong.status, 401);
+      assert.equal(unknown.status, 401);
+      assert.deepEqual(await wrong.json(), await unknown.json());
+      const resume = await post("sign-in/email", { email, password });
+      assert.equal(resume.status, 403);
+      assert.equal(
+        ((await resume.json()) as { code: string }).code,
+        "EMAIL_NOT_VERIFIED",
+      );
+      const otp = await readCode("verify your email");
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp: first })).status,
+        400,
+      );
+      assert.equal(
+        (await post("email-otp/verify-email", { email, otp })).status,
+        200,
+      );
+      assert.equal(
+        (await post("sign-in/email", { email, password })).status,
+        200,
+      );
+    },
+  );
+  await t.test(
+    "sign-in OTP removes the unproven password and all previous sessions",
+    async (t) => {
+      const email = "recover@example.com";
+      t.after(async () => {
+        await db.prepare("DELETE FROM user WHERE email = ?").bind(email).run();
+      });
+      const password = "ABCD 12!";
+      const signup = await post("sign-up/email", { name: "", email, password });
+      const { user } = (await signup.json()) as Session;
+      await readCode("verify your email");
+      await db
+        .prepare(
+          "INSERT INTO session (id,token,user_id,expires_at,updated_at) VALUES ('old','old',?,?,?)",
+        )
+        .bind(user.id, Date.now() + 60000, Date.now())
+        .run();
+      const recovery = await post("sign-in/email-otp", {
+        email,
+        otp: await requestCode(email),
+      });
+      assert.ok(recovery.headers.has("set-cookie"));
+      assert.equal(
+        await db.prepare("SELECT id FROM session WHERE id = 'old'").first(),
+        null,
+      );
+      assert.equal(
+        await db
+          .prepare("SELECT id FROM account WHERE user_id = ?")
+          .bind(user.id)
+          .first(),
+        null,
+      );
+      assert.equal(
+        (await post("sign-in/email", { email, password })).status,
+        401,
+      );
+    },
+  );
+  await t.test(
+    "password resets end all sessions and changes renew only the caller",
+    async () => {
+      const email = "reset@example.com";
+      const login = async (password?: string) => {
+        const response = password
+          ? await post("sign-in/email", { email, password })
+          : await post("sign-in/email-otp", {
+              email,
+              otp: await requestCode(email),
+            });
+        const cookie = response.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(cookie);
+        return { cookie, id: ((await response.json()) as Session).user.id };
+      };
+      const account = (cookie: string) =>
+        accountGetCurrent({ headers: { cookie } });
+      const owner = await login();
+      let device = owner;
+      const request = (email: string) =>
+        post("email-otp/request-password-reset", { email });
+      const missing = "missing@example.com";
+      const unknown = await request(missing);
+      assert.equal(unknown.status, 200);
+      assert.deepEqual(await unknown.json(), {
+        success: true,
+      });
+      assert.equal(
+        (
+          await post("email-otp/reset-password", {
+            email: missing,
+            otp: "012345",
+            password: "ABCDEF1!",
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        await db
+          .prepare("SELECT id FROM user WHERE email = ?")
+          .bind(missing)
+          .first(),
+        null,
+      );
+      const invalid = [
+        "ABCDE1!",
+        "A1!".padEnd(129, "X"),
+        "abcdef1!",
+        "ABCDEFG!",
+        "ABCDEF1 ",
+      ];
+      for (const password of ["ABCDEF1!", "X1!".padEnd(128, "X")]) {
+        const other = await login();
+        const otp = await requestCode(
+          email,
+          request(email),
+          "reset your TStack password",
+        );
+        const reset = (password: string) =>
+          post("email-otp/reset-password", { email, otp, password });
+        for (const weak of invalid)
+          assert.equal((await reset(weak)).status, 400);
+        assert.equal((await reset(password)).status, 200);
+        assert.equal((await reset("REUSED1!")).status, 400);
+        await assert.rejects(account(device.cookie), { status: 401 });
+        await assert.rejects(account(other.cookie), { status: 401 });
+        device = await login(password);
+        assert.equal(device.id, owner.id);
+      }
+      let current = "X1!".padEnd(128, "X");
+      for (const [next, revokeOtherSessions] of [
+        ["CHANGE1!", undefined],
+        ["A2!".padEnd(128, "X"), false],
+      ] as const) {
+        const other = await login(current);
+        const change = (newPassword: string, currentPassword = current) =>
+          post(
+            "change-password",
+            { currentPassword, newPassword, revokeOtherSessions },
+            undefined,
+            undefined,
+            device.cookie,
+          );
+        for (const weak of invalid)
+          assert.equal((await change(weak)).status, 400);
+        assert.equal((await change(next, "incorrect")).status, 400);
+        assert.equal((await account(other.cookie)).data.id, owner.id);
+        const result = await change(next);
+        assert.equal(result.status, 200);
+        const cookie = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(cookie);
+        await assert.rejects(account(device.cookie), { status: 401 });
+        await assert.rejects(account(other.cookie), { status: 401 });
+        assert.equal((await account(cookie)).data.id, owner.id);
+        device = { cookie, id: owner.id };
+        current = next;
+      }
+      assert.equal(
+        (await post("sign-out", {}, undefined, undefined, device.cookie))
+          .status,
+        200,
+      );
+    },
+  );
+  await t.test(
+    "changing a passwordless account requires both inboxes",
+    async () => {
+      const original = "before@example.com";
+      const newEmail = "after@example.com";
+      async function loginAs(address: string) {
+        const result = await post("sign-in/email-otp", {
+          email: address,
+          otp: await requestCode(address),
+        });
+        const token = result.headers.get("set-cookie")?.split(";")[0];
+        assert.ok(token);
+        return { token, id: ((await result.json()) as Session).user.id };
+      }
+      const owner = await loginAs(original);
+      const account = async () =>
+        (await accountGetCurrent({ headers: { cookie: owner.token } })).data;
+      const change = (path: string, body: object, token = owner.token) =>
+        worker.dispatchFetch(`http://localhost/api/auth/${path}`, {
+          method: "POST",
+          headers: {
+            cookie: token,
+            origin: "http://localhost",
+            "cf-connecting-ip": `203.0.113.${++client}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(body),
+        });
+      const currentCode = () =>
+        requestCode(
+          original,
+          change("email-otp/send-verification-otp", {
+            email: original,
+            type: "email-verification",
+          }),
+          "verify your email",
+        );
+      const request = (otp?: string, target = newEmail) =>
+        change("email-otp/request-email-change", { newEmail: target, otp });
+      const confirm = (otp: string) =>
+        change("email-otp/change-email", { newEmail, otp });
+      assert.equal((await change("change-email", { newEmail })).status, 404);
+      assert.equal(
+        (
+          await change("email-otp/send-verification-otp", {
+            type: "change-email",
+            email: newEmail,
+          })
+        ).status,
+        400,
+      );
+      assert.equal(
+        (
+          await change(
+            "email-otp/request-email-change",
+            { newEmail, otp: "123456" },
+            "",
+          )
+        ).status,
+        401,
+      );
+      const expire = () =>
+        db
+          .prepare(
+            "UPDATE verification SET expires_at = 0 WHERE identifier IN (?, ?)",
+          )
+          .bind(
+            `email-verification-otp-${original}`,
+            `change-email-otp-${owner.id}:${newEmail}`,
+          )
+          .run();
+      const expiredCurrent = await currentCode();
+      await expire();
+      assert.equal((await request(expiredCurrent)).status, 400);
+      const taken = await request(await currentCode(), email);
+      assert.equal(taken.status, 200);
+      assert.deepEqual(await taken.json(), { success: true });
+      assert.deepEqual(await account(), { id: owner.id, email: original });
+      const expiredNew = await requestCode(
+        newEmail,
+        request(await currentCode()),
+        "confirm your new email address",
+      );
+      await expire();
+      assert.equal((await confirm(expiredNew)).status, 400);
+      const abandoned = await requestCode(
+        newEmail,
+        request(await currentCode()),
+        "confirm your new email address",
+      );
+      const replaced = await currentCode();
+      assert.equal((await confirm(abandoned)).status, 400);
+      const first = await currentCode();
+      assert.equal((await request(replaced)).status, 400);
+      assert.equal((await request()).status, 400);
+      assert.equal((await confirm(first)).status, 400);
+      const second = await requestCode(
+        newEmail,
+        request(first),
+        "confirm your new email address",
+      );
+      assert.notEqual(first, second);
+      assert.equal((await request(first)).status, 400);
+      assert.equal(
+        (
+          await change(
+            "email-otp/change-email",
+            { newEmail, otp: second },
+            cookie,
+          )
+        ).status,
+        400,
+      );
+      assert.equal((await confirm(first)).status, 400);
+      assert.deepEqual(await account(), { id: owner.id, email: original });
+      assert.equal((await confirm(second)).status, 200);
+      assert.deepEqual(await account(), { id: owner.id, email: newEmail });
+      const fresh = await loginAs(newEmail);
+      const former = await loginAs(original);
+      assert.equal(fresh.id, owner.id);
+      assert.notEqual(former.id, owner.id);
+      for (const { token } of [owner, fresh, former])
+        assert.equal((await change("sign-out", {}, token)).status, 200);
+    },
+  );
+  await t.test(
+    "both Workers share one limit per Cloudflare IP and OTP route",
+    async () => {
+      const routes = [
+        ["email-otp/send-verification-otp", { type: "sign-in" }, 200],
+        ["sign-in/email-otp", { otp: "000000" }, 400],
+        ["email-otp/verify-email", { otp: "000000" }, 400],
+        ["email-otp/request-password-reset", {}, 200],
+        [
+          "email-otp/reset-password",
+          { otp: "000000", password: "NEWPASS1!" },
+          400,
+        ],
+        [
+          "email-otp/request-email-change",
+          { newEmail: "new@example.com", otp: "000000" },
+          401,
+        ],
+        [
+          "email-otp/change-email",
+          { newEmail: "new@example.com", otp: "000000" },
+          401,
+        ],
+        ["sign-up/email", { name: "", password: "weak" }, 400],
+        ["sign-in/email", { password: "wrong" }, 401],
+      ] as const;
+      for (const [path, payload, status] of routes) {
+        const request = (i: number, ip = "192.0.2.1") =>
+          post(
+            path,
+            { email: `limit${status}@example.com`, ...payload },
+            ip,
+            i,
+          );
+        const responses = await Promise.all(
+          [0, 1, 2, 3].map((i) => request(i)),
+        );
+        assert.deepEqual(responses.map((r) => r.status).sort(), [
+          status,
+          status,
+          status,
+          429,
+        ]);
+        const blocked = await post(path, { email, ...payload }, "192.0.2.1", 4);
+        assert.equal(blocked.status, 429);
+        const retry = Number(blocked.headers.get("x-retry-after"));
+        assert.ok(retry > 30 && retry <= 60);
+        assert.equal((await request(5, "192.0.2.2")).status, status);
+      }
+      for (const elapsed of [30, 60]) {
+        await db
+          .prepare("UPDATE rate_limit SET last_request = ?")
+          .bind(Date.now() - elapsed * 1000)
+          .run();
+        for (const [path, payload, status] of routes) {
+          const response = await post(
+            path,
+            { email: "retry@example.com", ...payload },
+            "192.0.2.1",
+            1,
+          );
+          assert.equal(response.status, elapsed === 30 ? 429 : status);
+          if (elapsed === 30) {
+            const retry = Number(response.headers.get("x-retry-after"));
+            assert.ok(retry > 0 && retry <= 30);
+          }
+        }
+      }
+    },
+  );
+  const ledger = "SELECT * FROM __alchemy_migrations";
+  const before = (await db.prepare(ledger).all()).results;
+  assert.ok(before.length);
+  await worker.dispose();
+  worker = start("blocked@example.com");
+  const restarted = await migrateLocal(worker);
+  assert.deepEqual((await restarted.prepare(ledger).all()).results, before);
+  const migrations = `${dir}/migrations`;
+  await cp("migrations", migrations, { recursive: true });
+  const incremental = `${migrations}/20990101000000_probe`;
+  await mkdir(incremental);
+  await writeFile(
+    `${incremental}/migration.sql`,
+    "ALTER TABLE user ADD COLUMN probe text;",
+  );
+  await migrateLocal(worker, migrations);
+  assert.deepEqual(
+    await restarted
+      .prepare("SELECT id, probe FROM user WHERE id = ?")
+      .bind(user.id)
+      .first(),
+    { id: user.id, probe: null },
+  );
+  for (const to of [email, "unknown@example.com"]) {
+    const failed = await send(to);
+    assert.equal(failed.status, 200);
+    assert.deepEqual(await failed.json(), { success: true });
+  }
+  const failures = () =>
+    logs.filter((line) => line.includes("auth.email.delivery_failed")).length;
+  for (let i = 0; i < 100 && failures() < 2; i++) await delay(20);
+  assert.equal(failures(), 2);
+  await t.test(
+    "logs and public responses omit codes, addresses and credentials",
+    async () => {
+      const sessions = await restarted
+        .prepare("SELECT token FROM session")
+        .all<{ token: string }>();
+      assert.equal(sessions.results.length, 2);
+      const sensitive = [
+        secret,
+        cookie,
+        "@example.com",
+        "DrizzleQueryError",
+        ...sessions.results.map((s) => s.token),
+      ];
+      const codes = new RegExp(
+        `\\b(?:${[otp, previous, latest, locked, expired].join("|")})\\b`,
+      );
+      for (const line of [...logs, ...publicResponses]) {
+        assert.ok(
+          !sensitive.some((value) => line.includes(value)) && !codes.test(line),
+        );
+      }
+    },
+  );
+  await t.test(
+    "renewal extends expiry but not freshness at 24 hours",
+    async () => {
+      const day = 86_400_000;
+      const created = Date.parse(initial.session.createdAt);
+      const expires = Date.parse(initial.session.expiresAt);
+      assert.equal(expires - created, 7 * day);
+      const advance = async (time: number) => {
+        await worker.dispose();
+        // Node's mock timers do not affect workerd's isolated clock.
+        worker = start(
+          undefined,
+          `globalThis.Date = class extends Date {
+        static now() { return ${time}; }
+        constructor(...args) { super(...(args.length ? args : [${time}])); }
+      };\n`,
+        );
+      };
+      const get = (path: string) =>
+        worker.dispatchFetch(`http://localhost${path}`, {
+          headers: { cookie },
+        });
+      const expiry = async () => {
+        const response = await get("/api/auth/get-session");
+        const result = (await response.json()) as typeof initial;
+        return Date.parse(result.session.expiresAt);
+      };
+      await advance(created + day - 1);
+      assert.equal(await expiry(), expires);
+      assert.equal((await get("/api/auth/list-sessions")).status, 200);
+      await advance(created + day);
+      assert.equal(await expiry(), expires + day);
+      assert.equal((await get("/api/auth/list-sessions")).status, 403);
+      await advance(expires + 1);
+      assert.equal((await get("/account")).status, 200);
+      await advance(expires + day + 1);
+      assert.equal((await get("/account")).status, 401);
+    },
+  );
+});

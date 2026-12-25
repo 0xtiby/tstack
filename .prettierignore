@@ -8,6 +8,7 @@ pnpm-lock.yaml
 **/coverage/
 **/generated/
 .amp/
+apps/api/migrations/*/snapshot.json
 apps/app/.expo/
 apps/app/expo-env.d.ts
 apps/app/uniwind-types.d.ts

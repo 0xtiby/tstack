@@ -4,7 +4,7 @@
 
 - Use the toolchain and workspace commands in the [root README](../README.md#setup). Keep app and package ownership boundaries intact.
 - Follow the four [engineering doctrines](engineering/index.md), loading only the documents the task needs. Documentation and filename rules live in [AGENTS.md](../AGENTS.md).
-- Keep feature code under `src/features/<feature>/` in the API, universal app and MCP. Create only files the feature needs, not empty layers to complete a structure.
+- Keep feature code under `src/features/<feature>/` in the API and universal app. Create only files the feature needs, not empty layers to complete a structure.
 - Keep business rules and persistence in the API. Clients call the generated SDK directly and reuse its contract types; do not add forwarding query, service or hook modules. Extract local hooks for repeated or complex interaction logic; keep feature-specific form schemas and pure helpers near their use.
 - Keep application-owned human-readable messages in each app's `src/i18n/en.ts`: UI copy, validation messages, metadata, accessibility labels, CLI help/errors and MCP tool descriptions/errors. Keep technical identifiers and machine-readable payloads in code. Display expected API failures as safe localized feedback, never raw upstream errors or response bodies.
 - API contract changes regenerate OpenAPI and both SDK entrypoints together. Follow the [SDK procedure](../packages/sdk/README.md#change-the-api-and-sdk-together); never edit generated files manually.
@@ -34,9 +34,8 @@
 
 ## MCP
 
-- `src/features/<feature>/<feature>.tool.ts` owns tool registration, input contracts and MCP results, calling the plain SDK. `src/mcp.service.ts` composes registrations on each request-scoped server; `src/server.ts` owns HTTP/protocol handling and `src/index.ts` owns runtime/configuration.
-- Validate inputs at the tool boundary; the API owns business validation and permissions. Pass cancellation signals to SDK calls and return expected upstream failures as safe tool errors without payloads or configuration values.
-- Configure one fixed API target from the Worker's `API_URL` binding at startup, never from tool input or per user/request. Without configuration, discovery still works and tools report failure.
+- In `apps/api`, optional `src/features/<feature>/<feature>.tool.ts` files register tools, validate inputs and format results. Call the feature's Effect service directly with the tool's cancellation signal. Keep business validation and permissions in the service and return safe tool errors.
+- `src/mcp.service.ts` registers tools on a fresh server per request. `src/server.ts` routes `/mcp` to `src/mcp.handler.ts` before REST CORS. Keep tools out of the REST contract and generated SDK.
 
 ## Validation
 

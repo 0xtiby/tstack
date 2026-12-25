@@ -1,17 +1,41 @@
+import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { Miniflare } from "miniflare";
+import { Miniflare, type MiniflareOptions } from "miniflare";
 import { compatibility } from "../src/worker-config.ts";
 import { build } from "./build.ts";
+import { migrateLocal } from "./migrate-local.ts";
 
 await build();
-const worker = new Miniflare({
+const options: MiniflareOptions = {
   host: "127.0.0.1",
-  port: Number(process.env.PORT),
+  resourcePersistencePath: ".alchemy/miniflare",
+  resourceTmpPath: ".alchemy/mail",
   workers: [
     {
       config: {
         name: "api",
         compatibilityDate: compatibility.date,
+        compatibilityFlags: compatibility.flags,
+        env: {
+          DB: { type: "d1", id: "local" },
+          EMAIL: { type: "send-email" },
+          CORS_ALLOWED_ORIGINS: {
+            type: "text",
+            value: process.env.CORS_ALLOWED_ORIGINS ?? "[]",
+          },
+          BETTER_AUTH_SECRET: {
+            type: "text",
+            value:
+              process.env.BETTER_AUTH_SECRET ?? randomBytes(32).toString("hex"),
+          },
+          BETTER_AUTH_URL: {
+            type: "text",
+            value:
+              process.env.BETTER_AUTH_URL ??
+              `http://localhost:${process.env.PORT}`,
+          },
+          EMAIL_FROM: { type: "text", value: "login@example.com" },
+        },
         manifest: {
           mainModule: "worker.js",
           modules: {
@@ -24,5 +48,8 @@ const worker = new Miniflare({
       },
     },
   ],
-});
-await worker.ready;
+};
+// Only bind the service port once the database is ready for sign-in.
+const worker = new Miniflare({ ...options, port: 0 });
+await migrateLocal(worker);
+await worker.setOptions({ ...options, port: Number(process.env.PORT) });

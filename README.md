@@ -47,7 +47,7 @@ The [harness](packages/harness/README.md) provides shared engineering doctrine a
 ## Workspace applications
 
 - [Universal app](apps/app/README.md): `@tstack/app` serves iOS, Android and Web from one Expo Router project. Start with [local setup](apps/app/README.md#run-locally) or [Web in an orb](apps/app/README.md#verify-web-in-a-linux-orb). See [ADR 0001](docs/adr/0001-use-expo-for-ios-android-and-web.md) for the static Web hosting decision.
-- [API](apps/api/README.md): Effect HTTP contract and business logic. The app, [CLI](apps/cli/README.md) and [MCP server](apps/mcp/README.md) use the generated SDK.
+- [API](apps/api/README.md): one Worker serves REST and [MCP](apps/api/README.md#mcp) using shared Effect services. The app and [CLI](apps/cli/README.md) use the generated REST SDK.
 - [Consumer frontend](apps/consumer-frontend/README.md): static Astro/Nimbus commercial-site template with example pricing, an MDX blog and documentation.
 - [TStack commercial](apps/tstack-commercial/README.md): independent Astro site for TStack.
 

@@ -4,7 +4,7 @@ Private workspace package generated with Orval 8.52.0 from the Effect API's comm
 
 ## Use the SDK
 
-Add `"@tstack/sdk": "workspace:*"` to a consuming app's dependencies, then run `pnpm install`. Apps importing the React Query entrypoint also need React and `@tanstack/react-query` v5; these are optional peers so CLI/MCP consumers do not need them.
+Add `"@tstack/sdk": "workspace:*"` to a consuming app's dependencies, then run `pnpm install`. Apps importing the React Query entrypoint also need React and `@tanstack/react-query` v5; these are optional peers so the CLI does not need them.
 
 Build the package with `pnpm --filter @tstack/sdk build` before starting an app directly. Root `pnpm build`, `pnpm typecheck` and `pnpm test` build workspace dependencies through Turbo.
 
@@ -24,7 +24,6 @@ The URL must be absolute HTTP(S), without a query or fragment. A path prefix is 
 | ------------------------ | ------------------------------------------------------------------------------------------ |
 | CLI / Node               | `process.env.TSTACK_API_URL`, at runtime                                                   |
 | Expo (iOS, Android, Web) | `process.env.EXPO_PUBLIC_API_URL`, with direct dot notation in app code, injected by Metro |
-| MCP / Cloudflare Worker  | An app-owned runtime binding, such as `env.API_URL`                                        |
 
 The SDK never reads these environment variables itself. Expo inlines public values in app code, not inside `node_modules`. Never include secrets in the bundle.
 

@@ -8,9 +8,12 @@ test("Home opens Health and checks the configured API", async () => {
   const response = Promise.withResolvers<Response>();
   const fetch = jest
     .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ id: "1", email: "me@example.com" }))
     .mockReturnValue(response.promise);
   const app = await renderRouter("./src/app");
-  await fireEvent.press(app.getByRole("button", { name: "Check API health" }));
+  await fireEvent.press(
+    await app.findByRole("button", { name: "Check API health" }),
+  );
   expect(app.getPathname()).toBe("/health");
   expect(
     app.getByRole("progressbar", { name: "Checking API health…", busy: true }),
