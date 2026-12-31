@@ -1,21 +1,19 @@
 import { Text, TextInput, View } from "react-native";
-import { en } from "@/i18n/en";
-
-const copy = en.auth;
+import { t } from "@/i18n/en";
 
 function passwordRules(password: string) {
   return [
-    [copy.length, password.length >= 8 && password.length <= 128],
-    [copy.uppercase, /\p{Lu}/u.test(password)],
-    [copy.digit, /\d/.test(password)],
-    [copy.special, /[\p{P}\p{S}]/u.test(password)],
+    [t.auth.length, password.length >= 8 && password.length <= 128],
+    [t.auth.uppercase, /\p{Lu}/u.test(password)],
+    [t.auth.digit, /\d/.test(password)],
+    [t.auth.special, /[\p{P}\p{S}]/u.test(password)],
   ] as const;
 }
 
 export function passwordError(password: string, confirmation: string) {
   if (passwordRules(password).some(([, valid]) => !valid))
-    return copy.requirements;
-  if (password !== confirmation) return copy.mismatch;
+    return t.auth.requirements;
+  if (password !== confirmation) return t.auth.mismatch;
 }
 
 export function PasswordInput({

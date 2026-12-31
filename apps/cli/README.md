@@ -16,7 +16,7 @@ pnpm --filter @tstack/cli exec node dist/index.js --version
 ```
 
 The built Node ESM entry point is `dist/index.js`, exposed as `tstack` through
-`package.json#bin` for local linking. No global installation or npm publication is required.
+`package.json#bin` for local linking. To use the command by name, run `npm link --ignore-scripts` in `apps/cli` after building. This links the business CLI into your npm bin directory.
 Unknown options and unexpected positional arguments print an error to stderr and exit with status 1.
 
 Set `TSTACK_API_URL` to an absolute HTTP(S) API base URL before running API commands. Queries and fragments are not allowed. Help and version do not require API configuration.
@@ -29,7 +29,9 @@ Use HTTPS for `TSTACK_API_URL` (HTTP is allowed on loopback). Set the API’s fi
 
 1. Run `tstack auth login`. This clears previous local credentials. Open the displayed address in a browser, sign in and enter the eight-character terminal code, not the email code.
 2. Check the account and approve access. Run `tstack auth whoami` to print its ID and email. The CLI renews access as needed.
-3. Run `tstack auth logout` to remove `~/.tstack/auth.json` locally. It contains bearer credentials (mode `0600` on POSIX). Do not share it.
+3. Run `tstack auth logout` to remove `~/.tstack/cli-auth.json` locally. It contains bearer credentials (mode `0600` on POSIX). Do not share it.
+
+After upgrading, sign in again. The CLI leaves the old `~/.tstack/auth.json` untouched because another application may own it. Remove it manually only if you know it belongs to this CLI.
 
 ## Check
 

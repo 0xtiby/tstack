@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
@@ -32,16 +32,23 @@ async function run(entry, args, apiUrl, home, interrupt = false) {
 
 for (const [mode, entry] of [
   ["source", ["--import", "tsx", "src/index.ts"]],
-  ["compiled", [bin.tstack]],
+  ["compiled", [bin["tstack"]]],
 ]) {
   test(`${mode} device login, identity and local logout`, async (t) => {
     const home = await mkdtemp(join(tmpdir(), "cli-"));
     t.after(() => rm(home, { recursive: true, force: true }));
+    const directory = join(home, ".tstack");
+    await mkdir(directory);
+    const foreign = join(directory, "auth.json");
+    await writeFile(foreign, "other application");
     let outcome = "authorization_pending";
     let rotated = false;
     const server = createServer(async (req, res) => {
       res.setHeader("content-type", "application/json");
-      if (req.url === "/api/auth/device/code")
+      if (req.url === "/api/auth/device/code") {
+        let body = "";
+        for await (const chunk of req) body += chunk;
+        assert.deepEqual(JSON.parse(body), { client_id: "cli" });
         return res.end(
           JSON.stringify({
             user_code: "ABCD2345",
@@ -51,10 +58,12 @@ for (const [mode, entry] of [
             expires_in: 10,
           }),
         );
+      }
       if (req.url === "/api/auth/oauth2/token") {
         let body = "";
         for await (const chunk of req) body += chunk;
         const form = new URLSearchParams(body);
+        assert.equal(form.get("client_id"), "cli");
         if (form.get("grant_type") === "refresh_token") {
           assert.equal(form.get("refresh_token"), "hidden-refresh");
           rotated = true;
@@ -98,6 +107,7 @@ for (const [mode, entry] of [
     };
     const login = await auth("login");
     assert.equal(login.status, 0, login.stderr);
+    assert.equal(readFileSync(foreign, "utf8"), "other application");
     assert.match(login.stdout, /https:\/\/web.example\/device/);
     assert.match(login.stdout, /ABCD2345/);
     assert.equal(
@@ -108,9 +118,23 @@ for (const [mode, entry] of [
     assert.equal((await auth("whoami")).status, 0);
     assert.equal((await auth("logout")).status, 0);
     assert.equal((await auth("whoami")).status, 1);
+    assert.equal(readFileSync(foreign, "utf8"), "other application");
     for (outcome of ["access_denied", "expired_token", "interrupt"]) {
       assert.notEqual((await auth("login", outcome === "interrupt")).status, 0);
       assert.equal((await auth("whoami")).status, 1);
+    }
+    const collision = join(directory, "cli-auth.json");
+    const other = JSON.stringify({
+      owner: "another-client",
+      api: `http://127.0.0.1:${server.address().port}`,
+      access: "hidden-new",
+      refresh: "hidden-refresh",
+      expires: Date.now() + 60000,
+    });
+    await writeFile(collision, other);
+    for (const action of ["logout", "login", "whoami"]) {
+      assert.equal((await auth(action)).status, 1);
+      assert.equal(readFileSync(collision, "utf8"), other);
     }
   });
 

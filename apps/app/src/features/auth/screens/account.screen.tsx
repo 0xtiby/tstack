@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react-native";
 import { use, useState } from "react";
 import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { Profile } from "../components/profile";
 import { CurrentAccount } from "../session-gate";
@@ -54,38 +54,38 @@ export function AccountScreen() {
       />
     );
   return (
-    <Screen title={en.auth.account}>
+    <Screen title={t.auth.account}>
       {account && <Profile key={account.id} account={account} />}
       <Text
         role="heading"
         className="mt-3 border-t border-slate-200 pt-4 pb-1 text-base font-semibold text-slate-950"
       >
-        {en.auth.security}
+        {t.auth.security}
       </Text>
       <Setting
-        label={en.sessions.title}
+        label={t.sessions.title}
         onPress={() => router.push("/sessions")}
       />
       <Setting
-        label={en.auth.changePassword}
+        label={t.auth.changePassword}
         onPress={() => setMode("change")}
       />
-      <Setting label={en.auth.resetPassword} onPress={() => setMode("reset")} />
+      <Setting label={t.auth.resetPassword} onPress={() => setMode("reset")} />
       <Text
         role="heading"
         className="mt-3 border-t border-slate-200 pt-4 pb-1 text-base font-semibold text-slate-950"
       >
-        {en.auth.accountSettings}
+        {t.auth.accountSettings}
       </Text>
       <Setting
-        label={en.auth.correct}
+        label={t.auth.correct}
         onPress={() => router.push("/change-email")}
       />
       <Setting
-        label={en.deletion.title}
+        label={t.deletion.title}
         onPress={() => router.push("/delete-account")}
       />
-      {status === "error" && <Text role="alert">{en.auth.logoutError}</Text>}
+      {status === "error" && <Text role="alert">{t.auth.logoutError}</Text>}
       <Pressable
         role="button"
         disabled={status === "busy"}
@@ -93,7 +93,7 @@ export function AccountScreen() {
         className="mt-5 min-h-12 justify-center border-t border-slate-200 pt-3"
       >
         <Text className="text-base font-semibold text-indigo-700">
-          {status === "busy" ? en.auth.busy : en.auth.logout}
+          {status === "busy" ? t.auth.busy : t.auth.logout}
         </Text>
       </Pressable>
     </Screen>

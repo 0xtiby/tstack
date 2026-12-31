@@ -1,12 +1,13 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import product from "../../package.json";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: "tstack",
-  slug: "tstack-mobile",
+  name: product.displayName,
+  slug: `${product.name}-mobile`,
   version: "0.0.0",
   platforms: ["ios", "android", "web"],
-  scheme: "tstack-mobile",
+  scheme: product.scheme,
   plugins: ["expo-dev-client", "expo-router", "expo-secure-store"],
   experiments: { typedRoutes: true },
   ios: {

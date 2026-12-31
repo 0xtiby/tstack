@@ -18,6 +18,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
+import product from "../../../../../package.json" with { type: "json" };
 import { authOptions } from "./auth.options.ts";
 import * as schema from "./generated/schema.ts";
 
@@ -140,7 +141,7 @@ export class Auth extends Context.Service<
           plugins: [...options.plugins, expo()],
           baseURL,
           secret: Redacted.value(secret),
-          trustedOrigins: [...origins, "tstack-mobile://"],
+          trustedOrigins: [...origins, `${product.scheme}://`],
           database: drizzleAdapter(store, {
             provider: "sqlite",
             schema,
@@ -167,7 +168,7 @@ export class Auth extends Context.Service<
                 });
               if (
                 claims.aud !== resource ||
-                (claims.azp === "tstack-cli") !== (resource === account) ||
+                (claims.azp === "cli") !== (resource === account) ||
                 !claims.sub ||
                 typeof claims.azp !== "string" ||
                 !validLifetime(claims.iat, claims.exp) ||
@@ -239,7 +240,7 @@ export class Auth extends Context.Service<
                 .insert(schema.oauthClientResource)
                 .values({
                   id: `cli:${provider.account}`,
-                  clientId: "tstack-cli",
+                  clientId: "cli",
                   resourceId: provider.account,
                 })
                 .onConflictDoNothing();
@@ -250,8 +251,7 @@ export class Auth extends Context.Service<
               request.headers
                 .get("content-type")
                 ?.startsWith("application/x-www-form-urlencoded") &&
-              (await request.clone().formData()).get("client_id") ===
-                "tstack-cli";
+              (await request.clone().formData()).get("client_id") === "cli";
             const response = await provider.auth.handler(request);
             if (!response.ok || !tokenRequest) return response;
             const { access_token, refresh_token } = (await response

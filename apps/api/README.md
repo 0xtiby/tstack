@@ -50,11 +50,13 @@ Run `pnpm --filter @tstack/emails build` after changing an email template or Eng
 
 ### Verify permanent deletion
 
-1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. The orb sets this automatically. With no configured origin, links use `BETTER_AUTH_URL`. Keep the fragment private.
+1. Put the Expo Web origin first in `CORS_ALLOWED_ORIGINS` so the email opens the app. With no configured origin, links use `BETTER_AUTH_URL`. Keep the fragment private.
 2. Use a disposable account. Choose **My account → Delete account → Send deletion link**. Open the simulated link within 24 hours and sign in to the same account if prompted.
 3. Choose **Permanently delete account**. Expect the sign-in screen. Register again with the same email and check that the account ID changed and the profile is empty.
 
 ## Schema changes
+
+Upgrade the CLI and app alongside the `stable-cli` migration. It moves grants and token references to the fixed client ID `cli`. Old clients and previously issued access tokens still identify the old client. Run `tstack auth login` again if needed. Changing only `displayName` requires no migration or new consent.
 
 1. After changing Better Auth options, run `pnpm --filter @tstack/api auth:generate`. Never edit the generated schema directly.
 2. Run `pnpm --filter @tstack/api db:generate --name change-name`. Review and commit the new SQL and snapshot alongside the schema. Drizzle Kit v1 generates the directory layout Alchemy accepts.
@@ -68,7 +70,7 @@ Set `CORS_ALLOWED_ORIGINS` to a JSON array of exact browser origins (scheme, hos
 CORS_ALLOWED_ORIGINS='["http://localhost:8081"]' pnpm --filter @tstack/api dev
 ```
 
-- Missing configuration or `[]` grants no cross-origin browser access. CLI, MCP and native Expo calls still work. Expo Web only needs an allowed origin when it calls the API across origins. The [orb setup](../app/README.md#verify-web-in-a-linux-orb) uses a same-origin proxy.
+- Missing configuration or `[]` grants no cross-origin browser access. CLI, MCP and native Expo calls still work. Expo Web only needs an allowed origin when it calls the API across origins.
 - Wildcards, subdomain patterns, `null`, URLs with paths and malformed configuration are rejected. Origins must match exactly, including protocol and port; a subdomain is not implicitly allowed.
 - `/api/auth/*` and `/account` allow credentialed `GET`/`POST` from configured origins. Serve the app and API on the same site so browsers can send the session cookie. Public routes allow `GET`/`HEAD` without credentials.
 - `GET /account` returns only the signed-in user's ID and email. `POST /api/auth/sign-out` revokes the current session. Native clients use the `tstack-mobile://` scheme and SecureStore.

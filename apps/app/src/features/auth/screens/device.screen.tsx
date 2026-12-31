@@ -1,11 +1,9 @@
 import { use, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { CurrentAccount } from "../session-gate";
-
-const copy = en.device;
 
 export function DeviceScreen() {
   const account = use(CurrentAccount)!;
@@ -29,7 +27,7 @@ function DeviceApproval({ email }: { email: string }) {
           scope: string;
         }>("/device", { method: "GET", query: { user_code: code } });
         if (
-          data?.client_id !== "tstack-cli" ||
+          data?.client_id !== "cli" ||
           data.status !== "pending" ||
           data.scope !== "read offline_access"
         )
@@ -51,15 +49,15 @@ function DeviceApproval({ email }: { email: string }) {
   }
   if (step === "approved" || step === "denied")
     return (
-      <Screen title={copy[step]}>
-        <Text className="text-base text-slate-700">{copy.finish}</Text>
+      <Screen title={t.device[step]}>
+        <Text className="text-base text-slate-700">{t.device.finish}</Text>
       </Screen>
     );
   const review = step === "review";
   return (
-    <Screen title={review ? en.consent.title : copy.title}>
+    <Screen title={review ? t.consent.title : t.device.title}>
       <Text className="text-base text-slate-700">
-        {review ? copy.request(email) : copy.hint}
+        {review ? t.device.request(email) : t.device.hint}
       </Text>
       {review ? (
         <Text className="mt-5 text-center text-2xl font-semibold tracking-widest text-slate-950">
@@ -68,10 +66,10 @@ function DeviceApproval({ email }: { email: string }) {
       ) : (
         <>
           <Text className="mt-5 mb-2 font-semibold text-slate-900">
-            {copy.label}
+            {t.device.label}
           </Text>
           <TextInput
-            accessibilityLabel={copy.label}
+            accessibilityLabel={t.device.label}
             autoCapitalize="characters"
             autoCorrect={false}
             editable={!busy}
@@ -89,7 +87,7 @@ function DeviceApproval({ email }: { email: string }) {
           />
           {step === "error" && (
             <Text role="alert" className="mt-2 text-red-700">
-              {copy.invalid}
+              {t.device.invalid}
             </Text>
           )}
         </>
@@ -103,7 +101,7 @@ function DeviceApproval({ email }: { email: string }) {
             className="min-h-12 flex-1 items-center justify-center rounded-xl border border-slate-300"
           >
             <Text className="font-semibold text-slate-900">
-              {en.consent.deny}
+              {t.consent.deny}
             </Text>
           </Pressable>
         )}
@@ -114,7 +112,7 @@ function DeviceApproval({ email }: { email: string }) {
           className="min-h-12 flex-1 items-center justify-center rounded-xl bg-indigo-600 disabled:opacity-50"
         >
           <Text className="font-semibold text-white">
-            {busy ? en.auth.busy : review ? en.consent.allow : copy.review}
+            {busy ? t.auth.busy : review ? t.consent.allow : t.device.review}
           </Text>
         </Pressable>
       </View>

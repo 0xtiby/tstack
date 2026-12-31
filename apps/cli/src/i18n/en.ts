@@ -1,5 +1,7 @@
+import product from "../../../../package.json" with { type: "json" };
+
 export const en = {
-  description: "Command-line client for the TStack SaaS API.",
+  description: `Command-line client for the ${product.displayName} SaaS API.`,
   auth: {
     description: "Manage local CLI access.",
     login: "Connect this terminal using a browser.",

@@ -2,6 +2,7 @@ import { expoClient } from "@better-auth/expo/client";
 import { createAuthClient } from "better-auth/client";
 import { emailOTPClient } from "better-auth/client/plugins";
 import * as SecureStore from "expo-secure-store";
+import product from "../../../../package.json";
 import { configurationError } from "./sdk";
 
 export const auth = configurationError
@@ -12,7 +13,7 @@ export const auth = configurationError
       plugins: [
         emailOTPClient(),
         expoClient({
-          scheme: "tstack-mobile",
+          scheme: product.scheme,
           storage: SecureStore,
           disableCache: true,
         }),

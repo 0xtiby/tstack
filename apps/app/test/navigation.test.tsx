@@ -1,4 +1,5 @@
 import { act, fireEvent, renderRouter } from "expo-router/testing-library";
+import product from "../../../package.json";
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test/v1";
@@ -11,6 +12,7 @@ test("Home opens Health and checks the configured API", async () => {
     .mockResolvedValueOnce(Response.json({ id: "1", email: "me@example.com" }))
     .mockReturnValue(response.promise);
   const app = await renderRouter("./src/app");
+  expect(await app.findByText(product.displayName)).toBeVisible();
   await fireEvent.press(
     await app.findByRole("button", { name: "Check API health" }),
   );

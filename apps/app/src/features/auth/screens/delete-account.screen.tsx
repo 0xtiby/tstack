@@ -3,11 +3,9 @@ import { router } from "expo-router";
 import { use, useState } from "react";
 import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { CurrentAccount } from "../session-gate";
-
-const copy = en.deletion;
 
 export function DeleteAccountScreen({ token }: { token?: string }) {
   const account = use(CurrentAccount)!;
@@ -35,13 +33,15 @@ export function DeleteAccountScreen({ token }: { token?: string }) {
     }
   }
   return (
-    <Screen title={sent ? en.auth.verify : copy.title}>
+    <Screen title={sent ? t.auth.verify : t.deletion.title}>
       <Text className="text-base leading-6 text-slate-700">
-        {sent ? copy.sent(account.email) : copy.warning(account.email)}
+        {sent
+          ? t.deletion.sent(account.email)
+          : t.deletion.warning(account.email)}
       </Text>
       {status === "error" && (
         <Text role="alert" className="mt-4 text-base text-red-700">
-          {token ? copy.invalid : copy.failed}
+          {token ? t.deletion.invalid : t.deletion.failed}
         </Text>
       )}
       {!sent && (
@@ -52,7 +52,11 @@ export function DeleteAccountScreen({ token }: { token?: string }) {
           className="mt-6 min-h-12 items-center justify-center rounded-xl bg-red-700 px-4 py-3"
         >
           <Text className="text-center text-base font-semibold text-white">
-            {busy ? en.auth.busy : token ? copy.confirm : copy.request}
+            {busy
+              ? t.auth.busy
+              : token
+                ? t.deletion.confirm
+                : t.deletion.request}
           </Text>
         </Pressable>
       )}
@@ -63,7 +67,7 @@ export function DeleteAccountScreen({ token }: { token?: string }) {
         className="mt-2 min-h-12 items-center justify-center"
       >
         <Text className="text-base font-semibold text-indigo-700">
-          {sent ? en.sessions.back : en.auth.cancel}
+          {sent ? t.sessions.back : t.auth.cancel}
         </Text>
       </Pressable>
     </Screen>

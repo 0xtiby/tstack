@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+import { globSync } from "node:fs";
 import {
   cp,
   mkdir,
@@ -9,16 +10,69 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { accountGetCurrent, configureSdk } from "@tstack/sdk";
 import { Miniflare } from "miniflare";
+import product from "../../../package.json" with { type: "json" };
+import { auth } from "../scripts/auth.ts";
 import { build } from "../scripts/build.ts";
 import { migrateLocal } from "../scripts/migrate-local.ts";
 import { compatibility } from "../src/worker-config.ts";
 import { checkDelegation, deletionGrants } from "./oauth.ts";
 
 type Session = { user: { id: string; emailVerified: boolean; name: string } };
+
+test("Better Auth uses the product display name", async () => {
+  assert.equal((await auth.$context).appName, product.displayName);
+});
+
+test("upgrading the CLI client preserves existing grants and pending approvals", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  const upgrade = "migrations/20261225120000_stable-cli/migration.sql";
+  const migrations = globSync("migrations/*/migration.sql");
+  for (const path of migrations.sort()) {
+    if (path >= upgrade) break;
+    db.exec(await readFile(path, "utf8"));
+  }
+  db.exec(`
+    INSERT INTO user (id, name, email) VALUES ('u', 'Reader', 'reader@example.com');
+    INSERT INTO oauth_resource (id, identifier, name) VALUES ('r', 'account', 'Account');
+    INSERT INTO oauth_client_resource (id, client_id, resource_id) VALUES ('cr', 'tstack-cli', 'account');
+    INSERT INTO oauth_consent (id, client_id, user_id, scopes) VALUES ('cli:u', 'tstack-cli', 'u', '["read"]');
+    INSERT INTO oauth_refresh_token (id, token, client_id, user_id, scopes) VALUES ('rt', 'fixture', 'tstack-cli', 'u', '["read"]');
+    INSERT INTO oauth_access_token (id, client_id, refresh_id, scopes) VALUES ('at', 'tstack-cli', 'rt', '["read"]');
+    INSERT INTO device_code (id, device_code, user_code, user_id, expires_at, status, client_id, oauth_client_id)
+    VALUES ('d', 'fixture', 'ABCD2345', 'u', 1, 'pending', 'tstack-cli', 'tstack-cli');
+  `);
+  db.exec(await readFile(upgrade, "utf8"));
+  for (const table of [
+    "oauth_client",
+    "oauth_client_resource",
+    "oauth_consent",
+    "oauth_refresh_token",
+    "oauth_access_token",
+    "device_code",
+  ]) {
+    assert.deepEqual(
+      db
+        .prepare(`SELECT client_id FROM ${table}`)
+        .all()
+        .map((row) => row.client_id),
+      ["cli"],
+      table,
+    );
+  }
+  db.exec("UPDATE device_code SET status = 'approved' WHERE id = 'd'");
+  assert.equal(
+    db.prepare("SELECT scopes FROM oauth_consent WHERE id = 'cli:u'").get()
+      ?.scopes,
+    '["read","offline_access"]',
+  );
+  assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
+});
 
 test("email sign-in on the bundled Worker", async (t) => {
   const dir = await mkdtemp(".alchemy-auth-");
@@ -122,8 +176,8 @@ test("email sign-in on the bundled Worker", async (t) => {
     return readCode(instruction);
   }
   async function readCode(
-    instruction = "sign in to TStack",
-    pattern = /\b(\d{6})\b/,
+    instruction = `sign in to ${product.displayName}`,
+    pattern = /^(\d{6})$/m,
   ) {
     for (let i = 0; i < 100; i++) {
       const files = (await readdir(dir, { recursive: true })).filter(
@@ -132,16 +186,18 @@ test("email sign-in on the bundled Worker", async (t) => {
       const html = files.find((f) => f.endsWith(".html"));
       const text = files.find((f) => f.endsWith(".txt"));
       if (html && text) {
-        const match = (await readFile(`${dir}/${text}`, "utf8")).match(pattern);
-        if (
-          match?.[1] &&
-          (await readFile(`${dir}/${html}`, "utf8")).includes(match[0])
-        ) {
-          for (const file of [html, text]) {
-            assert.ok(
-              (await readFile(`${dir}/${file}`, "utf8")).includes(instruction),
-            );
-          }
+        const plain = await readFile(`${dir}/${text}`, "utf8");
+        const markup = await readFile(`${dir}/${html}`, "utf8");
+        const match = plain.match(pattern);
+        if (match?.[1] && markup.includes(match[0])) {
+          assert.ok(plain.includes(instruction));
+          const escaped = instruction
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#x27;");
+          assert.ok(markup.includes(escaped));
           seen.add(html);
           seen.add(text);
           return match[1];
@@ -255,7 +311,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       const reset = await requestCode(
         email,
         post("email-otp/request-password-reset", { email }),
-        "reset your TStack password",
+        `reset your ${product.displayName} password`,
       );
       const oldCode = await requestCode(email);
       const verification = await requestCode(
@@ -762,7 +818,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         const otp = await requestCode(
           email,
           request(email),
-          "reset your TStack password",
+          `reset your ${product.displayName} password`,
         );
         const reset = (password: string) =>
           post("email-otp/reset-password", { email, otp, password });

@@ -2,7 +2,7 @@ import { Layers } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 
 export function Screen({
   title,
@@ -19,7 +19,7 @@ export function Screen({
             <View className="rounded-xl bg-indigo-600 p-2.5">
               <Layers size={24} color="white" />
             </View>
-            <Text className="text-xl font-bold text-slate-950">{en.brand}</Text>
+            <Text className="text-xl font-bold text-slate-950">{t.brand}</Text>
           </View>
           <Text
             accessibilityRole="header"

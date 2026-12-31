@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, TextInput } from "react-native";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 
 export function Resend({
   busy,
@@ -23,10 +23,10 @@ export function Resend({
         }
       >
         {busy
-          ? en.auth.busy
+          ? t.auth.busy
           : seconds
-            ? en.auth.countdown(seconds)
-            : en.auth.resend}
+            ? t.auth.countdown(seconds)
+            : t.auth.resend}
       </Text>
     </Pressable>
   );
@@ -46,7 +46,7 @@ export function OtpInput({
   return (
     <TextInput
       autoFocus
-      accessibilityLabel={en.auth.code}
+      accessibilityLabel={t.auth.code}
       autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
       textContentType="oneTimeCode"
       inputMode="numeric"

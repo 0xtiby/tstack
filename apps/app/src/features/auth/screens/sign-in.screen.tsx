@@ -2,14 +2,13 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { OtpInput, Resend } from "../components/otp-input";
 import { passwordError, PasswordInput } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
 import { PasswordScreen } from "./password.screen";
 
-const copy = en.auth;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
@@ -31,9 +30,9 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   function validationError(address: string) {
-    if (!emailPattern.test(address)) return copy.invalidEmail;
+    if (!emailPattern.test(address)) return t.auth.invalidEmail;
     if (!withPassword) return;
-    if (!register) return password ? undefined : copy.credentials;
+    if (!register) return password ? undefined : t.auth.credentials;
     return passwordError(password, confirmation);
   }
 
@@ -51,7 +50,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       return error.code === "EMAIL_NOT_VERIFIED"
         ? "sent"
         : error.status === 401
-          ? copy.credentials
+          ? t.auth.credentials
           : otpFeedback(error, false);
     }
     const result = withPassword
@@ -76,7 +75,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         setSent(sent + 1);
       } else setError(result);
     } catch {
-      setError(copy.failed);
+      setError(t.auth.failed);
     } finally {
       setCode("");
       setBusy(false);
@@ -91,11 +90,13 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       />
     );
   return (
-    <Screen title={sent ? copy.verify : register ? copy.register : copy.signIn}>
+    <Screen
+      title={sent ? t.auth.verify : register ? t.auth.register : t.auth.signIn}
+    >
       {sent ? (
         <View className="gap-3">
           <Text className="text-base leading-6 text-slate-600">
-            {withPassword && register ? copy.verificationSent : copy.sent}{" "}
+            {withPassword && register ? t.auth.verificationSent : t.auth.sent}{" "}
             <Text className="font-semibold text-slate-950">{email}</Text>
           </Text>
           <OtpInput busy={busy} code={code} setCode={setCode} submit={submit} />
@@ -104,11 +105,11 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       ) : (
         <View>
           <Text className="mb-2 mt-2 font-medium text-slate-700">
-            {copy.email}
+            {t.auth.email}
           </Text>
           <TextInput
             key="email"
-            accessibilityLabel={copy.email}
+            accessibilityLabel={t.auth.email}
             autoComplete="email"
             inputMode="email"
             autoCapitalize="none"
@@ -122,7 +123,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
           {withPassword && (
             <>
               <PasswordInput
-                label={copy.password}
+                label={t.auth.password}
                 kind={register ? "new" : "current"}
                 busy={busy}
                 value={password}
@@ -134,7 +135,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
               />
               {register ? (
                 <PasswordInput
-                  label={copy.confirm}
+                  label={t.auth.confirm}
                   kind="confirm"
                   busy={busy}
                   value={confirmation}
@@ -151,12 +152,12 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
                   onPress={() => {
                     clearPassword();
                     if (!emailPattern.test(email.trim()))
-                      return setError(copy.invalidEmail);
+                      return setError(t.auth.invalidEmail);
                     setRecover(true);
                   }}
                 >
                   <Text className="pt-3 font-semibold text-indigo-700">
-                    {copy.forgot}
+                    {t.auth.forgot}
                   </Text>
                 </Pressable>
               )}
@@ -165,12 +166,12 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
           <Button
             label={
               busy
-                ? copy.busy
+                ? t.auth.busy
                 : !withPassword
-                  ? copy.send
+                  ? t.auth.send
                   : register
-                    ? copy.sendVerification
-                    : copy.passwordSignIn
+                    ? t.auth.sendVerification
+                    : t.auth.passwordSignIn
             }
             onPress={() => void submit()}
           />
@@ -183,7 +184,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
             }}
           >
             <Text className="mt-3 py-2 text-center font-semibold text-indigo-700">
-              {withPassword ? copy.useCode : copy.usePassword}
+              {withPassword ? t.auth.useCode : t.auth.usePassword}
             </Text>
           </Pressable>
         </View>
@@ -203,7 +204,11 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         }}
       >
         <Text className="mt-4 py-2 text-center font-semibold text-indigo-700">
-          {sent ? copy.correct : register ? copy.existing : copy.newAccount}
+          {sent
+            ? t.auth.correct
+            : register
+              ? t.auth.existing
+              : t.auth.newAccount}
         </Text>
       </Pressable>
     </Screen>

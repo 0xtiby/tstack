@@ -9,6 +9,7 @@ import {
 import { generateRandomString } from "better-auth/crypto";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
 import { jwt } from "better-auth/plugins/jwt";
+import product from "../../../../../package.json" with { type: "json" };
 
 const day = 24 * 60 * 60;
 
@@ -27,6 +28,7 @@ export const authOptions = (
   origin = "http://localhost",
   web = origin,
 ) => ({
+  appName: product.displayName,
   logger: { disabled: true },
   session: { expiresIn: 7 * day, updateAge: day, freshAge: day },
   emailAndPassword: {
@@ -54,7 +56,7 @@ export const authOptions = (
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/device/code") {
         if (
-          ctx.body?.client_id !== "tstack-cli" ||
+          ctx.body?.client_id !== "cli" ||
           Object.keys(ctx.body).length !== 1 ||
           !ctx.headers?.get("content-type")?.startsWith("application/json")
         )
@@ -62,7 +64,7 @@ export const authOptions = (
         return {
           context: {
             body: {
-              client_id: "tstack-cli",
+              client_id: "cli",
               scope: "read offline_access",
               resource: `${origin}/account`,
             },

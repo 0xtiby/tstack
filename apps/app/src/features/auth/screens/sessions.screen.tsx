@@ -4,15 +4,13 @@ import { use } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { CurrentAccount } from "../session-gate";
 
-const copy = en.sessions;
-
 function browser(agent: string | null | undefined) {
-  if (!agent) return copy.unknown;
-  if (/^tstack\/\S+ CFNetwork\//i.test(agent)) return copy.ios;
+  if (!agent) return t.sessions.unknown;
+  if (/^tstack\/\S+ CFNetwork\//i.test(agent)) return t.sessions.ios;
   if (/Edg(A|iOS)?\//.test(agent)) return "Edge";
   if (/OPR\//.test(agent)) return "Opera";
   if (/Firefox\/|FxiOS\//.test(agent)) return "Firefox";
@@ -62,19 +60,19 @@ export function SessionsScreen() {
     onSettled: () => sessions.refetch(),
   });
   return (
-    <Screen title={copy.title}>
+    <Screen title={t.sessions.title}>
       {sessions.isPending ? (
-        <Text role="progressbar">{copy.loading}</Text>
+        <Text role="progressbar">{t.sessions.loading}</Text>
       ) : sessions.isError ? (
         <>
-          <Text role="alert">{copy.failed}</Text>
+          <Text role="alert">{t.sessions.failed}</Text>
           <Button
-            label={en.auth.retry}
+            label={t.auth.retry}
             onPress={() => void sessions.refetch()}
           />
         </>
       ) : !sessions.data ? (
-        <Text role="alert">{copy.stale}</Text>
+        <Text role="alert">{t.sessions.stale}</Text>
       ) : (
         <>
           {sessions.data.map((device) => {
@@ -92,18 +90,20 @@ export function SessionsScreen() {
                   </Text>
                   {current && (
                     <Text className="rounded-full bg-emerald-50 px-3 py-1 font-medium text-emerald-800">
-                      {copy.current}
+                      {t.sessions.current}
                     </Text>
                   )}
                 </View>
                 {device.ipAddress && (
                   <Text className="text-slate-600">{device.ipAddress}</Text>
                 )}
-                <Text className="text-slate-600">{copy.signedIn(date)}</Text>
+                <Text className="text-slate-600">
+                  {t.sessions.signedIn(date)}
+                </Text>
                 {!current && (
                   <Pressable
                     role="button"
-                    accessibilityLabel={copy.endDevice(
+                    accessibilityLabel={t.sessions.endDevice(
                       name,
                       device.ipAddress ?? "",
                       date,
@@ -113,20 +113,25 @@ export function SessionsScreen() {
                     className="min-h-11 justify-center"
                   >
                     <Text className="font-semibold text-indigo-700">
-                      {copy.end}
+                      {t.sessions.end}
                     </Text>
                   </Pressable>
                 )}
               </View>
             );
           })}
-          {revoke.isError && <Text role="alert">{copy.revokeFailed}</Text>}
+          {revoke.isError && (
+            <Text role="alert">{t.sessions.revokeFailed}</Text>
+          )}
           {revoke.isPending ? (
-            <Text role="progressbar">{en.auth.busy}</Text>
+            <Text role="progressbar">{t.auth.busy}</Text>
           ) : sessions.data.length > 1 ? (
-            <Button label={copy.others} onPress={() => revoke.mutate(null)} />
+            <Button
+              label={t.sessions.others}
+              onPress={() => revoke.mutate(null)}
+            />
           ) : (
-            <Text className="mt-4 text-slate-600">{copy.empty}</Text>
+            <Text className="mt-4 text-slate-600">{t.sessions.empty}</Text>
           )}
         </>
       )}
@@ -135,7 +140,7 @@ export function SessionsScreen() {
         className="mt-3 min-h-11 items-center justify-center"
         onPress={() => router.dismissTo("/account")}
       >
-        <Text className="font-semibold text-indigo-700">{copy.back}</Text>
+        <Text className="font-semibold text-indigo-700">{t.sessions.back}</Text>
       </Pressable>
     </Screen>
   );

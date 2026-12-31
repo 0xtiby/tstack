@@ -1,5 +1,7 @@
-export const en = {
-  brand: "TStack",
+import product from "../../../../package.json";
+
+export const t = {
+  brand: product.displayName,
   deletion: {
     title: "Delete account",
     warning: (email: string) =>
@@ -19,7 +21,7 @@ export const en = {
     review: "Review access",
     invalid: "Check the code or start a new login in your terminal.",
     request: (email: string) =>
-      `Allow TStack CLI to read your account (${email}) and keep access after you sign out of this browser?`,
+      `Allow ${product.displayName} CLI to read your account (${email}) and keep access after you sign out of this browser?`,
     approved: "Terminal connected",
     denied: "Access denied",
     finish: "You can close this page and return to your terminal.",
@@ -117,7 +119,7 @@ export const en = {
   sessions: {
     title: "Active sessions",
     current: "This device",
-    ios: "TStack for iOS",
+    ios: `${product.displayName} for iOS`,
     unknown: "Unknown device",
     loading: "Checking devices…",
     empty: "No other devices are signed in.",

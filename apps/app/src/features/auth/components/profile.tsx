@@ -3,10 +3,8 @@ import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
-
-const copy = en.auth;
 
 function initials(name: string, email: string) {
   const words = name ? name.split(/\s+/) : [email];
@@ -79,17 +77,17 @@ export function Profile({
         className="mt-3 min-h-12 flex-row items-center justify-between border-t border-slate-200 py-3"
       >
         <Text className="text-base font-semibold text-slate-950">
-          {copy.profile}
+          {t.auth.profile}
         </Text>
         <Chevron size={20} color="#475569" />
       </Pressable>
       {open && (
         <View>
           <Text className="mb-2 text-sm font-medium text-slate-600">
-            {copy.name}
+            {t.auth.name}
           </Text>
           <TextInput
-            accessibilityLabel={copy.name}
+            accessibilityLabel={t.auth.name}
             autoCapitalize="words"
             editable={!busy}
             value={draft ?? account.name}
@@ -102,7 +100,7 @@ export function Profile({
           />
           {status === "error" && (
             <Text role="alert" className="mt-2 text-red-700">
-              {copy.saveError}
+              {t.auth.saveError}
             </Text>
           )}
           {status === "saved" && (
@@ -110,11 +108,11 @@ export function Profile({
               accessibilityLiveRegion="polite"
               className="mt-2 text-emerald-700"
             >
-              {copy.saved}
+              {t.auth.saved}
             </Text>
           )}
           {draft !== undefined && (
-            <Button label={busy ? copy.busy : copy.save} onPress={save} />
+            <Button label={busy ? t.auth.busy : t.auth.save} onPress={save} />
           )}
         </View>
       )}

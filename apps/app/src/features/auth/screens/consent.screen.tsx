@@ -2,13 +2,12 @@ import { Check } from "lucide-react-native";
 import { use, useEffect, useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { Screen } from "@/components/screen";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { CurrentAccount } from "../session-gate";
 
 // The provider signs repeated query parameters. Keep the original browser query intact.
 declare const location: { search: string; replace(url: string): void };
-const copy = en.consent;
 const rights = ["read", "write", "offline_access"] as const;
 
 export function ConsentScreen() {
@@ -84,21 +83,23 @@ function Consent({ query, email }: { query: string; email: string }) {
     }
     setStatus("error");
   }
-  if (status === "loading") return <Screen title={copy.loading}>{null}</Screen>;
+  if (status === "loading")
+    return <Screen title={t.consent.loading}>{null}</Screen>;
   if (status === "error")
     return (
-      <Screen title={copy.failed}>
-        <Text role="alert">{copy.restart}</Text>
+      <Screen title={t.consent.failed}>
+        <Text role="alert">{t.consent.restart}</Text>
       </Screen>
     );
   const busy = status === "busy";
   return (
-    <Screen title={copy.title}>
+    <Screen title={t.consent.title}>
       <Text className="text-base text-slate-700">
-        <Text className="font-semibold">{client}</Text> {copy.request} {email}.
+        <Text className="font-semibold">{client}</Text> {t.consent.request}{" "}
+        {email}.
       </Text>
       <Text className="mt-2 mb-4 text-sm text-slate-600" selectable>
-        {copy.client} {clientId}
+        {t.consent.client} {clientId}
       </Text>
       {requested.map((right) => {
         const checked = selected.includes(right);
@@ -106,7 +107,7 @@ function Consent({ query, email }: { query: string; email: string }) {
           <Pressable
             key={right}
             role="checkbox"
-            accessibilityLabel={copy[right]}
+            accessibilityLabel={t.consent[right]}
             aria-checked={checked}
             disabled={busy}
             onPress={() =>
@@ -128,14 +129,14 @@ function Consent({ query, email }: { query: string; email: string }) {
               {checked && <Check color="white" size={18} />}
             </View>
             <Text className="flex-1 text-base text-slate-900">
-              {copy[right]}
+              {t.consent[right]}
             </Text>
           </Pressable>
         );
       })}
       {empty && (
         <Text role="alert" className="mt-2 text-sm text-slate-600">
-          {copy.empty}
+          {t.consent.empty}
         </Text>
       )}
       <View className="mt-6 flex-row gap-3">
@@ -145,7 +146,7 @@ function Consent({ query, email }: { query: string; email: string }) {
           onPress={() => void submit(false)}
           className="min-h-12 flex-1 items-center justify-center rounded-xl border border-slate-300"
         >
-          <Text className="font-semibold text-slate-900">{copy.deny}</Text>
+          <Text className="font-semibold text-slate-900">{t.consent.deny}</Text>
         </Pressable>
         <Pressable
           role="button"
@@ -154,7 +155,7 @@ function Consent({ query, email }: { query: string; email: string }) {
           className="min-h-12 flex-1 items-center justify-center rounded-xl bg-indigo-600 disabled:opacity-50"
         >
           <Text className="font-semibold text-white">
-            {busy ? en.auth.busy : copy.allow}
+            {busy ? t.auth.busy : t.consent.allow}
           </Text>
         </Pressable>
       </View>

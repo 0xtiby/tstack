@@ -1,11 +1,17 @@
 {
   "name": "tstack",
+  "displayName": "TStack",
+  "scheme": "tstack-mobile",
+  "bin": {
+    "tstack": "scripts/tstack.mjs"
+  },
   "private": true,
   "packageManager": "pnpm@10.28.1",
   "engines": {
     "node": "24.23.0"
   },
   "scripts": {
+    "check:init": "node scripts/check-init.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "eslint *.mjs scripts && turbo run lint",

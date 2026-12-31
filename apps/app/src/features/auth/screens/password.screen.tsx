@@ -3,13 +3,11 @@ import { useState } from "react";
 import { Pressable, Text } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { OtpInput, Resend } from "../components/otp-input";
 import { PasswordInput, passwordError } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
-
-const copy = en.auth;
 
 export function PasswordScreen({
   email,
@@ -31,9 +29,9 @@ export function PasswordScreen({
   const [error, setError] = useState("");
   const [changed, setChanged] = useState(false);
   const hint = {
-    reset: copy.resetHint(email),
-    code: copy.resetSent(email),
-    change: copy.changePasswordHint,
+    reset: t.auth.resetHint(email),
+    code: t.auth.resetSent(email),
+    change: t.auth.changePasswordHint,
   }[step];
 
   async function sendCode() {
@@ -45,8 +43,8 @@ export function PasswordScreen({
   }
 
   function validationError() {
-    if (step === "code" && otp.length !== 6) return copy.invalid;
-    if (step === "change" && !currentPassword) return copy.wrongPassword;
+    if (step === "code" && otp.length !== 6) return t.auth.invalid;
+    if (step === "change" && !currentPassword) return t.auth.wrongPassword;
     return passwordError(password, confirmation);
   }
 
@@ -73,10 +71,10 @@ export function PasswordScreen({
       if (result.error.status === 401)
         await client.invalidateQueries({ queryKey: ["session"] });
       if (result.error.code === "CREDENTIAL_ACCOUNT_NOT_FOUND")
-        return setError(copy.noPassword);
+        return setError(t.auth.noPassword);
       return setError(
         result.error.status === 400
-          ? copy.wrongPassword
+          ? t.auth.wrongPassword
           : otpFeedback(result.error, false),
       );
     }
@@ -94,7 +92,7 @@ export function PasswordScreen({
     try {
       await action();
     } catch {
-      setError(copy.failed);
+      setError(t.auth.failed);
     } finally {
       setBusy(false);
     }
@@ -102,19 +100,21 @@ export function PasswordScreen({
 
   if (changed)
     return (
-      <Screen title={copy.changePassword}>
-        <Text accessibilityLiveRegion="polite">{copy.passwordChanged}</Text>
-        <Button label={en.sessions.back} onPress={onBack} />
+      <Screen title={t.auth.changePassword}>
+        <Text accessibilityLiveRegion="polite">{t.auth.passwordChanged}</Text>
+        <Button label={t.sessions.back} onPress={onBack} />
       </Screen>
     );
   const request = step === "reset";
   return (
-    <Screen title={mode === "reset" ? copy.resetPassword : copy.changePassword}>
+    <Screen
+      title={mode === "reset" ? t.auth.resetPassword : t.auth.changePassword}
+    >
       <Text className="mb-3 text-base leading-6 text-slate-600">{hint}</Text>
       {step === "code" && <OtpInput busy={busy} code={otp} setCode={setOtp} />}
       {step === "change" && (
         <PasswordInput
-          label={copy.currentPassword}
+          label={t.auth.currentPassword}
           kind="current"
           busy={busy}
           value={currentPassword}
@@ -124,14 +124,14 @@ export function PasswordScreen({
       {!request && (
         <>
           <PasswordInput
-            label={copy.newPassword}
+            label={t.auth.newPassword}
             kind="new"
             busy={busy}
             value={password}
             onChange={setPassword}
           />
           <PasswordInput
-            label={copy.confirm}
+            label={t.auth.confirm}
             kind="confirm"
             busy={busy}
             value={confirmation}
@@ -146,7 +146,9 @@ export function PasswordScreen({
         </Text>
       )}
       <Button
-        label={busy ? copy.busy : request ? copy.sendReset : copy.savePassword}
+        label={
+          busy ? t.auth.busy : request ? t.auth.sendReset : t.auth.savePassword
+        }
         onPress={() => void submit(request ? sendCode : save)}
       />
       {step === "code" && (
@@ -154,7 +156,7 @@ export function PasswordScreen({
       )}
       <Pressable role="button" disabled={busy} onPress={onBack}>
         <Text className="mt-3 py-2 text-center font-semibold text-indigo-700">
-          {copy.cancel}
+          {t.auth.cancel}
         </Text>
       </Pressable>
     </Screen>

@@ -164,7 +164,7 @@ function clients(worker: Miniflare, cookie: string) {
       body: JSON.stringify(body),
     });
   const start = async () => {
-    const response = await device("code", { client_id: "tstack-cli" }, "");
+    const response = await device("code", { client_id: "cli" }, "");
     assert.equal(response.status, 200);
     const data = (await response.json()) as {
       user_code: string;
@@ -180,7 +180,7 @@ function clients(worker: Miniflare, cookie: string) {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        client_id: "tstack-cli",
+        client_id: "cli",
         ...body,
       }).toString(),
     });
@@ -197,7 +197,7 @@ function clients(worker: Miniflare, cookie: string) {
     assert.equal(response.status, 200);
     assert.equal(
       ((await response.json()) as { client_id: string }).client_id,
-      "tstack-cli",
+      "cli",
     );
   };
   return { call, account, device, start, exchange, poll, review };
@@ -230,7 +230,7 @@ export async function deletionGrants(worker: Miniflare, cookie: string) {
     assert.equal((await account(cli.access_token)).status, 401);
     for (const [client_id, grant] of [
       [clientId, token],
-      ["tstack-cli", cli],
+      ["cli", cli],
     ] as const) {
       assert.ok(grant.refresh_token);
       const response = await exchange({
@@ -267,8 +267,7 @@ export async function checkDelegation(
   const read = (await authorize(worker, cookie, "read")).token.access_token;
   assert.equal((await account(read)).status, 401);
   assert.equal(
-    (await device("code", { client_id: "tstack-cli", resource: serverUrl }))
-      .status,
+    (await device("code", { client_id: "cli", resource: serverUrl })).status,
     400,
   );
   const waiting = await start();
@@ -333,7 +332,7 @@ export async function checkDelegation(
   assert.ok(next.refresh_token);
   const [race] = await Promise.all([
     renew(next.refresh_token),
-    db.prepare("DELETE FROM oauth_consent WHERE client_id='tstack-cli'").run(),
+    db.prepare("DELETE FROM oauth_consent WHERE client_id='cli'").run(),
   ]);
   if (race.ok) {
     const raced = (await race.json()) as StoredOAuthTokens;

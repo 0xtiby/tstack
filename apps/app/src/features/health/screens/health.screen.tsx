@@ -5,18 +5,18 @@ import { ActivityIndicator, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { configurationError } from "@/lib/sdk";
 
 export function HealthScreen() {
   return (
-    <Screen title={en.health.title}>
+    <Screen title={t.health.title}>
       {configurationError ? (
         <HealthError message={configurationError} />
       ) : (
         <HealthStatus />
       )}
-      <Button label={en.backHome} onPress={() => router.dismissTo("/")} />
+      <Button label={t.backHome} onPress={() => router.dismissTo("/")} />
     </Screen>
   );
 }
@@ -40,19 +40,19 @@ function HealthStatus() {
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={en.health.pending}
+        accessibilityLabel={t.health.pending}
         accessibilityState={{ busy: true }}
         className="flex-row items-center gap-2"
       >
         <ActivityIndicator color="#4f46e5" />
         <Text className="shrink text-base text-slate-600">
-          {en.health.pending}
+          {t.health.pending}
         </Text>
       </View>
     );
   }
 
-  if (health.isError) return <HealthError message={en.health.failure} />;
+  if (health.isError) return <HealthError message={t.health.failure} />;
 
   return (
     <Animated.View entering={FadeIn.duration(180)}>
@@ -62,7 +62,7 @@ function HealthStatus() {
           accessibilityLiveRegion="polite"
           className="shrink text-base font-medium text-emerald-800"
         >
-          {en.health.statusLabel} {health.data.data.status}
+          {t.health.statusLabel} {health.data.data.status}
         </Text>
       </View>
     </Animated.View>

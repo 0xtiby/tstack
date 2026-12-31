@@ -1,11 +1,14 @@
 import {
   closeSync,
   constants,
+  ftruncateSync,
+  lstatSync,
   mkdirSync,
   openSync,
   readFileSync,
   rmSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -15,8 +18,9 @@ import { en } from "./i18n/en.js";
 
 const copy = en.auth;
 const directory = join(homedir(), ".tstack");
-const file = join(directory, "auth.json");
-const client_id = "tstack-cli";
+const file = join(directory, "cli-auth.json");
+const owner = "@tstack/cli";
+const client_id = "cli";
 
 function fail(message: string) {
   console.error(message);
@@ -41,11 +45,29 @@ function secureUrl(value: string) {
 }
 
 type Credentials = {
+  owner: string;
   api: string;
   access: string;
   refresh: string;
   expires: number;
 };
+
+function readCredentials() {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat) return;
+  if (!stat.isFile() || stat.nlink !== 1) throw new Error();
+  const saved = readFileSync(file, "utf8");
+  const credentials: Credentials = JSON.parse(saved);
+  if (
+    credentials?.owner !== owner ||
+    typeof credentials.api !== "string" ||
+    typeof credentials.access !== "string" ||
+    typeof credentials.refresh !== "string" ||
+    !Number.isFinite(credentials.expires)
+  )
+    throw new Error();
+  return { saved, credentials };
+}
 
 async function exchange(
   api: string,
@@ -69,6 +91,7 @@ async function exchange(
   )
     throw new Error();
   return {
+    owner,
     api,
     access: data.access_token,
     refresh: data.refresh_token,
@@ -104,8 +127,8 @@ async function requestCode(api: string) {
 export async function login() {
   let deadline: AbortSignal | undefined;
   try {
-    rmSync(file, { force: true });
     const api = secureUrl(process.env.TSTACK_API_URL ?? "");
+    if (readCredentials()) rmSync(file, { force: true });
     const { device_code, signal, interval } = await requestCode(api);
     deadline = signal;
     let wait = interval;
@@ -141,9 +164,8 @@ export async function whoami() {
   try {
     const api = secureUrl(process.env.TSTACK_API_URL ?? "");
     configureSdk(api);
-    const saved = readFileSync(file, "utf8");
-    const credentials = JSON.parse(saved) as Credentials;
-    if (credentials.api !== api) throw new Error();
+    const { saved, credentials } = readCredentials() ?? {};
+    if (credentials?.api !== api) throw new Error();
     const signal = AbortSignal.timeout(15000);
     let access = credentials.access;
     if (credentials.expires <= Date.now() + 5000) {
@@ -152,12 +174,13 @@ export async function whoami() {
         { grant_type: "refresh_token", refresh_token: credentials.refresh },
         signal,
       );
-      if (typeof result === "string" || readFileSync(file, "utf8") !== saved)
-        throw new Error();
-      // A shorter rotated token must replace the whole file, without recreating it after logout.
-      const fd = openSync(file, constants.O_WRONLY | constants.O_TRUNC);
+      if (typeof result === "string") throw new Error();
+      // Check the same file we update, without recreating it after logout.
+      const fd = openSync(file, constants.O_RDWR | constants.O_NOFOLLOW);
       try {
-        writeFileSync(fd, JSON.stringify(result));
+        if (readFileSync(fd, "utf8") !== saved) throw new Error();
+        const bytes = writeSync(fd, JSON.stringify(result), 0);
+        ftruncateSync(fd, bytes);
       } finally {
         closeSync(fd);
       }
@@ -176,7 +199,7 @@ export async function whoami() {
 
 export function logout() {
   try {
-    rmSync(file, { force: true });
+    if (readCredentials()) rmSync(file, { force: true });
     console.log(copy.disconnected);
   } catch {
     fail(copy.removeFailed);

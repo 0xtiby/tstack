@@ -4,17 +4,16 @@ import { use, useState } from "react";
 import { Pressable, Text, TextInput } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { OtpInput } from "../components/otp-input";
 import { otpFeedback } from "../otp-feedback";
 import { CurrentAccount } from "../session-gate";
 
-const copy = en.auth;
 const titles = {
-  address: copy.correct,
-  current: copy.currentProof,
-  new: copy.newProof,
+  address: t.auth.correct,
+  current: t.auth.currentProof,
+  new: t.auth.newProof,
 };
 
 export function ChangeEmailScreen() {
@@ -35,18 +34,18 @@ export function ChangeEmailScreen() {
       await client.invalidateQueries({ queryKey: ["session"] });
     else if (error.code === "INVALID_EMAIL") {
       setStep("address");
-      setError(copy.invalidEmail);
+      setError(t.auth.invalidEmail);
     } else setError(otpFeedback(error, verifying));
   }
 
   async function submit(otp?: string) {
     if (busy) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
-      setError(copy.invalidEmail);
+      setError(t.auth.invalidEmail);
       return;
     }
     if (newEmail === email.toLowerCase()) {
-      setError(copy.differentEmail);
+      setError(t.auth.differentEmail);
       return;
     }
     setBusy(true);
@@ -67,7 +66,7 @@ export function ChangeEmailScreen() {
         await client.invalidateQueries({ queryKey: ["session"] });
       }
     } catch {
-      setError(copy.failed);
+      setError(t.auth.failed);
     } finally {
       setBusy(false);
     }
@@ -77,18 +76,18 @@ export function ChangeEmailScreen() {
     <Screen title={titles[step]}>
       <Text className="mb-4 text-base leading-6 text-slate-600">
         {step === "address"
-          ? copy.changeHint(email)
+          ? t.auth.changeHint(email)
           : step === "current"
-            ? `${copy.sent} ${email}`
-            : copy.newHint(newEmail)}
+            ? `${t.auth.sent} ${email}`
+            : t.auth.newHint(newEmail)}
       </Text>
       {step === "address" ? (
         <>
           <Text className="mb-2 font-medium text-slate-700">
-            {copy.newEmail}
+            {t.auth.newEmail}
           </Text>
           <TextInput
-            accessibilityLabel={copy.newEmail}
+            accessibilityLabel={t.auth.newEmail}
             autoComplete="email"
             autoCapitalize="none"
             autoCorrect={false}
@@ -100,7 +99,7 @@ export function ChangeEmailScreen() {
             className="rounded-xl border border-slate-300 p-3 text-base text-slate-950"
           />
           <Button
-            label={busy ? copy.busy : copy.startChange}
+            label={busy ? t.auth.busy : t.auth.startChange}
             onPress={() => void submit()}
           />
         </>
@@ -120,10 +119,10 @@ export function ChangeEmailScreen() {
           >
             <Text className="mt-3 py-2 font-semibold text-indigo-700">
               {busy
-                ? copy.busy
+                ? t.auth.busy
                 : step === "current"
-                  ? copy.resend
-                  : copy.restart}
+                  ? t.auth.resend
+                  : t.auth.restart}
             </Text>
           </Pressable>
         </>
@@ -139,7 +138,7 @@ export function ChangeEmailScreen() {
         onPress={() => router.dismissTo("/account")}
       >
         <Text className="mt-4 py-2 text-center font-semibold text-indigo-700">
-          {copy.cancel}
+          {t.auth.cancel}
         </Text>
       </Pressable>
     </Screen>

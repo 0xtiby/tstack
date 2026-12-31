@@ -4,7 +4,7 @@ import { createContext, useEffect, type ReactNode } from "react";
 import { AppState, Platform, Text } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
-import { en } from "@/i18n/en";
+import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
 import { configurationError } from "@/lib/sdk";
 import { SignInScreen } from "./screens/sign-in.screen";
@@ -13,7 +13,7 @@ export const CurrentAccount = createContext<
   (AccountGetCurrent200 & { name: string; sessionId: string }) | null
 >(null);
 
-export function SessionGate({ children }: { children: ReactNode }) {
+function useSession() {
   const client = useQueryClient();
   const session = useQuery({
     queryKey: ["session"],
@@ -74,17 +74,23 @@ export function SessionGate({ children }: { children: ReactNode }) {
     );
     return () => clearTimeout(timer);
   }, [data, refetch]);
+  return session;
+}
+
+export function SessionGate({ children }: { children: ReactNode }) {
+  const session = useSession();
+  const { data, refetch } = session;
   if (configurationError)
     return (
-      <Screen title={en.brand}>
+      <Screen title={t.brand}>
         <Text role="alert">{configurationError}</Text>
       </Screen>
     );
-  if (session.isPending) return <Screen title={en.auth.loading}>{null}</Screen>;
+  if (session.isPending) return <Screen title={t.auth.loading}>{null}</Screen>;
   if (session.isError)
     return (
-      <Screen title={en.auth.offline}>
-        <Button label={en.auth.retry} onPress={() => void refetch()} />
+      <Screen title={t.auth.offline}>
+        <Button label={t.auth.retry} onPress={() => void refetch()} />
       </Screen>
     );
   if (!data) return <SignInScreen onSuccess={() => void refetch()} />;
