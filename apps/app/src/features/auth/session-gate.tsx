@@ -99,6 +99,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
         <Button label={t.auth.retry} onPress={() => void refetch()} />
       </Screen>
     );
-  if (!data) return <SignInScreen onSuccess={() => void refetch()} />;
+  if (!data)
+    return (
+      <SignInScreen refreshSession={async () => !!(await refetch()).data} />
+    );
   return <CurrentAccount value={data.account}>{children}</CurrentAccount>;
 }

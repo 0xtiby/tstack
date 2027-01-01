@@ -146,7 +146,11 @@ test("email sign-in on the bundled Worker", async (t) => {
       }
       return originalFetch(input, init);
     };\n`;
-  const start = (from = "login@example.com", clock = "") =>
+  const start = (
+    from = "login@example.com",
+    clock = "",
+    googleSecret = "fixture",
+  ) =>
     new Miniflare({
       handleStructuredLogs: (log) => logs.push(log.message),
       resourcePersistencePath: `${dir}/state`,
@@ -174,7 +178,7 @@ test("email sign-in on the bundled Worker", async (t) => {
                   type: "text",
                   value: "web.apps.googleusercontent.com",
                 },
-                GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
+                GOOGLE_CLIENT_SECRET: { type: "text", value: googleSecret },
                 APPLE_SERVICES_ID: { type: "text", value: servicesId },
                 APPLE_TEAM_ID: { type: "text", value: "team" },
                 APPLE_KEY_ID: { type: "text", value: "kid" },
@@ -1357,6 +1361,14 @@ test("email sign-in on the bundled Worker", async (t) => {
         });
         if (outcome === "cancel") body.set("error", "user_cancelled_authorize");
         else body.set("code", token.token);
+        if (outcome === "success")
+          body.set(
+            "user",
+            JSON.stringify({
+              name: { firstName: "PrivateName" },
+              email: "private-name@example.com",
+            }),
+          );
         const bounce = await worker.dispatchFetch(
           url.searchParams.get("redirect_uri")!,
           {
@@ -1370,6 +1382,10 @@ test("email sign-in on the bundled Worker", async (t) => {
           },
         );
         assert.equal(bounce.status, 302);
+        assert.doesNotMatch(
+          bounce.headers.get("location")!,
+          /[?&]user=|PrivateName|private-name/,
+        );
         const finish = (cookie: string) =>
           worker.dispatchFetch(bounce.headers.get("location")!, {
             headers: { cookie },
@@ -1908,6 +1924,16 @@ test("email sign-in on the bundled Worker", async (t) => {
       );
       assert.equal((await stored("native"))?.id_token, nativeToken);
       const accountId = (await stored("google-user"))!.id;
+      await googleTest.test(
+        "the newest Google link supplies the photo",
+        async () => {
+          await database
+            .prepare("UPDATE account SET created_at=1 WHERE id=?")
+            .bind(accountId)
+            .run();
+          assert.equal(await reload(webCookie), `${picture}-linked`);
+        },
+      );
       assert.equal(
         (
           await post(
@@ -2012,6 +2038,13 @@ test("email sign-in on the bundled Worker", async (t) => {
         (await reloadProfile(await mobileSession({ hd: undefined }))).id,
         id,
       );
+      const googleLink = (await stored("google-user"))!;
+      await worker.dispose();
+      worker = start(undefined, "", "");
+      const unlink = (accountId: string) =>
+        post("unlink-account", { accountId }, undefined, undefined, webCookie);
+      assert.equal((await unlink("other-link")).status, 400);
+      assert.equal((await unlink(googleLink.id)).status, 200);
     },
   );
 });

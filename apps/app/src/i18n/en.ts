@@ -7,6 +7,7 @@ export const t = {
     apple: "Apple",
     google: "Google",
     code: "Email code",
+    identity: (date: string, suffix: string) => `${date} · ${suffix}`,
     linked: "Linked",
     available: "Available",
     link: "Link",
@@ -16,7 +17,7 @@ export const t = {
     linkFailed:
       "Couldn’t link this account. Use the same verified email address and try again.",
     unlinkFailed:
-      "Couldn’t unlink this account. Sign in again and check your other methods.",
+      "Couldn’t unlink this account. Keep a password or another enabled sign-in provider, then sign in again and retry.",
     last: "Before unlinking your last account, set a password or link another account. Email codes alone don’t count.",
   },
   deletion: {

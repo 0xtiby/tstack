@@ -14,7 +14,7 @@ import { APIError, getOAuthState } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
 import { customSession } from "better-auth/plugins/custom-session";
-import { and, eq, exists, ne } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, ne, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -181,6 +181,9 @@ export class Auth extends Context.Service<
                   // Better Auth checks ownership and freshness, but two requests can
                   // both pass its account count check. Recheck in the delete itself.
                   const { account } = schema;
+                  const enabled = context.context.socialProviders.map(
+                    (p) => p.id,
+                  );
                   const other = store
                     .select({ id: account.id })
                     .from(account)
@@ -188,6 +191,13 @@ export class Auth extends Context.Service<
                       and(
                         eq(account.userId, target.userId),
                         ne(account.id, target.id),
+                        or(
+                          inArray(account.providerId, enabled),
+                          and(
+                            eq(account.providerId, "credential"),
+                            ne(account.password, ""),
+                          ),
+                        ),
                       ),
                     );
                   const removed = await store
@@ -329,6 +339,7 @@ export class Auth extends Context.Service<
                     eq(account.providerId, "google"),
                   ),
                 )
+                .orderBy(desc(account.createdAt), account.id)
                 .get();
               const photo = decodeGooglePhoto(google?.token?.split(".")[1]);
               const image = Option.isSome(photo) ? photo.value.picture : null;

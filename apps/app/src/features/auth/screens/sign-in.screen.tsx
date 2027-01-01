@@ -22,7 +22,11 @@ declare const history: {
   replaceState(state: unknown, title: string, url: string): void;
 };
 
-export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
+export function SignInScreen({
+  refreshSession,
+}: {
+  refreshSession: () => Promise<boolean>;
+}) {
   const pathname = usePathname();
   const [recover, setRecover] = useState(false);
   const [register, setRegister] = useState(false);
@@ -49,7 +53,8 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
     setPending(provider);
     setError("");
     try {
-      if (await authenticateSocial(provider, "sign-in", pathname)) onSuccess();
+      if (!(await authenticateSocial(provider, "sign-in", pathname))) return;
+      if (!(await refreshSession())) throw new Error();
     } catch {
       setError(provider === "apple" ? t.auth.appleFailed : t.auth.googleFailed);
     } finally {
@@ -110,7 +115,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
     setPending("email");
     try {
       const result = await authenticate(address, otp);
-      if (result === "signed-in") onSuccess();
+      if (result === "signed-in") await refreshSession();
       else if (result === "sent") {
         setEmail(address);
         setConfirmation("");

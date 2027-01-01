@@ -43,7 +43,7 @@ test.each(["android", "ios"] as const)(
       .mockResolvedValueOnce({ data: null, error: null });
     await fireEvent.press(app.getByText("Continue with Google"));
     expect(app.getByLabelText("Email address")).toBeEnabled();
-    expect(app.queryByRole("alert")).toBeNull();
+    expect(await app.findByText(/Google sign-in didn’t finish/)).toBeVisible();
     await fireEvent.press(app.getByText("Continue with Google"));
     expect(social).toHaveBeenCalledWith({
       provider: "google",
@@ -86,6 +86,7 @@ test("Security lists linked methods and protects the last one even with email co
     callbackURL: "/sign-in-methods",
     errorCallbackURL: "/sign-in-methods",
   });
+  expect(await app.findByText(/Couldn’t link this account/)).toBeVisible();
   await fireEvent.press(app.getByLabelText("Link Google"));
   await fireEvent.press(await app.findByLabelText("Unlink Google"));
   expect(auth!.unlinkAccount).toHaveBeenCalledWith({ accountId: "g" });

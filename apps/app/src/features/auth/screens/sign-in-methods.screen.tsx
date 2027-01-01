@@ -47,12 +47,16 @@ export function SignInMethodsScreen() {
         !(await authenticateSocial(provider, "link", "/sign-in-methods"))
       )
         return;
-      await Promise.all([
+      const [updated] = await Promise.all([
         methods.refetch(),
         client.invalidateQueries({ queryKey: ["session"] }),
       ]);
+      if (!id && !updated.data?.some((a) => a.providerId === provider))
+        throw new Error();
     },
-    onError: () => methods.refetch(),
+    onError: (_, { id }) => {
+      if (id) return methods.refetch();
+    },
   });
   if (reset)
     return (
@@ -93,23 +97,43 @@ export function SignInMethodsScreen() {
           {(["apple", "google"] as const).map((provider) => {
             const linked = accounts.filter((a) => a.providerId === provider);
             if (!linked.length && !providers[provider]) return null;
+            const ids = [...new Set(linked.map(({ id }) => id))];
+            let suffixLength = 4;
+            while (
+              new Set(ids.map((id) => id.slice(-suffixLength))).size <
+              ids.length
+            )
+              suffixLength++;
             return (linked.length ? linked : [undefined]).map((method) => {
               const action = method ? t.methods.unlink : t.methods.link;
+              const detail =
+                method && linked.length > 1
+                  ? t.methods.identity(
+                      new Date(method.createdAt).toLocaleDateString(),
+                      method.id.slice(-suffixLength),
+                    )
+                  : null;
+              const label = [action, t.methods[provider], detail]
+                .filter(Boolean)
+                .join(" ");
               return (
                 <View
                   key={method?.id ?? provider}
                   className="min-h-14 flex-row items-center justify-between gap-2 border-b border-slate-200 py-2"
                 >
-                  <Text className="text-base font-semibold text-slate-950">
-                    {t.methods[provider]}
-                  </Text>
+                  <View className="shrink">
+                    <Text className="text-base font-semibold text-slate-950">
+                      {t.methods[provider]}
+                    </Text>
+                    {detail && <Text className="text-slate-600">{detail}</Text>}
+                  </View>
                   {method && (
                     <Text className="text-emerald-800">{t.methods.linked}</Text>
                   )}
                   {(!method || accounts.length > 1) && (
                     <Pressable
                       role="button"
-                      accessibilityLabel={`${action} ${t.methods[provider]}`}
+                      accessibilityLabel={label}
                       disabled={change.isPending}
                       className="min-h-11 justify-center rounded-lg px-3 hover:bg-slate-50"
                       onPress={() =>

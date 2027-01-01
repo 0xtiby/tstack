@@ -213,6 +213,12 @@ export const authOptions = (
         let browser = provider;
         if (id === "apple") {
           if (!appleWeb) throw new APIError("NOT_FOUND");
+          // Better Auth converts Apple's form POST into a GET. Never put the
+          // unsigned first-login profile in that URL. Use the signed claims.
+          if (ctx.path === "/callback/:id") {
+            if (ctx.body) delete ctx.body.user;
+            if (ctx.query) delete ctx.query.user;
+          }
           browser = await browserApple(appleWeb, provider);
         }
         // A null profile uses Better Auth's validated error return. Native

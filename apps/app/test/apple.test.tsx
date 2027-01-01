@@ -82,6 +82,7 @@ test("Android offers Apple after email and resumes the private screen only with 
     .mockResolvedValueOnce({ data: null, error: null });
   await fireEvent.press(button);
   expect(app.getByLabelText("Email address")).toBeEnabled();
+  expect(await app.findByText(/Couldn’t sign in with Apple/)).toBeVisible();
   expect(social).toHaveBeenCalledWith({
     provider: "apple",
     callbackURL: "/account",
