@@ -10,7 +10,7 @@
         ".env.production.local"
       ],
       "outputs": ["dist/web/**", "dist/ios/**", "dist/android/**"],
-      "env": ["EXPO_PUBLIC_API_URL"]
+      "env": ["EXPO_PUBLIC_API_URL", "EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED"]
     }
   }
 }

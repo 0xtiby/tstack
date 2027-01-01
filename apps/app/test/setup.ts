@@ -40,6 +40,7 @@ jest.mock("better-auth/client", () => ({
     },
     signUp: { email: jest.fn(async () => ({ error: null })) },
     signIn: {
+      social: jest.fn(async () => ({ data: { redirect: false }, error: null })),
       emailOtp: jest.fn(async () => ({ error: null })),
       email: jest.fn(async () => ({ error: null })),
     },

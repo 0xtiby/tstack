@@ -1,6 +1,8 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
 import product from "../../package.json";
 
+const apple = process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED === "true";
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: product.displayName,
@@ -8,10 +10,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: "0.0.0",
   platforms: ["ios", "android", "web"],
   scheme: product.scheme,
-  plugins: ["expo-dev-client", "expo-router", "expo-secure-store"],
+  plugins: [
+    "expo-dev-client",
+    "expo-router",
+    "expo-secure-store",
+    apple ? "expo-apple-authentication" : "./plugins/without-apple-sign-in.mjs",
+  ],
   experiments: { typedRoutes: true },
   ios: {
     ...config.ios,
+    usesAppleSignIn: apple,
     ...(process.env.IOS_BUNDLE_IDENTIFIER && {
       bundleIdentifier: process.env.IOS_BUNDLE_IDENTIFIER,
     }),

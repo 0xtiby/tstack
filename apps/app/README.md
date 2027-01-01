@@ -23,6 +23,12 @@ Expo inlines public variables into the JavaScript bundle: never put secrets in `
 
 Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/app native:prebuild --clean` from the root. This deletes generated native files; do not edit them directly. Keep the `native:` prefix so pnpm does not run this command automatically before `build`.
 
+## Sign in with Apple on iOS
+
+1. Follow the [Apple and private relay setup](../api/README.md#native-apple-sign-in). Set the same `IOS_BUNDLE_IDENTIFIER` in `apps/app/.env` and on the API.
+2. Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` before prebuild and when starting Metro. Regenerate the iOS project and rebuild the app after changing this flag. Use your own build, since Expo Go has a different bundle ID.
+3. Open `/account` while signed out. On supported iPhones, **Continue with Apple** appears before email. Cancel and check that you can still use a code or password. Retry with Apple and check that the account screen opens.
+
 ## Test on a phone with Expo Go
 
 Use [Expo Go for SDK 58](https://expo.dev/go?sdkVersion=58) on a phone and a workstation on the same trusted Wi-Fi network. Follow steps 1–3 above. Expo Go needs no native build or app identifiers.

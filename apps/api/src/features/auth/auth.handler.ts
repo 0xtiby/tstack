@@ -20,6 +20,7 @@ export const authHandlers = (
   return Layer.mergeAll(
     HttpRouter.add("POST", "/api/auth/sign-up/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email", handle),
+    HttpRouter.add("POST", "/api/auth/sign-in/social", handle),
     HttpRouter.add(
       "POST",
       "/api/auth/email-otp/request-password-reset",

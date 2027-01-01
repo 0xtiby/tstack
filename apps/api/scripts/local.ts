@@ -19,6 +19,10 @@ const options: MiniflareOptions = {
         env: {
           DB: { type: "d1", id: "local" },
           EMAIL: { type: "send-email" },
+          IOS_BUNDLE_IDENTIFIER: {
+            type: "text",
+            value: process.env.IOS_BUNDLE_IDENTIFIER ?? "",
+          },
           CORS_ALLOWED_ORIGINS: {
             type: "text",
             value: process.env.CORS_ALLOWED_ORIGINS ?? "[]",

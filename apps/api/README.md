@@ -54,6 +54,14 @@ Run `pnpm --filter @tstack/emails build` after changing an email template or Eng
 2. Use a disposable account. Choose **My account → Delete account → Send deletion link**. Open the simulated link within 24 hours and sign in to the same account if prompted.
 3. Choose **Permanently delete account**. Expect the sign-in screen. Register again with the same email and check that the account ID changed and the profile is empty.
 
+## Native Apple sign-in
+
+1. Enable Sign in with Apple for the iOS App ID. Set `IOS_BUNDLE_IDENTIFIER` on the Worker to the exact bundle ID of the signed app, without the team prefix. Leave it unset to disable native Apple sign-in. The Worker checks the Apple identity token against this audience, not a browser Services ID.
+2. In Apple Developer, register the `EMAIL_FROM` address or sending domain under **Sign in with Apple for Email Communication**. Configure SPF or DKIM for the actual sender and check that forwarding is active on the test account.
+3. On a signed iPhone build, choose **Hide My Email**, change the profile name, sign out and sign back in. Check the same ID and name. Use the relay address for email sign-in and request a deletion link from that account. Confirm both messages arrive in the forwarding inbox without completing deletion.
+
+`pnpm --filter @tstack/api test` uses locally signed tokens, simulated Apple public keys and local email files. It cannot confirm Apple authorization or relay delivery. Never substitute a personal address for the relay.
+
 ## Schema changes
 
 Upgrade the CLI and app alongside the `stable-cli` migration. It moves grants and token references to the fixed client ID `cli`. Old clients and previously issued access tokens still identify the old client. Run `tstack auth login` again if needed. Changing only `displayName` requires no migration or new consent.

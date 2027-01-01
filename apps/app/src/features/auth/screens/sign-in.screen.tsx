@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { uuid } from "expo";
+import * as Apple from "expo-apple-authentication";
+import { useEffect, useState } from "react";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n/en";
@@ -22,6 +24,56 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  useEffect(() => {
+    if (
+      Platform.OS === "ios" &&
+      process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED === "true"
+    )
+      void Apple.isAvailableAsync().then(setAppleAvailable, () =>
+        setAppleAvailable(false),
+      );
+  }, []);
+
+  async function signInWithApple() {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const nonce = uuid.v4();
+      const { identityToken, fullName } = await Apple.signInAsync({
+        nonce,
+        requestedScopes: [
+          Apple.AppleAuthenticationScope.FULL_NAME,
+          Apple.AppleAuthenticationScope.EMAIL,
+        ],
+      });
+      if (!identityToken) return setError(t.auth.appleFailed);
+      const result = await auth!.signIn.social({
+        provider: "apple",
+        idToken: {
+          token: identityToken,
+          nonce,
+          user: fullName
+            ? {
+                name: {
+                  firstName: fullName.givenName ?? "",
+                  lastName: fullName.familyName ?? "",
+                },
+              }
+            : undefined,
+        },
+      });
+      if (result.data?.redirect !== false) setError(t.auth.appleFailed);
+      else onSuccess();
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code !== "ERR_REQUEST_CANCELED")
+        setError(t.auth.appleFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function clearPassword() {
     setPassword("");
@@ -104,6 +156,17 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         </View>
       ) : (
         <View>
+          {appleAvailable && (
+            <Apple.AppleAuthenticationButton
+              testID="apple-sign-in"
+              buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={Apple.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={12}
+              style={{ width: "100%", height: 48, marginBottom: 12 }}
+              accessibilityState={{ disabled: busy }}
+              onPress={() => void signInWithApple()}
+            />
+          )}
           <Text className="mb-2 mt-2 font-medium text-slate-700">
             {t.auth.email}
           </Text>

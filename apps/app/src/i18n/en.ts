@@ -114,6 +114,7 @@ export const t = {
     expired: "That code expired. Request a new one.",
     locked: "Too many attempts. Request a new code.",
     limited: "Too many requests. Try again later.",
+    appleFailed: "Couldn’t sign in with Apple. Try again or use your email.",
     failed: "Couldn’t connect. Please try again.",
   },
   sessions: {

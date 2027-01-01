@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { createHash, randomBytes } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  randomBytes,
+  randomUUID,
+  sign,
+} from "node:crypto";
 import { globSync } from "node:fs";
 import {
   cp,
@@ -86,6 +92,18 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
   const logs: string[] = [];
   const secret = randomBytes(32).toString("hex");
+  const bundle = "com.example.ios";
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 2048,
+  });
+  const key = {
+    ...publicKey.export({ format: "jwk" }),
+    kid: "fixture",
+    alg: "RS256",
+  };
+  const appleKeys = `const originalFetch = globalThis.fetch;
+    globalThis.fetch = (input, init) => (input.url ?? String(input)) === 'https://appleid.apple.com/auth/keys'
+      ? Promise.resolve(Response.json({ keys: [${JSON.stringify(key)}] })) : originalFetch(input, init);\n`;
   const start = (from = "login@example.com", clock = "") =>
     new Miniflare({
       handleStructuredLogs: (log) => logs.push(log.message),
@@ -109,12 +127,16 @@ test("email sign-in on the bundled Worker", async (t) => {
                   value: secret,
                 },
                 BETTER_AUTH_URL: { type: "text", value: "http://localhost" },
+                IOS_BUNDLE_IDENTIFIER: { type: "text", value: bundle },
                 EMAIL_FROM: { type: "text", value: from },
               },
               manifest: {
                 mainModule: "worker.js",
                 modules: {
-                  "worker.js": { type: "esm", contents: clock + contents },
+                  "worker.js": {
+                    type: "esm",
+                    contents: clock + appleKeys + contents,
+                  },
                 },
               },
             },
@@ -989,6 +1011,128 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.notEqual(former.id, owner.id);
       for (const { token } of [owner, fresh, former])
         assert.equal((await change("sign-out", {}, token)).status, 200);
+    },
+  );
+  await t.test(
+    "Apple resumes the linked relay account without a second name or email",
+    async () => {
+      const relay = "alias@privaterelay.appleid.com";
+      const proof = (claims: object) => {
+        const encode = (value: object) =>
+          Buffer.from(JSON.stringify(value)).toString("base64url");
+        const iat = Math.floor(Date.now() / 1000);
+        const nonce = randomUUID();
+        const data = `${encode({ alg: key.alg, kid: key.kid })}.${encode({
+          iss: "https://appleid.apple.com",
+          aud: bundle,
+          sub: "relay-user",
+          nonce,
+          iat,
+          exp: iat + 300,
+          ...claims,
+        })}`;
+        return {
+          nonce,
+          token: `${data}.${sign("sha256", Buffer.from(data), privateKey).toString("base64url")}`,
+        };
+      };
+      const apple = (idToken: object) =>
+        post("sign-in/social", { provider: "apple", idToken });
+      const personal = "apple@example.com";
+      const claims = {
+        sub: "personal-user",
+        email: personal,
+        email_verified: true,
+      };
+      await db
+        .prepare(
+          "INSERT INTO user (id, name, email) VALUES ('personal', 'Pat', ?)",
+        )
+        .bind(personal)
+        .run();
+      const state = () =>
+        db
+          .prepare(
+            "SELECT (SELECT count(*) FROM session) AS sessions, (SELECT count(*) FROM account WHERE provider_id = 'apple') AS links",
+          )
+          .first();
+      const unverified = await state();
+      assert.equal((await apple(proof(claims))).status, 401);
+      assert.deepEqual(await state(), unverified);
+      const login = await post("sign-in/email-otp", {
+        email: personal,
+        otp: await requestCode(personal),
+      });
+      assert.equal(((await login.json()) as Session).user.id, "personal");
+      const valid = proof(claims);
+      const before = await state();
+      for (const invalid of [
+        proof({ ...claims, email_verified: "false" }),
+        proof({ ...claims, aud: "com.other.ios" }),
+        proof({ ...claims, exp: 1 }),
+        proof({ ...claims, iss: "https://other.example" }),
+        { ...valid, token: valid.token + "bad" },
+        { ...valid, nonce: randomUUID() },
+        { ...proof({}), user: { email: personal } },
+        { token: valid.token },
+      ])
+        assert.equal((await apple(invalid)).status, 401);
+      assert.deepEqual(await state(), before);
+      const linked = await apple(valid);
+      const matched = ((await linked.json()) as Session).user;
+      assert.equal(matched.id, "personal");
+      assert.equal(matched.name, "Pat");
+      const after = await state();
+      assert.equal(after?.links, Number(before?.links) + 1);
+      assert.equal((await apple(valid)).status, 401);
+      assert.deepEqual(await state(), after);
+      const first = await apple({
+        ...proof({
+          email: relay,
+          email_verified: "true",
+          is_private_email: true,
+        }),
+        user: { email: personal, name: { firstName: "Alex" } },
+      });
+      assert.equal(first.status, 200);
+      const { user } = (await first.json()) as Session;
+      assert.notEqual(user.id, "personal");
+      assert.equal(user.name, "Alex");
+      const session = first.headers.get("set-cookie")!.split(";")[0];
+      await post(
+        "update-user",
+        { name: "Chosen" },
+        undefined,
+        undefined,
+        session,
+      );
+      assert.equal(
+        (await post("sign-out", {}, undefined, undefined, session)).status,
+        200,
+      );
+      const again = await apple(proof({}));
+      assert.equal(again.status, 200);
+      const returning = ((await again.json()) as Session).user;
+      assert.equal(returning.id, user.id);
+      assert.equal(returning.name, "Chosen");
+      const otp = await post("sign-in/email-otp", {
+        email: relay,
+        otp: await requestCode(relay),
+      });
+      assert.equal(((await otp.json()) as Session).user.id, user.id);
+      const cookie = otp.headers.get("set-cookie")!.split(";")[0];
+      assert.equal(
+        (await post("delete-user", {}, undefined, undefined, cookie)).status,
+        200,
+      );
+      await readCode(
+        "24 hours",
+        /http:\/\/localhost\/delete-account#([a-z0-9]{32})/,
+      );
+      await db
+        .prepare("DELETE FROM user WHERE id IN (?, 'personal')")
+        .bind(user.id)
+        .run();
     },
   );
   await t.test(

@@ -54,6 +54,11 @@ export const authOptions = (
   onAPIError: { throw: true },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/social" && ctx.body?.provider === "apple") {
+        const proof = ctx.body.idToken;
+        if (!proof?.nonce || proof.accessToken || proof.refreshToken)
+          throw new APIError("UNAUTHORIZED");
+      }
       if (ctx.path === "/device/code") {
         if (
           ctx.body?.client_id !== "cli" ||

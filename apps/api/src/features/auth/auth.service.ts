@@ -10,8 +10,10 @@ import {
   verificationEmail,
 } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
+import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -85,6 +87,10 @@ export class Auth extends Context.Service<
       const from = yield* Config.String("EMAIL_FROM").pipe(
         Config.withDefault(""),
       );
+      const bundle = yield* Config.String("IOS_BUNDLE_IDENTIFIER").pipe(
+        Config.withDefault(""),
+        Config.map((value) => value.trim()),
+      );
       const create = Effect.fnUntraced(function* (origins: readonly string[]) {
         const connection = yield* db.raw;
         const sender = yield* mail.raw;
@@ -124,6 +130,54 @@ export class Auth extends Context.Service<
         const store = drizzle(connection);
         const auth = betterAuth({
           ...options,
+          socialProviders: {
+            apple: {
+              enabled: !!bundle,
+              clientId: bundle,
+              async mapProfileToUser(profile) {
+                // Better Auth has verified the signed nonce. Claim it once across Workers
+                // for longer than Apple's one-hour token age plus clock tolerance.
+                if (!("nonce" in profile) || typeof profile.nonce !== "string")
+                  throw new APIError("UNAUTHORIZED");
+                const used = await store
+                  .insert(schema.verification)
+                  .values({
+                    id: `apple:${profile.nonce}`,
+                    identifier: "apple-nonce",
+                    value: "used",
+                    expiresAt: new Date(Date.now() + 65 * 60_000),
+                  })
+                  .onConflictDoNothing()
+                  .returning({ id: schema.verification.id })
+                  .get();
+                if (!used) throw new APIError("UNAUTHORIZED");
+                if (profile.email) {
+                  if (
+                    profile.email_verified !== true &&
+                    profile.email_verified !== "true"
+                  )
+                    throw new APIError("UNAUTHORIZED");
+                  return {};
+                }
+                // Better Auth requires an address even when Apple only repeats the subject.
+                const { account, user } = schema;
+                const owner = await store
+                  .select({ email: user.email })
+                  .from(account)
+                  .innerJoin(user, eq(user.id, account.userId))
+                  .where(
+                    and(
+                      eq(account.providerId, "apple"),
+                      eq(account.accountId, profile.sub),
+                      eq(user.emailVerified, true),
+                    ),
+                  )
+                  .get();
+                if (!owner) throw new APIError("UNAUTHORIZED");
+                return { email: owner.email, emailVerified: false };
+              },
+            },
+          },
           user: {
             deleteUser: {
               enabled: true,
