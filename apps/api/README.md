@@ -70,6 +70,8 @@ Run `pnpm --filter @tstack/emails build` after changing an email template or Eng
 
 ## Schema changes
 
+Apply `social-identity` before enabling Apple or Google. It enforces one account per provider and subject. If a preview database already contains duplicates, stop and verify ownership before reconciling them. The migration never deletes links.
+
 Upgrade the CLI and app alongside the `stable-cli` migration. It moves grants and token references to the fixed client ID `cli`. Old clients and previously issued access tokens still identify the old client. Run `tstack auth login` again if needed. Changing only `displayName` requires no migration or new consent.
 
 1. After changing Better Auth options, run `pnpm --filter @tstack/api auth:generate`. Never edit the generated schema directly.

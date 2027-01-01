@@ -10,7 +10,7 @@ import {
   verificationEmail,
 } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
-import { APIError } from "better-auth/api";
+import { APIError, getOAuthState } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
 import { customSession } from "better-auth/plugins/custom-session";
@@ -267,11 +267,39 @@ export class Auth extends Context.Service<
                   profile.email_verified !== true
                 )
                   throw new APIError("UNAUTHORIZED");
-                return {};
+                // The session derives the photo from the live link only.
+                return { image: undefined };
               },
             },
           },
           user: {
+            async validateUserInfo({ user, source }, context) {
+              if (source.method !== "oauth" || source.action === "sign-in")
+                return;
+              const email = user.email?.toLowerCase();
+              const link = (await getOAuthState())?.link;
+              if (link) {
+                // The session can outlive the address recorded when OAuth began.
+                const current =
+                  await context.context.internalAdapter.findUserById(
+                    link.userId,
+                  );
+                if (
+                  !current?.emailVerified ||
+                  current.email.toLowerCase() !== link.email.toLowerCase()
+                )
+                  return { error: "link_failed" };
+              }
+              // Google may have verified an external mailbox only at registration.
+              // Require an explicit link from a verified local account in that case.
+              if (
+                source.oauth?.providerId === "google" &&
+                !link &&
+                !email?.endsWith("@gmail.com") &&
+                !source.oauth.profile?.hd
+              )
+                return { error: "sign_in_failed" };
+            },
             deleteUser: {
               enabled: true,
               deleteTokenExpiresIn: 24 * 60 * 60,
@@ -431,17 +459,20 @@ export class Auth extends Context.Service<
               path === "/api/auth/callback/google" ||
               path === "/api/auth/callback/apple"
             ) {
-              const methods = `${origins[0] ?? new URL(baseURL).origin}/sign-in-methods`;
-              if (
-                response.headers
-                  .get("location")
-                  ?.startsWith(`${methods}?error=`)
-              ) {
-                // Keep the state cookie cleanup, but strip provider error details.
+              const location = response.headers.get("location");
+              const target = location && URL.parse(location);
+              if (target && target.searchParams.has("error")) {
+                // Preserve the exact signed consent query and Expo cookie.
+                const code =
+                  target.pathname === "/sign-in-methods"
+                    ? "link_failed"
+                    : "sign_in_failed";
                 const redirect = new Response(response.body, response);
                 redirect.headers.set(
                   "location",
-                  `${methods}?error=link_failed`,
+                  target.href
+                    .replace(/([?&])error=[^&#]*/g, `$1error=${code}`)
+                    .replace(/&error_description=[^&#]*/g, ""),
                 );
                 return redirect;
               }

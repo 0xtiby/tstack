@@ -41,6 +41,25 @@ test("Better Auth uses the product display name", async () => {
   assert.equal((await auth.$context).appName, product.displayName);
 });
 
+test("a provider subject has one binding even when two links reach insertion", async (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  for (const path of globSync("migrations/*/migration.sql").sort())
+    db.exec(await readFile(path, "utf8"));
+  db.exec(
+    `INSERT INTO user (id,name,email) VALUES ('u','Reader','reader@example.com')`,
+  );
+  const insert = db.prepare(
+    `INSERT INTO account (id,provider_id,account_id,user_id,updated_at) VALUES (?,?,'subject','u',1)`,
+  );
+  insert.run("first", "google");
+  insert.run("other", "apple");
+  assert.throws(
+    () => insert.run("second", "google"),
+    /UNIQUE constraint failed/,
+  );
+});
+
 test("upgrading the CLI client preserves existing grants and pending approvals", async (t) => {
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
@@ -303,12 +322,12 @@ test("email sign-in on the bundled Worker", async (t) => {
       const state = url.searchParams.get("state");
       const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
       const cancel = await worker.dispatchFetch(
-        `http://localhost/api/auth/callback/google?state=${state}&error=access_denied`,
+        `http://localhost/api/auth/callback/google?state=${state}&error=access_denied&error_description=private`,
         { headers: { cookie }, redirect: "manual" },
       );
       assert.equal(
         cancel.headers.get("location"),
-        `${callbackURL}&error=access_denied`,
+        `${callbackURL}&error=sign_in_failed`,
       );
       assert.doesNotMatch(
         cancel.headers.get("set-cookie") ?? "",
@@ -1606,7 +1625,7 @@ test("email sign-in on the bundled Worker", async (t) => {
   );
   await t.test(
     "Google links only verified identities and preserves the OTP profile",
-    async () => {
+    async (googleTest) => {
       const { publicKey, privateKey } = generateKeyPairSync("rsa", {
         modulusLength: 2048,
       });
@@ -1628,6 +1647,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           azp: "web.apps.googleusercontent.com",
           email: address,
           email_verified: true,
+          hd: "example.com",
           name: "Google name",
           picture,
           iat,
@@ -1744,11 +1764,12 @@ test("email sign-in on the bundled Worker", async (t) => {
         { azp: "other" },
         { email_verified: false },
       ]) {
-        assert.equal(
-          (await google(token(claims))).status,
-          401,
-          JSON.stringify(claims),
-        );
+        const rejected = await google(token(claims));
+        assert.equal(rejected.status, 302, JSON.stringify(claims));
+        const target = new URL(rejected.headers.get("location")!);
+        assert.equal(target.pathname, "/account");
+        assert.equal(target.searchParams.get("error"), "sign_in_failed");
+        assert.doesNotMatch(target.search, /session_token|error_description/);
       }
       const pending = await google(token({ email: "pending@example.com" }));
       assert.match(pending.headers.get("location")!, /\/account\?error=/);
@@ -1767,9 +1788,34 @@ test("email sign-in on the bundled Worker", async (t) => {
       );
       const other = await mobileSession({
         sub: "other",
-        email: "other-google@example.com",
+        email: "other-google@gmail.com",
+        hd: undefined,
       });
-      assert.notEqual((await reloadProfile(other)).id, id);
+      const otherProfile = await reloadProfile(other);
+      assert.notEqual(otherProfile.id, id);
+      assert.equal(otherProfile.image, picture);
+      await googleTest.test(
+        "a Google photo is stored only on the linked account",
+        async () => {
+          assert.equal(
+            await database
+              .prepare("SELECT image FROM user WHERE id=?")
+              .bind(otherProfile.id)
+              .first("image"),
+            null,
+          );
+        },
+      );
+      await googleTest.test(
+        "third-party Google email cannot claim an OTP account",
+        async () => {
+          const rejected = await google(token({ hd: undefined }));
+          assert.match(
+            rejected.headers.get("location")!,
+            /\/account\?error=sign_in_failed/,
+          );
+        },
+      );
       const nativeCookie = await mobileSession({
         picture: `${picture}-native`,
       });
@@ -1832,6 +1878,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           .first<{ id: string; id_token: string }>();
       const nativeToken = token({
         sub: "native",
+        hd: undefined,
         picture: `${picture}-linked`,
       });
       assert.equal(
@@ -1847,6 +1894,13 @@ test("email sign-in on the bundled Worker", async (t) => {
         (await link({ idToken: { token: nativeToken } })).status,
         403,
       );
+      const mismatch = await google(
+        token({ email: "different@example.com" }),
+        webCookie,
+      );
+      const failedLink = new URL(mismatch.headers.get("location")!);
+      assert.equal(failedLink.searchParams.get("error"), "link_failed");
+      assert.equal(failedLink.searchParams.has("error_description"), false);
       const mobileLink = await google(nativeToken, webCookie);
       assert.equal(
         new URL(mobileLink.headers.get("location")!).pathname,
@@ -1904,7 +1958,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         ).status,
         403,
       );
-      const webLink = async (result: string) => {
+      const webLink = async (result: string, changeEmail = false) => {
         const startLink = await link({
           callbackURL: methodsURL,
           errorCallbackURL: methodsURL,
@@ -1912,6 +1966,11 @@ test("email sign-in on the bundled Worker", async (t) => {
         const linkState = new URL(
           ((await startLink.json()) as { url: string }).url,
         ).searchParams.get("state");
+        if (changeEmail)
+          await database
+            .prepare("UPDATE user SET email='changed@example.com' WHERE id=?")
+            .bind(id)
+            .run();
         return worker.dispatchFetch(
           `http://localhost/api/auth/callback/google?${result}&state=${linkState}`,
           {
@@ -1930,11 +1989,29 @@ test("email sign-in on the bundled Worker", async (t) => {
         `${methodsURL}?error=link_failed`,
       );
       assert.equal(await stored("google-user"), null);
+      await googleTest.test(
+        "a pending link cannot follow an email change",
+        async () => {
+          const stale = await webLink("code=fixture", true);
+          await database
+            .prepare("UPDATE user SET email=? WHERE id=?")
+            .bind(address, id)
+            .run();
+          assert.equal(
+            stale.headers.get("location"),
+            `${methodsURL}?error=link_failed`,
+          );
+          assert.equal(await stored("google-user"), null);
+        },
+      );
       const finish = await webLink("code=fixture");
       assert.equal(finish.headers.get("location"), methodsURL);
       assert.equal((await stored("google-user"))?.id_token, webToken);
       assert.equal(await reload(webCookie), picture);
-      assert.equal((await reloadProfile(await mobileSession({}))).id, id);
+      assert.equal(
+        (await reloadProfile(await mobileSession({ hd: undefined }))).id,
+        id,
+      );
     },
   );
 });

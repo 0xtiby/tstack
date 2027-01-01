@@ -214,8 +214,26 @@ export const authOptions = (
         if (id === "apple") {
           if (!appleWeb) throw new APIError("NOT_FOUND");
           browser = await browserApple(appleWeb, provider);
-          ctx.context.socialProviders = [browser];
         }
+        // A null profile uses Better Auth's validated error return. Native
+        // Apple proofs still receive an HTTP error directly.
+        ctx.context.socialProviders = [
+          {
+            ...browser,
+            async getUserInfo(tokens) {
+              try {
+                return await browser.getUserInfo(tokens);
+              } catch (error) {
+                if (
+                  error instanceof APIError &&
+                  error.status === "UNAUTHORIZED"
+                )
+                  return null;
+                throw error;
+              }
+            },
+          },
+        ];
         if (url) {
           // Never mint a new state cookie for a Web sign-in.
           if (!isAppReturn(issued.callbackURL)) throw new APIError("FORBIDDEN");

@@ -62,7 +62,9 @@ Use one Google Web OAuth client per environment. On iOS and Android, Better Auth
 3. Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` only in builds that offer native Apple sign-in. Google stays hidden on iOS unless Apple is available.
 4. Rebuild with `pnpm --filter @tstack/app ios` or `pnpm --filter @tstack/app android`. Use an installed build rather than Expo Go to test the return URL. Cancel once, then sign in with the account created on Web. Check linking from **Sign-in methods** too.
 
-To test Web, sign in by email code, rename the profile, sign out and choose Google with the same verified address. Check the name and account ID, then sign out and retry by email code. Cancel a Google prompt and check that the app still requires sign-in. Local Worker tests simulate Google and do not verify real client registration.
+To test Web, sign in by email code, rename the profile, sign out and choose Google with the same verified Gmail or Google Workspace address. Check the name and account ID, then sign out and retry by email code. Cancel a Google prompt and check that the app still requires sign-in. Local Worker tests simulate Google and do not verify real client registration.
+
+For other Google accounts, sign in by email first and choose **Sign-in methods → Link Google**. [Google may have verified a third-party address only at registration](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), so the app requires an explicit link before accepting Google sign-in.
 
 ## Quality checks
 
