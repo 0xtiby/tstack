@@ -23,6 +23,18 @@ const options: MiniflareOptions = {
             type: "text",
             value: process.env.IOS_BUNDLE_IDENTIFIER ?? "",
           },
+          GOOGLE_CLIENT_ID: {
+            type: "text",
+            value: process.env.GOOGLE_CLIENT_ID ?? "",
+          },
+          GOOGLE_CLIENT_SECRET: {
+            type: "text",
+            value: process.env.GOOGLE_CLIENT_SECRET ?? "",
+          },
+          GOOGLE_NATIVE_CLIENT_IDS: {
+            type: "text",
+            value: process.env.GOOGLE_NATIVE_CLIENT_IDS ?? "",
+          },
           CORS_ALLOWED_ORIGINS: {
             type: "text",
             value: process.env.CORS_ALLOWED_ORIGINS ?? "[]",

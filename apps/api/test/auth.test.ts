@@ -128,6 +128,16 @@ test("email sign-in on the bundled Worker", async (t) => {
                 },
                 BETTER_AUTH_URL: { type: "text", value: "http://localhost" },
                 IOS_BUNDLE_IDENTIFIER: { type: "text", value: bundle },
+                GOOGLE_CLIENT_ID: {
+                  type: "text",
+                  value: "web.apps.googleusercontent.com",
+                },
+                GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
+                GOOGLE_NATIVE_CLIENT_IDS: {
+                  type: "text",
+                  value:
+                    "android.apps.googleusercontent.com,ios.apps.googleusercontent.com",
+                },
                 EMAIL_FROM: { type: "text", value: from },
               },
               manifest: {
@@ -233,6 +243,54 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.equal(unavailable.status, 500);
   assert.equal(await unavailable.text(), "");
   const db = await migrateLocal(worker);
+  await t.test(
+    "Google returns only to the Web app and cancellation issues no session",
+    async () => {
+      const callbackURL = "http://localhost/consent?scope=read&scope=write";
+      const body = {
+        provider: "google",
+        callbackURL,
+        errorCallbackURL: callbackURL,
+      };
+      const response = await post("sign-in/social", body);
+      assert.equal(response.status, 200);
+      const url = new URL(((await response.json()) as { url: string }).url);
+      assert.equal(url.origin, "https://accounts.google.com");
+      assert.equal(
+        url.searchParams.get("client_id"),
+        "web.apps.googleusercontent.com",
+      );
+      assert.equal(
+        url.searchParams.get("redirect_uri"),
+        "http://localhost/api/auth/callback/google",
+      );
+      const state = url.searchParams.get("state");
+      const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
+      const cancel = await worker.dispatchFetch(
+        `http://localhost/api/auth/callback/google?state=${state}&error=access_denied`,
+        { headers: { cookie }, redirect: "manual" },
+      );
+      assert.equal(
+        cancel.headers.get("location"),
+        `${callbackURL}&error=access_denied`,
+      );
+      assert.doesNotMatch(
+        cancel.headers.get("set-cookie") ?? "",
+        /session_token/,
+      );
+      for (const field of [
+        "callbackURL",
+        "errorCallbackURL",
+        "newUserCallbackURL",
+      ]) {
+        const denied = await post("sign-in/social", {
+          ...body,
+          [field]: `${product.scheme}://account`,
+        });
+        assert.ok([400, 403].includes(denied.status));
+      }
+    },
+  );
   const metadata = await worker.dispatchFetch(
     "http://localhost/.well-known/oauth-protected-resource/mcp",
   );
@@ -1298,6 +1356,150 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal((await get("/account")).status, 200);
       await advance(expires + day + 1);
       assert.equal((await get("/account")).status, 401);
+    },
+  );
+  await t.test(
+    "Google links only verified identities and preserves the OTP profile",
+    async () => {
+      const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+        modulusLength: 2048,
+      });
+      const jwk = {
+        ...publicKey.export({ format: "jwk" }),
+        kid: "fixture",
+        alg: "RS256",
+      };
+      const encode = (value: object) =>
+        Buffer.from(JSON.stringify(value)).toString("base64url");
+      const address = "google@example.com";
+      const token = (claims: object) => {
+        const iat = Math.floor(Date.now() / 1000);
+        const payload = {
+          iss: "https://accounts.google.com",
+          sub: "google-user",
+          aud: "web.apps.googleusercontent.com",
+          azp: "android.apps.googleusercontent.com",
+          email: address,
+          email_verified: true,
+          name: "Google name",
+          iat,
+          exp: iat + 3600,
+          ...claims,
+        };
+        const data = `${encode({ alg: "RS256", kid: jwk.kid })}.${encode(payload)}`;
+        return `${data}.${sign("sha256", Buffer.from(data), privateKey).toString("base64url")}`;
+      };
+      await worker.dispose();
+      worker = start(
+        undefined,
+        `globalThis.fetch = async input => {
+      const url = input.url ?? String(input);
+      if (url === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({keys:[${JSON.stringify(jwk)}]});
+      if (url === "https://oauth2.googleapis.com/token") return Response.json({access_token:"fixture",token_type:"Bearer",expires_in:3600,id_token:"${token({ azp: "web.apps.googleusercontent.com" })}"});
+      throw Error("Unexpected fetch");
+    };\n`,
+      );
+      const database = await worker.getD1Database("DB");
+      const google = (claims: object) =>
+        post("sign-in/social", {
+          provider: "google",
+          idToken: { token: token(claims) },
+        });
+      const otpLogin = async () =>
+        post("sign-in/email-otp", {
+          email: address,
+          otp: await requestCode(address),
+        });
+      const original = await otpLogin();
+      const id = ((await original.json()) as Session).user.id;
+      const session = original.headers.get("set-cookie")!.split(";")[0]!;
+      assert.equal(
+        (
+          await post(
+            "update-user",
+            { name: "Chosen" },
+            undefined,
+            undefined,
+            session,
+          )
+        ).status,
+        200,
+      );
+      await post("sign-out", {}, undefined, undefined, session);
+      await database
+        .prepare(
+          "INSERT INTO user (id,name,email) VALUES ('pending','Pending','pending@example.com')",
+        )
+        .run();
+      for (const claims of [
+        { aud: "other" },
+        { azp: "other" },
+        { email_verified: false },
+        { email: "pending@example.com" },
+      ]) {
+        assert.equal(
+          (await google(claims)).status,
+          401,
+          JSON.stringify(claims),
+        );
+      }
+      assert.equal(
+        await database
+          .prepare("SELECT id FROM account WHERE provider_id='google'")
+          .first(),
+        null,
+      );
+      assert.equal(
+        await database
+          .prepare("SELECT id FROM session WHERE user_id IN (?, 'pending')")
+          .bind(id)
+          .first(),
+        null,
+      );
+      const other = await google({
+        sub: "other",
+        email: "other-google@example.com",
+      });
+      assert.notEqual(((await other.json()) as Session).user.id, id);
+      const linked = await google({});
+      assert.equal(((await linked.json()) as Session).user.id, id);
+      await post(
+        "sign-out",
+        {},
+        undefined,
+        undefined,
+        linked.headers.get("set-cookie")!.split(";")[0],
+      );
+      const callbackURL = "http://localhost/account";
+      const begin = await post("sign-in/social", {
+        provider: "google",
+        callbackURL,
+        errorCallbackURL: callbackURL,
+      });
+      const state = new URL(
+        ((await begin.json()) as { url: string }).url,
+      ).searchParams.get("state");
+      const completed = await worker.dispatchFetch(
+        `http://localhost/api/auth/callback/google?code=fixture&state=${state}`,
+        {
+          redirect: "manual",
+          headers: { cookie: begin.headers.get("set-cookie")!.split(";")[0]! },
+        },
+      );
+      assert.equal(completed.headers.get("location"), callbackURL);
+      const webCookie = completed.headers
+        .getSetCookie()
+        .find((c) => c.includes("session_token="))!
+        .split(";")[0]!;
+      const web = await worker.dispatchFetch(
+        "http://localhost/api/auth/get-session",
+        { headers: { cookie: webCookie } },
+      );
+      for (const response of [web, await otpLogin()]) {
+        const { user } = (await response.json()) as Session;
+        assert.equal(user.id, id);
+        assert.equal(user.name, "Chosen");
+      }
     },
   );
 });

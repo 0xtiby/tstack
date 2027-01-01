@@ -1,6 +1,15 @@
 // Initialize the router's native fetch polyfill before tests spy on fetch.
 import "expo-router";
 
+jest.mock("expo-apple-authentication", () => ({
+  AppleAuthenticationButton: jest.requireActual("react-native").Pressable,
+  AppleAuthenticationButtonStyle: { BLACK: 0 },
+  AppleAuthenticationButtonType: { CONTINUE: 1 },
+  AppleAuthenticationScope: { EMAIL: 0, FULL_NAME: 1 },
+  isAvailableAsync: jest.fn(async () => true),
+  signInAsync: jest.fn(),
+}));
+
 // Reanimated 4.7 loads native CSS event handlers even from its Jest mock.
 jest.mock("react-native-reanimated/src/initializers.native", () => ({
   initializeReanimatedModule: jest.fn(),

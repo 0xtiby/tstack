@@ -47,12 +47,24 @@ The [SDK 58 Expo Go manifest](https://github.com/expo/expo/blob/sdk-58/apps/expo
 
 The terminal QR, Expo Go redirect and Android/iOS development bundles were checked locally. Scanning, LAN access and Home → Health still need a physical Android phone and iPhone. Test hardware features on the device that provides them.
 
+## Google sign-in
+
+Use separate OAuth clients for local development, staging and production. Within each environment, register all platforms in the same Google project. Configure [email authentication](../api/README.md#local-email-sign-in) first.
+
+1. Set `GOOGLE_CLIENT_ID` to the Web client ID and `GOOGLE_CLIENT_SECRET` to its secret on the API only. Register `BETTER_AUTH_URL` followed by `/api/auth/callback/google` as the exact Google redirect URI. For example, use `http://localhost:1337/api/auth/callback/google` locally and the corresponding HTTPS API origin in each deployed environment.
+2. Put the Web app origin first in `CORS_ALLOWED_ORIGINS`. Use the same site for Web and API so session cookies work. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` to that environment's Web client ID and rebuild. Leave it unset to show only the email methods.
+3. For native proofs, list authorized Android and iOS OAuth client IDs in `GOOGLE_NATIVE_CLIENT_IDS` on the API, separated by commas. Both platforms request the Web client ID as audience. Register Android with the package name and signing certificate SHA-1 (no browser callback), and iOS with the bundle ID and reversed iOS client ID URL scheme.
+4. On iOS, set `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` for prebuild, CocoaPods and Metro. The Expo plugin derives the reversed scheme. Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` only in builds that offer Apple sign-in. Otherwise Google stays hidden on iOS.
+5. Rebuild with `pnpm --filter @tstack/app ios` or `pnpm --filter @tstack/app android`. Expo Go does not include the native Google SDK. Use an installed build to check cancellation and sign in again with the account created on Web.
+
+To test Web, sign in by email code, rename the profile, sign out and choose Google with the same verified address. Check the name and account ID, then sign out and retry by email code. Cancel a Google prompt and check that the app still requires sign-in. Local Worker tests simulate Google and do not verify real client registration.
+
 ## Quality checks
 
 - `pnpm lint`, `pnpm format:check` and `pnpm typecheck` include this app; TypeScript inherits root strict settings without DOM types.
 - `pnpm --filter @tstack/app exec expo install --check` checks Expo dependency compatibility.
 - `pnpm dlx expo-doctor@1.21.9 apps/app` checks project configuration.
-- `pnpm build` includes all three exports. Turbo caches the outputs by `EXPO_PUBLIC_API_URL` and the production environment files.
+- `pnpm build` includes all three exports. Turbo caches the outputs by the public variables in `turbo.json` and the production environment files.
 - `pnpm --filter @tstack/app export:web` writes a single-page app to `dist/web/`. See [Preview the Web export](#preview-the-web-export).
 - `pnpm --filter @tstack/app export:ios` and `pnpm --filter @tstack/app export:android` write JavaScript bundles to `dist/ios/` and `dist/android/`, respectively.
 

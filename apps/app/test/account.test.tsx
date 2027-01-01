@@ -1,7 +1,122 @@
 import { act, fireEvent, renderRouter } from "expo-router/testing-library";
+import { Platform } from "react-native";
+
+const mockPicker = jest.fn();
+jest.mock("react-native-nitro-google-signin", () => ({
+  GoogleOneTapSignIn: {
+    configure: jest.fn(),
+    presentExplicitSignIn: mockPicker,
+  },
+}));
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
+});
+
+afterEach(() => {
+  delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
+  delete process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED;
+});
+
+test.each(["android", "ios"] as const)(
+  "%s cancels Google locally and resumes the account only after a valid proof",
+  async (os) => {
+    jest.replaceProperty(Platform, "OS", os);
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
+      "web.apps.googleusercontent.com";
+    if (os === "ios") {
+      process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
+        "ios.apps.googleusercontent.com";
+      process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "true";
+    }
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({}, { status: 401 }))
+      .mockResolvedValueOnce(
+        Response.json({ id: "1", email: "reader@example.com" }),
+      );
+    const app = await renderRouter("./src/app", { initialUrl: "/account" });
+    await app.findByText("Sign in");
+    const { auth } =
+      jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
+    const social = (auth!.signIn.social as jest.Mock)
+      .mockReset()
+      .mockResolvedValueOnce({ data: { redirect: false }, error: null });
+    mockPicker
+      .mockResolvedValueOnce({ type: "cancelled", data: null })
+      .mockResolvedValueOnce({ type: "success", data: { idToken: "proof" } });
+    await fireEvent.press(app.getByText("Continue with Google"));
+    expect(social).not.toHaveBeenCalled();
+    expect(app.queryByRole("alert")).toBeNull();
+    await fireEvent.press(app.getByText("Continue with Google"));
+    expect(social).toHaveBeenCalledWith({
+      provider: "google",
+      idToken: { token: "proof" },
+    });
+    expect(await app.findByText("reader@example.com")).toBeVisible();
+  },
+);
+
+test("iOS keeps Google hidden without Apple even with both Google IDs", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
+    "web.apps.googleusercontent.com";
+  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
+    "ios.apps.googleusercontent.com";
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({}, { status: 401 }));
+  const app = await renderRouter("./src/app", { initialUrl: "/account" });
+  await app.findByText("Sign in");
+  expect(app.queryByText("Continue with Google")).toBeNull();
+  expect(app.getByText("Use a password")).toBeVisible();
+});
+
+test("Web Google sign-in preserves the signed consent query and leaves email available on failure", async () => {
+  jest.replaceProperty(Platform, "OS", "web");
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
+    "web.apps.googleusercontent.com";
+  const href =
+    "https://app.example.test/consent?scope=read&scope=write&value=a%20b";
+  const replace = jest.fn();
+  Object.assign(globalThis, {
+    location: {
+      href: `${href}#private`,
+      replace,
+      search: new URL(href).search,
+    },
+  });
+  try {
+    jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(Response.json({}, { status: 401 }));
+    const app = await renderRouter("./src/app", { initialUrl: "/consent" });
+    await app.findByText("Sign in");
+    const { auth } =
+      jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
+    const social = auth!.signIn.social as jest.Mock;
+    social
+      .mockRejectedValueOnce(new Error("private details"))
+      .mockResolvedValueOnce({
+        data: { redirect: true, url: "https://accounts.google.com/authorize" },
+      });
+    await fireEvent.press(app.getByText("Continue with Google"));
+    expect(app.getByRole("alert")).toBeVisible();
+    expect(app.getByText("Continue with email code")).toBeVisible();
+    expect(app.getByText("Use a password")).toBeVisible();
+    await fireEvent.press(app.getByText("Continue with Google"));
+    expect(social).toHaveBeenCalledWith({
+      provider: "google",
+      callbackURL: href,
+      errorCallbackURL: href,
+    });
+    expect(replace).toHaveBeenCalledWith(
+      "https://accounts.google.com/authorize",
+    );
+  } finally {
+    Reflect.deleteProperty(globalThis, "location");
+  }
 });
 
 test("a private link waits for the session and retries an outage in place", async () => {
@@ -30,7 +145,9 @@ test("an expired account resumes after a pasted code and logout removes private 
   const app = await renderRouter("./src/app", {
     initialUrl: "/account?returnTo=https://untrusted.test",
   });
-  await fireEvent.press(await app.findByText("Create an account"));
+  await app.findByText("Sign in");
+  expect(app.queryByText("Continue with Google")).toBeNull();
+  await fireEvent.press(app.getByText("Create an account"));
   await fireEvent.changeText(
     app.getByLabelText("Email address"),
     "wrong@example.com",

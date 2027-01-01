@@ -91,6 +91,22 @@ export class Auth extends Context.Service<
         Config.withDefault(""),
         Config.map((value) => value.trim()),
       );
+      const googleId = yield* Config.String("GOOGLE_CLIENT_ID").pipe(
+        Config.withDefault(""),
+      );
+      const googleSecret = yield* Config.Redacted("GOOGLE_CLIENT_SECRET").pipe(
+        Config.withDefault(Redacted.make("")),
+      );
+      const nativeIds = yield* Config.String("GOOGLE_NATIVE_CLIENT_IDS").pipe(
+        Config.withDefault(""),
+      );
+      const presenters = new Set([
+        googleId,
+        ...nativeIds
+          .split(",")
+          .map((id) => id.trim())
+          .filter(Boolean),
+      ]);
       const create = Effect.fnUntraced(function* (origins: readonly string[]) {
         const connection = yield* db.raw;
         const sender = yield* mail.raw;
@@ -175,6 +191,22 @@ export class Auth extends Context.Service<
                   .get();
                 if (!owner) throw new APIError("UNAUTHORIZED");
                 return { email: owner.email, emailVerified: false };
+              },
+            },
+            google: {
+              enabled: !!googleId && !!Redacted.value(googleSecret),
+              clientId: googleId,
+              clientSecret: Redacted.value(googleSecret),
+              includeGrantedScopes: false,
+              mapProfileToUser(profile) {
+                // Both native SDKs request the Web audience; azp identifies the presenting app.
+                if (
+                  profile.aud !== googleId ||
+                  (profile.azp !== undefined && !presenters.has(profile.azp)) ||
+                  profile.email_verified !== true
+                )
+                  throw new APIError("UNAUTHORIZED");
+                return {};
               },
             },
           },

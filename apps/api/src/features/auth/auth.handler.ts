@@ -18,6 +18,7 @@ export const authHandlers = (
     Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
   );
   return Layer.mergeAll(
+    HttpRouter.add("GET", "/api/auth/callback/google", handle),
     HttpRouter.add("POST", "/api/auth/sign-up/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/social", handle),

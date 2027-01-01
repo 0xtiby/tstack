@@ -59,6 +59,21 @@ export const authOptions = (
         if (!proof?.nonce || proof.accessToken || proof.refreshToken)
           throw new APIError("UNAUTHORIZED");
       }
+      if (ctx.path === "/sign-in/social" && ctx.body.provider === "google") {
+        // Native clients submit a proof directly. Only Web may start a redirect.
+        const { idToken, callbackURL, errorCallbackURL } = ctx.body;
+        const fields = idToken
+          ? ["provider", "idToken"]
+          : ["provider", "callbackURL", "errorCallbackURL"];
+        if (
+          Object.keys(ctx.body).some((key) => !fields.includes(key)) ||
+          (idToken && Object.keys(idToken).some((key) => key !== "token")) ||
+          (!idToken &&
+            (!callbackURL?.startsWith(`${web}/`) ||
+              errorCallbackURL !== callbackURL))
+        )
+          throw new APIError("BAD_REQUEST");
+      }
       if (ctx.path === "/device/code") {
         if (
           ctx.body?.client_id !== "cli" ||

@@ -1,15 +1,6 @@
 import { fireEvent, renderRouter } from "expo-router/testing-library";
 import * as Apple from "expo-apple-authentication";
 
-jest.mock("expo-apple-authentication", () => ({
-  AppleAuthenticationButton: jest.requireActual("react-native").Pressable,
-  AppleAuthenticationButtonStyle: { BLACK: 0 },
-  AppleAuthenticationButtonType: { CONTINUE: 1 },
-  AppleAuthenticationScope: { EMAIL: 0, FULL_NAME: 1 },
-  isAvailableAsync: jest.fn(async () => true),
-  signInAsync: jest.fn(),
-}));
-
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
   process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "true";
@@ -24,12 +15,17 @@ beforeEach(() => {
 test.each(["disabled", "unavailable"])(
   "Apple stays hidden when %s",
   async (reason) => {
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
+      "web.apps.googleusercontent.com";
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
+      "ios.apps.googleusercontent.com";
     if (reason === "disabled")
       process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "false";
     else jest.mocked(Apple.isAvailableAsync).mockResolvedValueOnce(false);
     const app = await renderRouter("./src/app", { initialUrl: "/account" });
     expect(await app.findByLabelText("Email address")).toBeEnabled();
     expect(app.queryByTestId("apple-sign-in")).toBeNull();
+    expect(app.queryByText("Continue with Google")).toBeNull();
   },
 );
 

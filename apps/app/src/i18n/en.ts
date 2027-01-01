@@ -41,6 +41,8 @@ export const t = {
     restart: "Start a new connection from your client and try again.",
   },
   auth: {
+    google: "Continue with Google",
+    googleFailed: "Google sign-in didn’t finish. Try again or use email.",
     loading: "Checking your session…",
     offline: "Can’t reach your account",
     retry: "Try again",
