@@ -243,6 +243,17 @@ test("email sign-in on the bundled Worker", async (t) => {
     }
     return response;
   };
+  const redeem = (code: string, verifier: string, route = "api") =>
+    worker.dispatchFetch("http://localhost/api/auth/mobile/exchange", {
+      method: "POST",
+      headers: {
+        "MF-Route-Override": route,
+        "user-agent": "MobileApp/1",
+        "expo-origin": `${product.scheme}://`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ code, verifier }),
+    });
   const send = (to = email) =>
     post("email-otp/send-verification-otp", { email: to, type: "sign-in" });
   const verify = (otp: string) => post("sign-in/email-otp", { email, otp });
@@ -1302,6 +1313,7 @@ test("email sign-in on the bundled Worker", async (t) => {
         });
       assert.equal((await begin("https://other.example/account")).status, 403);
       const mobilePath = `${product.scheme}:///sessions`;
+      const verifier = crypto.randomUUID();
       const mobileURL = `${mobilePath}?attempt=${crypto.randomUUID()}`;
       assert.equal((await begin(mobileURL)).status, 403);
       for (const target of [
@@ -1315,11 +1327,13 @@ test("email sign-in on the bundled Worker", async (t) => {
             method: "POST",
             headers: {
               "cf-connecting-ip": "192.0.2.42",
+              "x-mobile-verifier": verifier,
               "expo-origin": `${product.scheme}://`,
               "content-type": "application/json",
             },
             body: JSON.stringify({
               provider: "apple",
+              disableRedirect: true,
               callbackURL: target,
               errorCallbackURL: target,
             }),
@@ -1359,10 +1373,12 @@ test("email sign-in on the bundled Worker", async (t) => {
                     method: "POST",
                     headers: {
                       "expo-origin": `${product.scheme}://`,
+                      "x-mobile-verifier": verifier,
                       "content-type": "application/json",
                     },
                     body: JSON.stringify({
                       provider: "apple",
+                      disableRedirect: true,
                       callbackURL: mobileURL,
                       errorCallbackURL: mobileURL,
                     }),
@@ -1450,16 +1466,41 @@ test("email sign-in on the bundled Worker", async (t) => {
           continue;
         }
         const destination = new URL(result.headers.get("location")!);
+        let sessionResponse = result;
         if (android) {
-          assert.match(
-            destination.searchParams.get("cookie")!,
-            /session_token=/,
+          assert.doesNotMatch(
+            result.headers.get("set-cookie") ?? "",
+            /session_token/,
           );
-          destination.searchParams.delete("cookie");
+          assert.match(result.headers.get("set-cookie")!, /state=; Max-Age=0/);
+          const code = destination.searchParams.get("code")!;
+          assert.ok(code);
+          const latest = () =>
+            db
+              .prepare(
+                "SELECT expires_at - created_at AS lifetime, user_agent FROM session WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
+              )
+              .bind(user.id)
+              .first();
+          assert.ok(Number((await latest())?.lifetime) <= 61_000);
+          destination.searchParams.delete("code");
           assert.equal(destination.href, mobileURL);
+          const wrong = await redeem(code, crypto.randomUUID());
+          assert.equal(wrong.status, 401);
+          assert.ok(!wrong.headers.has("set-cookie"));
+          const attempts = await Promise.all([
+            redeem(code, verifier),
+            redeem(code, verifier, "replica"),
+          ]);
+          assert.deepEqual(attempts.map((r) => r.status).sort(), [200, 401]);
+          sessionResponse = attempts.find((r) => r.ok)!;
+          assert.deepEqual(await sessionResponse.json(), { success: true });
+          const active = await latest();
+          assert.equal(active?.user_agent, "MobileApp/1");
+          assert.ok(Number(active?.lifetime) >= 7 * 86_400_000);
           assert.equal((await proxy(url.href)).status, 403);
         } else assert.equal(destination.href, callbackURL);
-        const sessionCookie = result.headers
+        const sessionCookie = sessionResponse.headers
           .getSetCookie()
           .find((value) => value.includes("session_token="))!
           .split(";")[0]!;
@@ -1714,6 +1755,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       );
       const database = await worker.getD1Database("DB");
       const google = async (code: string, cookie?: string) => {
+        const verifier = crypto.randomUUID();
         const clientHeaders = { "cf-connecting-ip": `203.0.113.${++client}` };
         const callbackURL = `${product.scheme}:///${cookie ? "sign-in-methods" : "account"}?attempt=${crypto.randomUUID()}`;
         const start = await worker.dispatchFetch(
@@ -1723,11 +1765,13 @@ test("email sign-in on the bundled Worker", async (t) => {
             headers: {
               ...clientHeaders,
               "expo-origin": `${product.scheme}://`,
+              "x-mobile-verifier": verifier,
               "content-type": "application/json",
               ...(cookie && { cookie }),
             },
             body: JSON.stringify({
               provider: "google",
+              disableRedirect: true,
               callbackURL,
               errorCallbackURL: callbackURL,
             }),
@@ -1762,14 +1806,24 @@ test("email sign-in on the bundled Worker", async (t) => {
           { headers, redirect: "manual" },
         );
         assert.ok(result.headers.get("location")?.startsWith(callbackURL));
+        const target = new URL(result.headers.get("location")!);
+        assert.ok(!target.searchParams.has("cookie"));
+        assert.doesNotMatch(
+          result.headers.get("set-cookie") ?? "",
+          /session_token/,
+        );
         assert.equal((await proxy(url.href)).status, 403);
+        if (!cookie && !target.searchParams.has("error")) {
+          const exchange = target.searchParams.get("code");
+          assert.ok(exchange);
+          return redeem(exchange, verifier);
+        }
+        assert.ok(!target.searchParams.has("code"));
         return result;
       };
       const mobileSession = async (claims: object) => {
         const result = await google(token(claims));
-        const target = new URL(result.headers.get("location")!);
-        assert.equal(target.pathname, "/account");
-        assert.match(target.searchParams.get("cookie")!, /session_token=/);
+        assert.equal(result.status, 200);
         return result.headers
           .getSetCookie()
           .find((c) => c.includes("session_token="))!

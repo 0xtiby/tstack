@@ -1,8 +1,10 @@
 import { uuid } from "expo";
 import * as Apple from "expo-apple-authentication";
+import { createURL } from "expo-linking";
+import { openAuthSessionAsync } from "expo-web-browser";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
-import { auth } from "@/lib/auth";
+import { auth, authBaseURL } from "@/lib/auth";
 import { deletionReturn } from "./deletion-return";
 
 declare const location: { href: string; replace(url: string): void };
@@ -37,20 +39,24 @@ export async function authenticateSocial(
       Platform.OS === "web" && mode === "sign-in"
         ? deletionReturn(location.href)
         : undefined;
-    // Android matches this entire prefix before Expo accepts session cookies.
-    const callbackURL =
-      Platform.OS !== "web"
-        ? `${path}?attempt=${uuid.v4().toLowerCase()}`
-        : mode === "link"
-          ? new URL(path, location.href).href
-          : (deletion?.callbackURL ?? location.href.split("#")[0]!);
+    // Only the attempt is public. Keep the verifier out of the browser and deep link.
+    const verifier = Platform.OS === "web" ? null : uuid.v4();
+    const callbackURL = verifier
+      ? `${path}?attempt=${uuid.v4().toLowerCase()}`
+      : mode === "link"
+        ? new URL(path, location.href).href
+        : (deletion?.callbackURL ?? location.href.split("#")[0]!);
     const { data } = await submit({
       provider,
       callbackURL,
       errorCallbackURL: callbackURL,
+      ...(verifier && {
+        disableRedirect: true,
+        fetchOptions: { headers: { "x-mobile-verifier": verifier } },
+      }),
     });
     if (
-      !data?.redirect ||
+      data?.redirect !== !verifier ||
       !data.url ||
       new URL(data.url).origin !==
         (provider === "google"
@@ -58,8 +64,28 @@ export async function authenticateSocial(
           : "https://appleid.apple.com")
     )
       throw new Error();
-    // Expo finishes the browser session before returning. Recheck even on dismissal.
-    if (Platform.OS !== "web") return true;
+    if (verifier) {
+      const proxy = new URL(`${authBaseURL}/expo-authorization-proxy`);
+      proxy.searchParams.set("authorizationURL", data.url);
+      const expected = createURL(callbackURL);
+      const result = await openAuthSessionAsync(proxy.href, expected);
+      if (result.type !== "success") throw new Error();
+      if (mode === "link") {
+        if (result.url !== expected) throw new Error();
+        return true;
+      }
+      const code = new URL(result.url).searchParams.get("code");
+      if (!code || result.url !== `${expected}&code=${code}`) throw new Error();
+      const exchange = await auth!.$fetch<{ success: boolean }>(
+        "/mobile/exchange",
+        {
+          method: "POST",
+          body: { code, verifier },
+        },
+      );
+      if (!exchange.data?.success) throw new Error();
+      return true;
+    }
     deletion?.save();
     location.replace(data.url);
     return false;

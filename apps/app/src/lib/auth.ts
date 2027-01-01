@@ -5,10 +5,12 @@ import * as SecureStore from "expo-secure-store";
 import product from "../../../../package.json";
 import { configurationError } from "./sdk";
 
+export const authBaseURL = `${process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "")}/api/auth`;
+
 export const auth = configurationError
   ? null
   : createAuthClient({
-      baseURL: `${process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, "")}/api/auth`,
+      baseURL: authBaseURL,
       disableDefaultFetchPlugins: true,
       plugins: [
         emailOTPClient(),

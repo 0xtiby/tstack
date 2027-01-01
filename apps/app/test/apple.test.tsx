@@ -73,7 +73,7 @@ test("Android offers Apple after email and resumes the private screen only with 
     jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
   const social = jest.mocked(auth!.signIn.social);
   const redirect = {
-    data: { redirect: true, url: "https://appleid.apple.com/auth/authorize" },
+    data: { redirect: false, url: "https://appleid.apple.com/auth/authorize" },
     error: null,
   };
   social.mockResolvedValueOnce(redirect).mockResolvedValueOnce(redirect);
@@ -85,6 +85,8 @@ test("Android offers Apple after email and resumes the private screen only with 
   expect(await app.findByText(/Couldn’t sign in with Apple/)).toBeVisible();
   expect(social).toHaveBeenCalledWith({
     provider: "apple",
+    disableRedirect: true,
+    fetchOptions: expect.any(Object),
     callbackURL: expect.stringMatching(/^\/account\?attempt=[a-f0-9-]{36}$/),
     errorCallbackURL: expect.stringMatching(
       /^\/account\?attempt=[a-f0-9-]{36}$/,

@@ -2,10 +2,14 @@ import { mcp } from "@better-auth/mcp";
 import { oauthDeviceAuthorization } from "@better-auth/oauth-provider";
 import {
   APIError,
+  addOAuthServerContext,
+  createAuthEndpoint,
   createAuthMiddleware,
   getAuthoritativeSessionFromCtx,
+  getOAuthState,
   getSessionFromCtx,
 } from "better-auth/api";
+import { expireCookie, setSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
 import { verifyProviderIdToken, type OAuthProvider } from "better-auth/oauth2";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
@@ -13,10 +17,19 @@ import { jwt } from "better-auth/plugins/jwt";
 import { apple } from "better-auth/social-providers";
 import { getAuthStateVerificationIdentifier } from "better-auth";
 import * as Redacted from "effect/Redacted";
+import { z } from "zod";
 import product from "../../../../../package.json" with { type: "json" };
 
 const day = 24 * 60 * 60;
 const appOrigin = `${product.scheme}://`;
+
+async function mobileChallenge(verifier: string) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(verifier),
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
 
 function isAppReturn(url: string) {
   return (
@@ -175,23 +188,35 @@ export const authOptions = (
         if (social) {
           const target = ctx.body.callbackURL;
           const source = ctx.headers?.get("origin");
+          const mobile = source === appOrigin;
           if (
             typeof target !== "string" ||
             (ctx.path === "/link-social" &&
-              (source === appOrigin
+              (mobile
                 ? !target.startsWith(`${appOrigin}/sign-in-methods?`)
                 : target !== `${source}/sign-in-methods`)) ||
             !(
               (source === web && URL.parse(target)?.origin === web) ||
-              (source === appOrigin && isAppReturn(target))
+              (mobile && isAppReturn(target))
             ) ||
             ctx.body.errorCallbackURL !== ctx.body.callbackURL ||
             Object.keys(ctx.body).some(
               (key) =>
+                !(mobile && key === "disableRedirect") &&
                 !["provider", "callbackURL", "errorCallbackURL"].includes(key),
             )
           )
             throw new APIError("FORBIDDEN");
+          if (mobile) {
+            const verifier = z
+              .uuidv4()
+              .safeParse(ctx.headers?.get("x-mobile-verifier"));
+            if (!ctx.body.disableRedirect || !verifier.success)
+              throw new APIError("FORBIDDEN");
+            await addOAuthServerContext({
+              mobileChallenge: await mobileChallenge(verifier.data),
+            });
+          }
           // Bind the provider to server-issued state for both sign-in and linking.
           ctx.body.additionalData = { providerId: id };
         } else {
@@ -332,8 +357,64 @@ export const authOptions = (
         });
       }
     }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/callback/:id") return;
+      const state = await getOAuthState();
+      if (!state || !isAppReturn(state.callbackURL)) return;
+      // The browser owns only the OAuth state cookie, never the app session.
+      ctx.context.responseHeaders?.delete("set-cookie");
+      expireCookie(ctx, ctx.context.createAuthCookie("state"));
+      const session = ctx.context.newSession;
+      if (!session || state.link) return;
+      const challenge = state.serverContext?.mobileChallenge;
+      if (typeof challenge !== "string") throw new APIError("FORBIDDEN");
+      const code = crypto.randomUUID();
+      await ctx.context.internalAdapter.createVerificationValue({
+        identifier: `mobile:${code}:${challenge}`,
+        value: session.session.token,
+        expiresAt: session.session.expiresAt,
+      });
+      ctx.setHeader("location", `${state.callbackURL}&code=${code}`);
+    }),
   },
   plugins: [
+    {
+      id: "mobile-session",
+      endpoints: {
+        exchangeMobileSession: createAuthEndpoint(
+          "/mobile/exchange",
+          {
+            method: "POST",
+            body: z.object({ code: z.uuidv4(), verifier: z.uuidv4() }),
+          },
+          async (ctx) => {
+            if (ctx.headers?.get("origin") !== appOrigin)
+              throw new APIError("FORBIDDEN");
+            const { code, verifier } = ctx.body;
+            const adapter = ctx.context.internalAdapter;
+            const grant = await adapter.consumeVerificationValue(
+              `mobile:${code}:${await mobileChallenge(verifier)}`,
+            );
+            const session = grant && (await adapter.findSession(grant.value));
+            if (!session || session.session.expiresAt <= new Date())
+              throw new APIError("UNAUTHORIZED");
+            const active = await adapter.updateSession(session.session.token, {
+              expiresAt: new Date(
+                Date.now() + ctx.context.sessionConfig.expiresIn * 1000,
+              ),
+              userAgent: ctx.headers.get("user-agent") ?? "",
+              ipAddress: ctx.headers.get("cf-connecting-ip") ?? "",
+            });
+            if (!active) throw new APIError("UNAUTHORIZED");
+            await setSessionCookie(ctx, {
+              session: active,
+              user: session.user,
+            });
+            return ctx.json({ success: true });
+          },
+        ),
+      },
+    },
     jwt({ disableSettingJwtHeader: true }),
     mcp({
       resource: `${origin}/mcp`,

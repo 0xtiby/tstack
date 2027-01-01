@@ -55,12 +55,14 @@ The terminal QR, Expo Go redirect and Android/iOS development bundles were check
 
 ## Google sign-in
 
-Use one Google Web OAuth client per environment. On iOS and Android, Better Auth opens the system browser through `expo-web-browser` and returns to the installed app using its URL scheme. Configure [email authentication](../api/README.md#local-email-sign-in) first.
+Use one Google Web OAuth client per environment. Configure [email authentication](../api/README.md#local-email-sign-in) first.
+
+Deploy matching API and app builds for mobile browser sign-in (Google and Android Apple). The system browser returns a single-use code, never a session cookie. The app has 60 seconds to exchange the code with its private verifier. If the app closes during sign-in, start again.
 
 1. Set `GOOGLE_CLIENT_ID` to the Web client ID and `GOOGLE_CLIENT_SECRET` to its secret on the API only. Register `BETTER_AUTH_URL` followed by `/api/auth/callback/google` as the exact Google redirect URI. For example, use `http://localhost:1337/api/auth/callback/google` locally and the corresponding HTTPS API origin in each deployed environment.
 2. Put the Web app origin first in `CORS_ALLOWED_ORIGINS`. Use the same site for Web and API so session cookies work. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` to that environment's Web client ID and rebuild. Leave it unset to show only the email methods.
 3. Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` only in builds that offer native Apple sign-in. Google stays hidden on iOS unless Apple is available.
-4. Rebuild with `pnpm --filter @tstack/app ios` or `pnpm --filter @tstack/app android`. Use an installed build rather than Expo Go to test the return URL. Cancel once, then sign in with the account created on Web. Check linking from **Sign-in methods** too.
+4. Rebuild with `pnpm --filter @tstack/app ios` or `pnpm --filter @tstack/app android`. Use an installed build rather than Expo Go to test the return URL. Cancel once, then sign in with a different account from the one open on Web. Verify that refreshing Web keeps its original account. Check linking from **Sign-in methods** too.
 
 To test Web, sign in by email code, rename the profile, sign out and choose Google with the same verified Gmail or Google Workspace address. Check the name and account ID, then sign out and retry by email code. Cancel a Google prompt and check that the app still requires sign-in. Local Worker tests simulate Google and do not verify real client registration.
 

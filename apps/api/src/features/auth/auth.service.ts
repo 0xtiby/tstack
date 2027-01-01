@@ -174,6 +174,24 @@ export class Auth extends Context.Service<
         const auth = betterAuth({
           ...options,
           databaseHooks: {
+            session: {
+              create: {
+                async before(session, context) {
+                  if (
+                    context?.path !== "/callback/:id" ||
+                    !(await getOAuthState())?.serverContext?.mobileChallenge
+                  )
+                    return;
+                  // A lost browser return must not leave a full-length device session.
+                  return {
+                    data: {
+                      ...session,
+                      expiresAt: new Date(Date.now() + 60_000),
+                    },
+                  };
+                },
+              },
+            },
             account: {
               delete: {
                 async before(target, context) {
@@ -325,7 +343,8 @@ export class Auth extends Context.Service<
           },
           plugins: [
             ...options.plugins,
-            expo(),
+            // Keep the authorization proxy and origin handling, but never copy cookies into deep links.
+            { ...expo(), hooks: undefined },
             customSession(async ({ session, user }, context) => {
               // Internal authorization checks don't need a display image.
               if (!context.request) return { session, user };
@@ -485,7 +504,7 @@ export class Auth extends Context.Service<
               const location = response.headers.get("location");
               const target = location && URL.parse(location);
               if (target && target.searchParams.has("error")) {
-                // Preserve the exact signed consent query and Expo cookie.
+                // Preserve the exact signed consent query and mobile attempt.
                 const code =
                   target.pathname === "/sign-in-methods"
                     ? "link_failed"

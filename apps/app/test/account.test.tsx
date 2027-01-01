@@ -1,8 +1,9 @@
 import { act, fireEvent, renderRouter } from "expo-router/testing-library";
+import { openAuthSessionAsync } from "expo-web-browser";
 import { Platform } from "react-native";
 
 const redirect = {
-  data: { redirect: true, url: "https://accounts.google.com/authorize" },
+  data: { redirect: false, url: "https://accounts.google.com/authorize" },
   error: null,
 };
 
@@ -38,10 +39,13 @@ test.each(["android", "ios"] as const)(
       .mockReset()
       .mockResolvedValueOnce(redirect)
       .mockResolvedValueOnce(redirect);
-    jest
-      .mocked(auth!.getSession)
-      .mockResolvedValueOnce({ data: null, error: null });
+    jest.mocked(auth!.$fetch).mockClear();
+    jest.mocked(openAuthSessionAsync).mockResolvedValueOnce({
+      type: "success",
+      url: "tstack-mobile:///account?attempt=stale&cookie=unexpected",
+    });
     await fireEvent.press(app.getByText("Continue with Google"));
+    expect(auth!.$fetch).not.toHaveBeenCalled();
     expect(app.getByLabelText("Email address")).toBeEnabled();
     expect(await app.findByText(/Google sign-in didn’t finish/)).toBeVisible();
     await fireEvent.press(app.getByText("Continue with Google"));
@@ -52,6 +56,16 @@ test.each(["android", "ios"] as const)(
       expect(request.errorCallbackURL).toBe(request.callbackURL);
     }
     expect(retry.callbackURL).not.toBe(first.callbackURL);
+    const verifier = retry.fetchOptions.headers["x-mobile-verifier"];
+    expect(retry.disableRedirect).toBe(true);
+    expect(verifier).not.toBe(first.fetchOptions.headers["x-mobile-verifier"]);
+    expect(
+      JSON.stringify(jest.mocked(openAuthSessionAsync).mock.calls),
+    ).not.toContain(verifier);
+    expect(auth!.$fetch).toHaveBeenCalledWith("/mobile/exchange", {
+      method: "POST",
+      body: { code: "074a9a19-54b9-463b-94b3-ff414d8e4726", verifier },
+    });
     expect(await app.findByText("reader@example.com")).toBeVisible();
   },
 );
@@ -85,6 +99,8 @@ test("Security lists linked methods and protects the last one even with email co
   await fireEvent.press(app.getByLabelText("Link Google"));
   expect(auth!.linkSocial).toHaveBeenCalledWith({
     provider: "google",
+    disableRedirect: true,
+    fetchOptions: expect.any(Object),
     callbackURL: expect.stringMatching(
       /^\/sign-in-methods\?attempt=[a-f0-9-]{36}$/,
     ),
