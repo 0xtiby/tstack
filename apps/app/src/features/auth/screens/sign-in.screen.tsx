@@ -1,4 +1,3 @@
-import { uuid } from "expo";
 import * as Apple from "expo-apple-authentication";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -9,13 +8,13 @@ import { auth } from "@/lib/auth";
 import { OtpInput, Resend } from "../components/otp-input";
 import { passwordError, PasswordInput } from "../components/password-input";
 import { otpFeedback } from "../otp-feedback";
+import { authenticateSocial, useSocialProviders } from "../social";
 import { PasswordScreen } from "./password.screen";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 declare const location: {
   href: string;
   search: string;
-  replace(url: string): void;
 };
 declare const history: {
   state: unknown;
@@ -31,16 +30,11 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(0);
   const [code, setCode] = useState("");
-  const [appleAvailable, setAppleAvailable] = useState(false);
+  const { apple: appleAvailable, google } = useSocialProviders();
   const [pending, setPending] = useState<"email" | "google" | "apple" | null>(
     null,
   );
   const busy = pending !== null;
-  const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
-  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
-  const google =
-    !!webClientId &&
-    (Platform.OS !== "ios" || (!!iosClientId && appleAvailable));
   const googleWeb = google && Platform.OS === "web";
   const [error, setError] = useState(() =>
     googleWeb && new URLSearchParams(location.search).has("error")
@@ -48,50 +42,14 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
       : "",
   );
 
-  useEffect(() => {
-    if (
-      Platform.OS === "ios" &&
-      process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED === "true"
-    )
-      void Apple.isAvailableAsync().then(setAppleAvailable, () =>
-        setAppleAvailable(false),
-      );
-  }, []);
-
-  async function signInWithApple() {
+  async function signInWith(provider: "apple" | "google") {
     if (busy) return;
-    setPending("apple");
+    setPending(provider);
     setError("");
     try {
-      const nonce = uuid.v4();
-      const { identityToken, fullName } = await Apple.signInAsync({
-        nonce,
-        requestedScopes: [
-          Apple.AppleAuthenticationScope.FULL_NAME,
-          Apple.AppleAuthenticationScope.EMAIL,
-        ],
-      });
-      if (!identityToken) return setError(t.auth.appleFailed);
-      const result = await auth!.signIn.social({
-        provider: "apple",
-        idToken: {
-          token: identityToken,
-          nonce,
-          user: fullName
-            ? {
-                name: {
-                  firstName: fullName.givenName ?? "",
-                  lastName: fullName.familyName ?? "",
-                },
-              }
-            : undefined,
-        },
-      });
-      if (result.data?.redirect !== false) setError(t.auth.appleFailed);
-      else onSuccess();
-    } catch (error) {
-      if ((error as { code?: string } | null)?.code !== "ERR_REQUEST_CANCELED")
-        setError(t.auth.appleFailed);
+      if (await authenticateSocial(provider, "sign-in")) onSuccess();
+    } catch {
+      setError(provider === "apple" ? t.auth.appleFailed : t.auth.googleFailed);
     } finally {
       setPending(null);
     }
@@ -104,50 +62,6 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
     if (original !== location.href)
       history.replaceState(history.state, "", original);
   }, [googleWeb]);
-
-  async function signInWithGoogle() {
-    if (busy || !webClientId) return;
-    setPending("google");
-    setError("");
-    try {
-      if (Platform.OS !== "web") {
-        // Load Nitro only on demand so email still works in Expo Go.
-        const { GoogleOneTapSignIn } =
-          // eslint-disable-next-line @typescript-eslint/no-require-imports
-          require("react-native-nitro-google-signin") as typeof import("react-native-nitro-google-signin");
-        GoogleOneTapSignIn.configure({ webClientId, iosClientId });
-        const result = await GoogleOneTapSignIn.presentExplicitSignIn();
-        if (result.type === "cancelled") return;
-        if (result.type !== "success" || !result.data?.idToken)
-          throw new Error();
-        const { data } = await auth!.signIn.social({
-          provider: "google",
-          idToken: { token: result.data.idToken },
-        });
-        if (!data || data.redirect) throw new Error();
-        onSuccess();
-        return;
-      }
-      // A private link can carry a deletion proof in its fragment.
-      const callbackURL = location.href.split("#")[0]!;
-      const { data } = await auth!.signIn.social({
-        provider: "google",
-        callbackURL,
-        errorCallbackURL: callbackURL,
-      });
-      if (
-        !data?.redirect ||
-        !data.url ||
-        new URL(data.url).origin !== "https://accounts.google.com"
-      )
-        throw new Error();
-      location.replace(data.url);
-    } catch {
-      setError(t.auth.googleFailed);
-    } finally {
-      setPending(null);
-    }
-  }
 
   function clearPassword() {
     setPassword("");
@@ -238,14 +152,14 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
               cornerRadius={12}
               style={{ width: "100%", height: 48, marginBottom: 12 }}
               accessibilityState={{ disabled: busy }}
-              onPress={() => void signInWithApple()}
+              onPress={() => void signInWith("apple")}
             />
           )}
           {google && (
             <Pressable
               role="button"
               disabled={busy}
-              onPress={() => void signInWithGoogle()}
+              onPress={() => void signInWith("google")}
               className="mb-3 mt-2 min-h-12 items-center justify-center rounded-xl border border-slate-400 bg-white px-5 py-3 hover:bg-slate-50 active:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-400"
             >
               <Text className="text-base font-semibold text-slate-900">

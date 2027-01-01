@@ -1158,6 +1158,53 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal(after?.links, Number(before?.links) + 1);
       assert.equal((await apple(valid)).status, 401);
       assert.deepEqual(await state(), after);
+      const personalCookie = login.headers.get("set-cookie")!.split(";")[0]!;
+      const link = (idToken: object) =>
+        post(
+          "link-social",
+          { provider: "apple", idToken },
+          undefined,
+          undefined,
+          personalCookie,
+        );
+      for (const invalid of [
+        proof({ email: relay, email_verified: true }),
+        proof({ email: personal, email_verified: false }),
+        { token: proof(claims).token },
+      ])
+        assert.equal((await link(invalid)).status, 401);
+      assert.deepEqual(await state(), after);
+      const methods = async () => {
+        const response = await worker.dispatchFetch(
+          "http://localhost/api/auth/list-accounts",
+          {
+            headers: { cookie: personalCookie },
+          },
+        );
+        assert.equal(response.status, 200);
+        return (await response.json()) as { id: string; providerId: string }[];
+      };
+      const [only] = await methods();
+      const unlink = (accountId: string) =>
+        post(
+          "unlink-account",
+          { accountId },
+          undefined,
+          undefined,
+          personalCookie,
+        );
+      assert.equal((await unlink(only!.id)).status, 400);
+      const second = { ...claims, sub: "second-user" };
+      assert.equal((await link(proof(second))).status, 200);
+      assert.equal(
+        ((await (await apple(proof(second))).json()) as Session).user.id,
+        "personal",
+      );
+      const accounts = await methods();
+      assert.equal(accounts.length, 2);
+      const removed = await Promise.all(accounts.map(({ id }) => unlink(id)));
+      assert.deepEqual(removed.map((r) => r.status).sort(), [200, 400]);
+      assert.equal((await methods()).length, 1);
       const first = await apple({
         ...proof({
           email: relay,
@@ -1172,6 +1219,12 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal(user.name, "Alex");
       const session = first.headers.get("set-cookie")!.split(";")[0]!;
       assert.equal((await reloadProfile(session)).image, null);
+      const conflict = await link(
+        proof({ email: personal, email_verified: true }),
+      );
+      assert.equal(conflict.status, 401);
+      assert.ok(!(await conflict.text()).includes(user.id));
+      assert.equal((await methods()).length, 1);
       await post(
         "update-user",
         { name: "Chosen" },
@@ -1406,13 +1459,14 @@ test("email sign-in on the bundled Worker", async (t) => {
         const data = `${encode({ alg: "RS256", kid: jwk.kid })}.${encode(payload)}`;
         return `${data}.${sign("sha256", Buffer.from(data), privateKey).toString("base64url")}`;
       };
+      const webToken = token({ azp: "web.apps.googleusercontent.com" });
       await worker.dispose();
       worker = start(
         undefined,
         `globalThis.fetch = async input => {
       const url = input.url ?? String(input);
       if (url === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({keys:[${JSON.stringify(jwk)}]});
-      if (url === "https://oauth2.googleapis.com/token") return Response.json({access_token:"fixture",token_type:"Bearer",expires_in:3600,id_token:"${token({ azp: "web.apps.googleusercontent.com" })}"});
+      if (url === "https://oauth2.googleapis.com/token") return Response.json({access_token:"fixture",token_type:"Bearer",expires_in:3600,id_token:"${webToken}"});
       throw Error("Unexpected fetch");
     };\n`,
       );
@@ -1522,17 +1576,120 @@ test("email sign-in on the bundled Worker", async (t) => {
         .prepare("UPDATE user SET image = ? WHERE id = ?")
         .bind(picture, id)
         .run();
+      const link = (body: object) =>
+        post(
+          "link-social",
+          { provider: "google", ...body },
+          undefined,
+          undefined,
+          webCookie,
+        );
+      const stored = (subject: string) =>
+        database
+          .prepare(
+            "SELECT id, id_token FROM account WHERE user_id=? AND provider_id='google' AND account_id=?",
+          )
+          .bind(id, subject)
+          .first<{ id: string; id_token: string }>();
+      const nativeToken = token({
+        sub: "native",
+        picture: `${picture}-linked`,
+      });
+      assert.equal(
+        (await link({ idToken: { token: nativeToken, accessToken: "extra" } }))
+          .status,
+        400,
+      );
+      assert.equal(
+        (await link({ idToken: { token: nativeToken } })).status,
+        200,
+      );
+      assert.equal((await stored("native"))?.id_token, nativeToken);
+      const accountId = (await stored("google-user"))!.id;
+      assert.equal(
+        (
+          await post(
+            "unlink-account",
+            { accountId },
+            undefined,
+            undefined,
+            webCookie,
+          )
+        ).status,
+        200,
+      );
+      assert.equal(await stored("google-user"), null);
+      assert.equal(await reload(webCookie), `${picture}-linked`);
+      const nativeId = (await stored("native"))!.id;
+      // OTP alone is not a linked account. Keep Apple as a sign-in method.
       await database
         .prepare(
-          "DELETE FROM account WHERE provider_id = 'google' AND user_id = ?",
+          "INSERT INTO account (id, account_id, provider_id, user_id, updated_at) VALUES ('other-link', 'other-sub', 'apple', ?, ?)",
         )
-        .bind(id)
+        .bind(id, Date.now())
         .run();
+      assert.equal(
+        (
+          await post(
+            "unlink-account",
+            { accountId: nativeId },
+            undefined,
+            undefined,
+            webCookie,
+          )
+        ).status,
+        200,
+      );
       assert.equal(await reload(webCookie), null);
       const next = await otpLogin();
       assert.equal(
         await reload(next.headers.get("set-cookie")!.split(";")[0]!),
         null,
+      );
+      const methodsURL = "http://localhost/sign-in-methods";
+      assert.equal(
+        (
+          await link({
+            callbackURL: methodsURL,
+            errorCallbackURL: "http://localhost/account",
+          })
+        ).status,
+        400,
+      );
+      const webLink = async (result: string) => {
+        const startLink = await link({
+          callbackURL: methodsURL,
+          errorCallbackURL: methodsURL,
+        });
+        const linkState = new URL(
+          ((await startLink.json()) as { url: string }).url,
+        ).searchParams.get("state");
+        return worker.dispatchFetch(
+          `http://localhost/api/auth/callback/google?${result}&state=${linkState}`,
+          {
+            redirect: "manual",
+            headers: {
+              cookie: startLink.headers.get("set-cookie")!.split(";")[0]!,
+            },
+          },
+        );
+      };
+      const canceled = await webLink(
+        "error=access_denied&error_description=private",
+      );
+      assert.equal(
+        canceled.headers.get("location"),
+        `${methodsURL}?error=link_failed`,
+      );
+      assert.equal(await stored("google-user"), null);
+      const finish = await webLink("code=fixture");
+      assert.equal(finish.headers.get("location"), methodsURL);
+      assert.equal((await stored("google-user"))?.id_token, webToken);
+      assert.equal(await reload(webCookie), picture);
+      assert.equal(
+        ((await (await google({ sub: "google-user" })).json()) as Session).user
+          .id,
+        id,
       );
     },
   );

@@ -22,6 +22,9 @@ export const authHandlers = (
     HttpRouter.add("POST", "/api/auth/sign-up/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/social", handle),
+    HttpRouter.add("GET", "/api/auth/list-accounts", handle),
+    HttpRouter.add("POST", "/api/auth/link-social", handle),
+    HttpRouter.add("POST", "/api/auth/unlink-account", handle),
     HttpRouter.add(
       "POST",
       "/api/auth/email-otp/request-password-reset",

@@ -54,12 +54,25 @@ export const authOptions = (
   onAPIError: { throw: true },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === "/sign-in/social" && ctx.body?.provider === "apple") {
+      const social =
+        ctx.path === "/sign-in/social" || ctx.path === "/link-social";
+      if (ctx.path === "/link-social") {
+        const current = await getAuthoritativeSessionFromCtx(ctx);
+        if (!current?.user.emailVerified) throw new APIError("UNAUTHORIZED");
+        if (
+          ctx.body.provider === "apple" &&
+          Object.keys(ctx.body).some(
+            (key) => key !== "provider" && key !== "idToken",
+          )
+        )
+          throw new APIError("BAD_REQUEST");
+      }
+      if (social && ctx.body?.provider === "apple") {
         const proof = ctx.body.idToken;
         if (!proof?.nonce || proof.accessToken || proof.refreshToken)
           throw new APIError("UNAUTHORIZED");
       }
-      if (ctx.path === "/sign-in/social" && ctx.body.provider === "google") {
+      if (social && ctx.body.provider === "google") {
         // Native clients submit a proof directly. Only Web may start a redirect.
         const { idToken, callbackURL, errorCallbackURL } = ctx.body;
         const fields = idToken
@@ -70,6 +83,8 @@ export const authOptions = (
           (idToken && Object.keys(idToken).some((key) => key !== "token")) ||
           (!idToken &&
             (!callbackURL?.startsWith(`${web}/`) ||
+              (ctx.path === "/link-social" &&
+                callbackURL !== `${web}/sign-in-methods`) ||
               errorCallbackURL !== callbackURL))
         )
           throw new APIError("BAD_REQUEST");

@@ -2,6 +2,23 @@ import product from "../../../../package.json";
 
 export const t = {
   brand: product.displayName,
+  methods: {
+    title: "Sign-in methods",
+    apple: "Apple",
+    google: "Google",
+    code: "Email code",
+    linked: "Linked",
+    available: "Available",
+    link: "Link",
+    unlink: "Unlink",
+    loading: "Checking sign-in methods…",
+    failed: "Couldn’t load your sign-in methods.",
+    linkFailed:
+      "Couldn’t link this account. Use the same verified email address and try again.",
+    unlinkFailed:
+      "Couldn’t unlink this account. Sign in again and check your other methods.",
+    last: "Before unlinking your last account, set a password or link another account. Email codes alone don’t count.",
+  },
   deletion: {
     title: "Delete account",
     warning: (email: string) =>

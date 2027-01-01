@@ -58,6 +58,47 @@ test.each(["android", "ios"] as const)(
   },
 );
 
+test("Security lists linked methods and protects the last one even with email codes", async () => {
+  jest.replaceProperty(Platform, "OS", "android");
+  process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
+    "web.apps.googleusercontent.com";
+  const profile = jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () =>
+      Response.json({ id: "1", email: "reader@example.com" }),
+    );
+  const { auth } =
+    jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
+  const apple = { id: "a", providerId: "apple" };
+  const google = { id: "g", providerId: "google" };
+  (auth!.listAccounts as jest.Mock)
+    .mockResolvedValueOnce({ data: [apple] })
+    .mockResolvedValueOnce({ data: [apple, google] })
+    .mockResolvedValue({ data: [apple] });
+  (auth!.linkSocial as jest.Mock).mockResolvedValue({
+    data: { redirect: false, status: true },
+  });
+  (auth!.unlinkAccount as jest.Mock).mockResolvedValue({
+    data: { status: true },
+  });
+  const app = await renderRouter("./src/app", { initialUrl: "/account" });
+  await fireEvent.press(await app.findByText("Sign-in methods"));
+  expect(await app.findByText("Apple")).toBeVisible();
+  expect(app.queryByLabelText("Unlink Apple")).toBeNull();
+  mockPicker
+    .mockResolvedValueOnce({ type: "cancelled" })
+    .mockResolvedValueOnce({ type: "success", data: { idToken: "proof" } });
+  await fireEvent.press(app.getByLabelText("Link Google"));
+  expect(auth!.linkSocial).not.toHaveBeenCalled();
+  await fireEvent.press(app.getByLabelText("Link Google"));
+  await fireEvent.press(await app.findByLabelText("Unlink Google"));
+  expect(auth!.unlinkAccount).toHaveBeenCalledWith({ accountId: "g" });
+  await app.findByLabelText("Link Google");
+  expect(profile).toHaveBeenCalledTimes(3);
+  await fireEvent.press(app.getByText("Set or reset password"));
+  expect(await app.findByText("Send reset code")).toBeVisible();
+});
+
 test("iOS keeps Google hidden without Apple even with both Google IDs", async () => {
   jest.replaceProperty(Platform, "OS", "ios");
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =

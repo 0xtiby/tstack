@@ -63,6 +63,10 @@ export function AccountScreen() {
         {t.auth.security}
       </Text>
       <Setting
+        label={t.methods.title}
+        onPress={() => router.push("/sign-in-methods")}
+      />
+      <Setting
         label={t.sessions.title}
         onPress={() => router.push("/sessions")}
       />

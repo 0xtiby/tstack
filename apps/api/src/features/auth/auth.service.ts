@@ -14,7 +14,7 @@ import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
 import { customSession } from "better-auth/plugins/custom-session";
-import { and, eq } from "drizzle-orm";
+import { and, eq, exists, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -164,6 +164,41 @@ export class Auth extends Context.Service<
         const store = drizzle(connection);
         const auth = betterAuth({
           ...options,
+          databaseHooks: {
+            account: {
+              delete: {
+                async before(target, context) {
+                  if (context?.path !== "/unlink-account") return;
+                  // Better Auth checks ownership and freshness, but two requests can
+                  // both pass its account count check. Recheck in the delete itself.
+                  const { account } = schema;
+                  const other = store
+                    .select({ id: account.id })
+                    .from(account)
+                    .where(
+                      and(
+                        eq(account.userId, target.userId),
+                        ne(account.id, target.id),
+                      ),
+                    );
+                  const removed = await store
+                    .delete(account)
+                    .where(
+                      and(
+                        eq(account.id, target.id),
+                        eq(account.userId, target.userId),
+                        ne(account.providerId, "credential"),
+                        exists(other),
+                      ),
+                    )
+                    .returning({ id: account.id })
+                    .get();
+                  if (!removed) throw new APIError("BAD_REQUEST");
+                  return false;
+                },
+              },
+            },
+          },
           socialProviders: {
             apple: {
               enabled: !!bundle,
@@ -378,6 +413,28 @@ export class Auth extends Context.Service<
                 ?.startsWith("application/x-www-form-urlencoded") &&
               (await request.clone().formData()).get("client_id") === "cli";
             const response = await provider.auth.handler(request);
+            // Don't distinguish foreign identities from other rejected proofs.
+            if (
+              path === "/api/auth/link-social" &&
+              [401, 409].includes(response.status)
+            )
+              return Response.json({ code: "LINK_FAILED" }, { status: 401 });
+            if (path === "/api/auth/callback/google") {
+              const methods = `${origins[0] ?? new URL(baseURL).origin}/sign-in-methods`;
+              if (
+                response.headers
+                  .get("location")
+                  ?.startsWith(`${methods}?error=`)
+              ) {
+                // Keep the state cookie cleanup, but strip provider error details.
+                const redirect = new Response(response.body, response);
+                redirect.headers.set(
+                  "location",
+                  `${methods}?error=link_failed`,
+                );
+                return redirect;
+              }
+            }
             if (!response.ok || !tokenRequest) return response;
             const { access_token, refresh_token } = (await response
               .clone()
