@@ -3,6 +3,7 @@ import * as Apple from "expo-apple-authentication";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { auth } from "@/lib/auth";
+import { deletionReturn } from "./deletion-return";
 
 declare const location: { href: string; replace(url: string): void };
 const webClientId = () => process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
@@ -32,13 +33,16 @@ export async function authenticateSocial(
 ) {
   const submit = mode === "link" ? auth!.linkSocial : auth!.signIn.social;
   if (provider === "google" || Platform.OS !== "ios") {
-    // A private link can carry a deletion proof in its fragment.
+    const deletion =
+      Platform.OS === "web" && mode === "sign-in"
+        ? deletionReturn(location.href)
+        : undefined;
     const callbackURL =
       Platform.OS !== "web"
         ? path
         : mode === "link"
           ? new URL(path, location.href).href
-          : location.href.split("#")[0]!;
+          : (deletion?.callbackURL ?? location.href.split("#")[0]!);
     const { data } = await submit({
       provider,
       callbackURL,
@@ -55,6 +59,7 @@ export async function authenticateSocial(
       throw new Error();
     // Expo finishes the browser session before returning. Recheck even on dismissal.
     if (Platform.OS !== "web") return true;
+    deletion?.save();
     location.replace(data.url);
     return false;
   }
