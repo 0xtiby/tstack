@@ -440,6 +440,18 @@ export class Auth extends Context.Service<
           if (!provider) return new Response(null, { status: 503 });
           return yield* Effect.tryPromise(async () => {
             const path = new URL(request.url).pathname;
+            // Apple's cross-site POST only redirects. The subsequent GET
+            // needs the browser's signed state cookie to complete sign-in.
+            if (
+              path === "/api/auth/callback/apple" &&
+              request.method === "POST" &&
+              request.headers.get("content-type")?.split(";")[0] ===
+                "application/x-www-form-urlencoded"
+            ) {
+              const headers = new Headers(request.headers);
+              headers.delete("cookie");
+              request = new Request(request, { headers });
+            }
             if (path === "/api/auth/device/code") {
               // The provider seeds the deployment-specific resource during initialization.
               await provider.auth.$context;

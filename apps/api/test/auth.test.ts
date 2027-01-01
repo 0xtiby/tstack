@@ -1301,8 +1301,32 @@ test("email sign-in on the bundled Worker", async (t) => {
           errorCallbackURL: target,
         });
       assert.equal((await begin("https://other.example/account")).status, 403);
-      const mobileURL = `${product.scheme}:///sessions`;
+      const mobilePath = `${product.scheme}:///sessions`;
+      const mobileURL = `${mobilePath}?attempt=${crypto.randomUUID()}`;
       assert.equal((await begin(mobileURL)).status, 403);
+      for (const target of [
+        mobilePath,
+        `${mobileURL}&extra=1`,
+        `${mobilePath}?attempt=short`,
+      ]) {
+        const rejected = await worker.dispatchFetch(
+          "http://localhost/api/auth/sign-in/social",
+          {
+            method: "POST",
+            headers: {
+              "cf-connecting-ip": "192.0.2.42",
+              "expo-origin": `${product.scheme}://`,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({
+              provider: "apple",
+              callbackURL: target,
+              errorCallbackURL: target,
+            }),
+          },
+        );
+        assert.equal(rejected.status, 403);
+      }
       assert.equal((await apple(proof({ aud: servicesId }))).status, 401);
       for (const outcome of [
         "cancel",
@@ -1375,6 +1399,7 @@ test("email sign-in on the bundled Worker", async (t) => {
             method: "POST",
             headers: {
               origin: "https://appleid.apple.com",
+              ...(outcome === "success" && { cookie: "preferences=compact" }),
               "content-type": "application/x-www-form-urlencoded",
             },
             body: body.toString(),
@@ -1430,7 +1455,7 @@ test("email sign-in on the bundled Worker", async (t) => {
             destination.searchParams.get("cookie")!,
             /session_token=/,
           );
-          destination.search = "";
+          destination.searchParams.delete("cookie");
           assert.equal(destination.href, mobileURL);
           assert.equal((await proxy(url.href)).status, 403);
         } else assert.equal(destination.href, callbackURL);
@@ -1690,7 +1715,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       const database = await worker.getD1Database("DB");
       const google = async (code: string, cookie?: string) => {
         const clientHeaders = { "cf-connecting-ip": `203.0.113.${++client}` };
-        const callbackURL = `${product.scheme}:///${cookie ? "sign-in-methods" : "account"}`;
+        const callbackURL = `${product.scheme}:///${cookie ? "sign-in-methods" : "account"}?attempt=${crypto.randomUUID()}`;
         const start = await worker.dispatchFetch(
           `http://localhost/api/auth/${cookie ? "link-social" : "sign-in/social"}`,
           {
@@ -1736,6 +1761,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           `http://localhost/api/auth/callback/google?code=${code}&state=${state}`,
           { headers, redirect: "manual" },
         );
+        assert.ok(result.headers.get("location")?.startsWith(callbackURL));
         assert.equal((await proxy(url.href)).status, 403);
         return result;
       };
@@ -1788,7 +1814,10 @@ test("email sign-in on the bundled Worker", async (t) => {
         assert.doesNotMatch(target.search, /session_token|error_description/);
       }
       const pending = await google(token({ email: "pending@example.com" }));
-      assert.match(pending.headers.get("location")!, /\/account\?error=/);
+      assert.equal(
+        new URL(pending.headers.get("location")!).searchParams.get("error"),
+        "sign_in_failed",
+      );
       assert.equal(
         await database
           .prepare("SELECT id FROM account WHERE provider_id='google'")
@@ -1826,9 +1855,11 @@ test("email sign-in on the bundled Worker", async (t) => {
         "third-party Google email cannot claim an OTP account",
         async () => {
           const rejected = await google(token({ hd: undefined }));
-          assert.match(
-            rejected.headers.get("location")!,
-            /\/account\?error=sign_in_failed/,
+          assert.equal(
+            new URL(rejected.headers.get("location")!).searchParams.get(
+              "error",
+            ),
+            "sign_in_failed",
           );
         },
       );

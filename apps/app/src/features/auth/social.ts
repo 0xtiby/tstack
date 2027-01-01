@@ -37,9 +37,10 @@ export async function authenticateSocial(
       Platform.OS === "web" && mode === "sign-in"
         ? deletionReturn(location.href)
         : undefined;
+    // Android matches this entire prefix before Expo accepts session cookies.
     const callbackURL =
       Platform.OS !== "web"
-        ? path
+        ? `${path}?attempt=${uuid.v4().toLowerCase()}`
         : mode === "link"
           ? new URL(path, location.href).href
           : (deletion?.callbackURL ?? location.href.split("#")[0]!);

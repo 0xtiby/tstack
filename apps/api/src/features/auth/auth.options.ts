@@ -21,7 +21,7 @@ const appOrigin = `${product.scheme}://`;
 function isAppReturn(url: string) {
   return (
     url.startsWith(appOrigin) &&
-    /^\/(account|sessions|change-email|delete-account|device|consent|sign-in-methods)?$/.test(
+    /^\/(account|sessions|change-email|delete-account|device|consent|sign-in-methods)?\?attempt=[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
       url.slice(appOrigin.length),
     )
   );
@@ -178,7 +178,9 @@ export const authOptions = (
           if (
             typeof target !== "string" ||
             (ctx.path === "/link-social" &&
-              target !== `${source}/sign-in-methods`) ||
+              (source === appOrigin
+                ? !target.startsWith(`${appOrigin}/sign-in-methods?`)
+                : target !== `${source}/sign-in-methods`)) ||
             !(
               (source === web && URL.parse(target)?.origin === web) ||
               (source === appOrigin && isAppReturn(target))

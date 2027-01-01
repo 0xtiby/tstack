@@ -85,8 +85,10 @@ test("Android offers Apple after email and resumes the private screen only with 
   expect(await app.findByText(/Couldn’t sign in with Apple/)).toBeVisible();
   expect(social).toHaveBeenCalledWith({
     provider: "apple",
-    callbackURL: "/account",
-    errorCallbackURL: "/account",
+    callbackURL: expect.stringMatching(/^\/account\?attempt=[a-f0-9-]{36}$/),
+    errorCallbackURL: expect.stringMatching(
+      /^\/account\?attempt=[a-f0-9-]{36}$/,
+    ),
   });
   await fireEvent.press(button);
   expect(await app.findByText("alias@privaterelay.appleid.com")).toBeVisible();

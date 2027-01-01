@@ -45,11 +45,13 @@ test.each(["android", "ios"] as const)(
     expect(app.getByLabelText("Email address")).toBeEnabled();
     expect(await app.findByText(/Google sign-in didn’t finish/)).toBeVisible();
     await fireEvent.press(app.getByText("Continue with Google"));
-    expect(social).toHaveBeenCalledWith({
-      provider: "google",
-      callbackURL: "/account",
-      errorCallbackURL: "/account",
-    });
+    const [first, retry] = social.mock.calls.map(([request]) => request);
+    for (const request of [first, retry]) {
+      expect(request.provider).toBe("google");
+      expect(request.callbackURL).toMatch(/^\/account\?attempt=[a-f0-9-]{36}$/);
+      expect(request.errorCallbackURL).toBe(request.callbackURL);
+    }
+    expect(retry.callbackURL).not.toBe(first.callbackURL);
     expect(await app.findByText("reader@example.com")).toBeVisible();
   },
 );
@@ -83,8 +85,12 @@ test("Security lists linked methods and protects the last one even with email co
   await fireEvent.press(app.getByLabelText("Link Google"));
   expect(auth!.linkSocial).toHaveBeenCalledWith({
     provider: "google",
-    callbackURL: "/sign-in-methods",
-    errorCallbackURL: "/sign-in-methods",
+    callbackURL: expect.stringMatching(
+      /^\/sign-in-methods\?attempt=[a-f0-9-]{36}$/,
+    ),
+    errorCallbackURL: expect.stringMatching(
+      /^\/sign-in-methods\?attempt=[a-f0-9-]{36}$/,
+    ),
   });
   expect(await app.findByText(/Couldn’t link this account/)).toBeVisible();
   await fireEvent.press(app.getByLabelText("Link Google"));
