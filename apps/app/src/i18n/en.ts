@@ -50,6 +50,7 @@ export const t = {
     security: "Security",
     accountSettings: "Account",
     profile: "Profile",
+    googlePhoto: "Google profile photo",
     name: "Name (optional)",
     save: "Save changes",
     saved: "Name saved.",

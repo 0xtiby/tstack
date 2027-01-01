@@ -13,19 +13,37 @@ import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
+import { customSession } from "better-auth/plugins/custom-session";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import product from "../../../../../package.json" with { type: "json" };
 import { authOptions } from "./auth.options.ts";
 import * as schema from "./generated/schema.ts";
 
 export type Principal = { id: string; email: string };
 export type McpScope = "read" | "write";
+
+// Only display metadata from an existing link, never proof of identity.
+const decodeGooglePhoto = Schema.decodeUnknownOption(
+  Schema.StringFromBase64Url.pipe(
+    Schema.decodeTo(
+      Schema.fromJsonString(
+        Schema.Struct({
+          picture: Schema.String.check(
+            Schema.isPattern(/^https:\/\/lh\d+\.googleusercontent\.com\//i),
+          ),
+        }),
+      ),
+    ),
+  ),
+);
 
 function validLifetime(issued?: number, expires?: number) {
   return (
@@ -224,7 +242,28 @@ export class Auth extends Context.Service<
               },
             },
           },
-          plugins: [...options.plugins, expo()],
+          plugins: [
+            ...options.plugins,
+            expo(),
+            customSession(async ({ session, user }, context) => {
+              // Internal authorization checks don't need a display image.
+              if (!context.request) return { session, user };
+              const { account } = schema;
+              const google = await store
+                .select({ token: account.idToken })
+                .from(account)
+                .where(
+                  and(
+                    eq(account.userId, user.id),
+                    eq(account.providerId, "google"),
+                  ),
+                )
+                .get();
+              const photo = decodeGooglePhoto(google?.token?.split(".")[1]);
+              const image = Option.isSome(photo) ? photo.value.picture : null;
+              return { session, user: { ...user, image } };
+            }),
+          ],
           baseURL,
           secret: Redacted.value(secret),
           trustedOrigins: [...origins, `${product.scheme}://`],

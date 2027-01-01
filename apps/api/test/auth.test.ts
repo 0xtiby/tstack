@@ -28,7 +28,14 @@ import { migrateLocal } from "../scripts/migrate-local.ts";
 import { compatibility } from "../src/worker-config.ts";
 import { checkDelegation, deletionGrants } from "./oauth.ts";
 
-type Session = { user: { id: string; emailVerified: boolean; name: string } };
+type Session = {
+  user: {
+    id: string;
+    emailVerified: boolean;
+    name: string;
+    image: string | null;
+  };
+};
 
 test("Better Auth uses the product display name", async () => {
   assert.equal((await auth.$context).appName, product.displayName);
@@ -1071,6 +1078,13 @@ test("email sign-in on the bundled Worker", async (t) => {
         assert.equal((await change("sign-out", {}, token)).status, 200);
     },
   );
+  const reloadProfile = async (cookie: string) => {
+    const response = await worker.dispatchFetch(
+      "http://localhost/api/auth/get-session",
+      { headers: { cookie } },
+    );
+    return ((await response.json()) as Session).user;
+  };
   await t.test(
     "Apple resumes the linked relay account without a second name or email",
     async () => {
@@ -1156,7 +1170,8 @@ test("email sign-in on the bundled Worker", async (t) => {
       const { user } = (await first.json()) as Session;
       assert.notEqual(user.id, "personal");
       assert.equal(user.name, "Alex");
-      const session = first.headers.get("set-cookie")!.split(";")[0];
+      const session = first.headers.get("set-cookie")!.split(";")[0]!;
+      assert.equal((await reloadProfile(session)).image, null);
       await post(
         "update-user",
         { name: "Chosen" },
@@ -1372,6 +1387,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       const encode = (value: object) =>
         Buffer.from(JSON.stringify(value)).toString("base64url");
       const address = "google@example.com";
+      const picture = "https://lh3.googleusercontent.com/a/profile";
       const token = (claims: object) => {
         const iat = Math.floor(Date.now() / 1000);
         const payload = {
@@ -1382,6 +1398,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           email: address,
           email_verified: true,
           name: "Google name",
+          picture,
           iat,
           exp: iat + 3600,
           ...claims,
@@ -1461,15 +1478,14 @@ test("email sign-in on the bundled Worker", async (t) => {
         email: "other-google@example.com",
       });
       assert.notEqual(((await other.json()) as Session).user.id, id);
-      const linked = await google({});
+      const linked = await google({ picture: `${picture}-native` });
       assert.equal(((await linked.json()) as Session).user.id, id);
-      await post(
-        "sign-out",
-        {},
-        undefined,
-        undefined,
-        linked.headers.get("set-cookie")!.split(";")[0],
+      const nativeCookie = linked.headers.get("set-cookie")!.split(";")[0]!;
+      assert.equal(
+        (await reloadProfile(nativeCookie)).image,
+        `${picture}-native`,
       );
+      await post("sign-out", {}, undefined, undefined, nativeCookie);
       const callbackURL = "http://localhost/account";
       const begin = await post("sign-in/social", {
         provider: "google",
@@ -1491,15 +1507,33 @@ test("email sign-in on the bundled Worker", async (t) => {
         .getSetCookie()
         .find((c) => c.includes("session_token="))!
         .split(";")[0]!;
-      const web = await worker.dispatchFetch(
-        "http://localhost/api/auth/get-session",
-        { headers: { cookie: webCookie } },
-      );
-      for (const response of [web, await otpLogin()]) {
-        const { user } = (await response.json()) as Session;
+      const reload = async (cookie: string) => {
+        const user = await reloadProfile(cookie);
         assert.equal(user.id, id);
         assert.equal(user.name, "Chosen");
-      }
+        return user.image;
+      };
+      assert.equal(await reload(webCookie), picture);
+      const otp = await otpLogin();
+      assert.equal(((await otp.json()) as Session).user.name, "Chosen");
+      const otpCookie = otp.headers.get("set-cookie")!.split(";")[0]!;
+      assert.equal(await reload(otpCookie), picture);
+      await database
+        .prepare("UPDATE user SET image = ? WHERE id = ?")
+        .bind(picture, id)
+        .run();
+      await database
+        .prepare(
+          "DELETE FROM account WHERE provider_id = 'google' AND user_id = ?",
+        )
+        .bind(id)
+        .run();
+      assert.equal(await reload(webCookie), null);
+      const next = await otpLogin();
+      assert.equal(
+        await reload(next.headers.get("set-cookie")!.split(";")[0]!),
+        null,
+      );
     },
   );
 });
