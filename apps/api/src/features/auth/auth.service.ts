@@ -115,16 +115,6 @@ export class Auth extends Context.Service<
       const googleSecret = yield* Config.Redacted("GOOGLE_CLIENT_SECRET").pipe(
         Config.withDefault(Redacted.make("")),
       );
-      const nativeIds = yield* Config.String("GOOGLE_NATIVE_CLIENT_IDS").pipe(
-        Config.withDefault(""),
-      );
-      const presenters = new Set([
-        googleId,
-        ...nativeIds
-          .split(",")
-          .map((id) => id.trim())
-          .filter(Boolean),
-      ]);
       const servicesId = yield* Config.String("APPLE_SERVICES_ID").pipe(
         Config.withDefault(""),
       );
@@ -271,10 +261,9 @@ export class Auth extends Context.Service<
               clientSecret: Redacted.value(googleSecret),
               includeGrantedScopes: false,
               mapProfileToUser(profile) {
-                // Both native SDKs request the Web audience; azp identifies the presenting app.
                 if (
                   profile.aud !== googleId ||
-                  (profile.azp !== undefined && !presenters.has(profile.azp)) ||
+                  (profile.azp !== undefined && profile.azp !== googleId) ||
                   profile.email_verified !== true
                 )
                   throw new APIError("UNAUTHORIZED");

@@ -2,21 +2,12 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 import product from "../../package.json";
 
 const apple = process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED === "true";
-const googleIosId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
 const plugins: ExpoConfig["plugins"] = [
   "expo-dev-client",
   "expo-router",
   "expo-secure-store",
   apple ? "expo-apple-authentication" : "./plugins/without-apple-sign-in.mjs",
 ];
-if (googleIosId) {
-  plugins.push([
-    "react-native-nitro-google-signin",
-    {
-      iosUrlScheme: googleIosId.split(".").reverse().join("."),
-    },
-  ]);
-}
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,

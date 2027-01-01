@@ -4,7 +4,6 @@ import { Platform } from "react-native";
 
 beforeEach(() => {
   delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
   process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "true";
   jest
@@ -20,8 +19,6 @@ test.each(["disabled", "unavailable"])(
   async (reason) => {
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
       "web.apps.googleusercontent.com";
-    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
-      "ios.apps.googleusercontent.com";
     if (reason === "disabled")
       process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "false";
     else jest.mocked(Apple.isAvailableAsync).mockResolvedValueOnce(false);

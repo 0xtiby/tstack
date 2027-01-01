@@ -156,11 +156,6 @@ test("email sign-in on the bundled Worker", async (t) => {
                   value: "web.apps.googleusercontent.com",
                 },
                 GOOGLE_CLIENT_SECRET: { type: "text", value: "fixture" },
-                GOOGLE_NATIVE_CLIENT_IDS: {
-                  type: "text",
-                  value:
-                    "android.apps.googleusercontent.com,ios.apps.googleusercontent.com",
-                },
                 APPLE_SERVICES_ID: { type: "text", value: servicesId },
                 APPLE_TEAM_ID: { type: "text", value: "team" },
                 APPLE_KEY_ID: { type: "text", value: "kid" },
@@ -276,7 +271,7 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.equal(await unavailable.text(), "");
   const db = await migrateLocal(worker);
   await t.test(
-    "Google returns only to the Web app and cancellation issues no session",
+    "Web Google cannot use the Expo proxy and cancellation issues no session",
     async () => {
       const callbackURL = "http://localhost/consent?scope=read&scope=write";
       const body = {
@@ -288,6 +283,15 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal(response.status, 200);
       const url = new URL(((await response.json()) as { url: string }).url);
       assert.equal(url.origin, "https://accounts.google.com");
+      assert.equal(
+        (
+          await worker.dispatchFetch(
+            `http://localhost/api/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL: url.href })}`,
+            { redirect: "manual" },
+          )
+        ).status,
+        403,
+      );
       assert.equal(
         url.searchParams.get("client_id"),
         "web.apps.googleusercontent.com",
@@ -1621,7 +1625,7 @@ test("email sign-in on the bundled Worker", async (t) => {
           iss: "https://accounts.google.com",
           sub: "google-user",
           aud: "web.apps.googleusercontent.com",
-          azp: "android.apps.googleusercontent.com",
+          azp: "web.apps.googleusercontent.com",
           email: address,
           email_verified: true,
           name: "Google name",
@@ -1633,23 +1637,82 @@ test("email sign-in on the bundled Worker", async (t) => {
         const data = `${encode({ alg: "RS256", kid: jwk.kid })}.${encode(payload)}`;
         return `${data}.${sign("sha256", Buffer.from(data), privateKey).toString("base64url")}`;
       };
-      const webToken = token({ azp: "web.apps.googleusercontent.com" });
+      const webToken = token({});
       await worker.dispose();
       worker = start(
         undefined,
-        `globalThis.fetch = async input => {
+        `globalThis.fetch = async (input, init) => {
       const url = input.url ?? String(input);
       if (url === "https://www.googleapis.com/oauth2/v3/certs") return Response.json({keys:[${JSON.stringify(jwk)}]});
-      if (url === "https://oauth2.googleapis.com/token") return Response.json({access_token:"fixture",token_type:"Bearer",expires_in:3600,id_token:"${webToken}"});
+      if (url === "https://oauth2.googleapis.com/token") {
+        const code = (await new Request(input, init).formData()).get('code');
+        return Response.json({access_token:"fixture",token_type:"Bearer",expires_in:3600,id_token:code === 'fixture' ? "${webToken}" : code});
+      }
       throw Error("Unexpected fetch");
     };\n`,
       );
       const database = await worker.getD1Database("DB");
-      const google = (claims: object) =>
-        post("sign-in/social", {
-          provider: "google",
-          idToken: { token: token(claims) },
-        });
+      const google = async (code: string, cookie?: string) => {
+        const clientHeaders = { "cf-connecting-ip": `203.0.113.${++client}` };
+        const callbackURL = `${product.scheme}:///${cookie ? "sign-in-methods" : "account"}`;
+        const start = await worker.dispatchFetch(
+          `http://localhost/api/auth/${cookie ? "link-social" : "sign-in/social"}`,
+          {
+            method: "POST",
+            headers: {
+              ...clientHeaders,
+              "expo-origin": `${product.scheme}://`,
+              "content-type": "application/json",
+              ...(cookie && { cookie }),
+            },
+            body: JSON.stringify({
+              provider: "google",
+              callbackURL,
+              errorCallbackURL: callbackURL,
+            }),
+          },
+        );
+        assert.equal(start.status, 200);
+        const url = new URL(((await start.json()) as { url: string }).url);
+        const proxy = (authorizationURL: string) =>
+          worker.dispatchFetch(
+            `http://localhost/api/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL })}`,
+            { headers: clientHeaders, redirect: "manual" },
+          );
+        assert.equal((await proxy(url.href + "&client_id=other")).status, 403);
+        const handoff = await proxy(url.href);
+        assert.equal(handoff.headers.get("location"), url.href);
+        const state = url.searchParams.get("state");
+        const headers = {
+          ...clientHeaders,
+          cookie: handoff.headers.get("set-cookie")!.split(";")[0]!,
+        };
+        assert.equal(
+          (
+            await worker.dispatchFetch(
+              `http://localhost/api/auth/callback/apple?state=${state}&error=access_denied`,
+              { headers, redirect: "manual" },
+            )
+          ).status,
+          403,
+        );
+        const result = await worker.dispatchFetch(
+          `http://localhost/api/auth/callback/google?code=${code}&state=${state}`,
+          { headers, redirect: "manual" },
+        );
+        assert.equal((await proxy(url.href)).status, 403);
+        return result;
+      };
+      const mobileSession = async (claims: object) => {
+        const result = await google(token(claims));
+        const target = new URL(result.headers.get("location")!);
+        assert.equal(target.pathname, "/account");
+        assert.match(target.searchParams.get("cookie")!, /session_token=/);
+        return result.headers
+          .getSetCookie()
+          .find((c) => c.includes("session_token="))!
+          .split(";")[0]!;
+      };
       const otpLogin = async () =>
         post("sign-in/email-otp", {
           email: address,
@@ -1680,14 +1743,15 @@ test("email sign-in on the bundled Worker", async (t) => {
         { aud: "other" },
         { azp: "other" },
         { email_verified: false },
-        { email: "pending@example.com" },
       ]) {
         assert.equal(
-          (await google(claims)).status,
+          (await google(token(claims))).status,
           401,
           JSON.stringify(claims),
         );
       }
+      const pending = await google(token({ email: "pending@example.com" }));
+      assert.match(pending.headers.get("location")!, /\/account\?error=/);
       assert.equal(
         await database
           .prepare("SELECT id FROM account WHERE provider_id='google'")
@@ -1701,14 +1765,15 @@ test("email sign-in on the bundled Worker", async (t) => {
           .first(),
         null,
       );
-      const other = await google({
+      const other = await mobileSession({
         sub: "other",
         email: "other-google@example.com",
       });
-      assert.notEqual(((await other.json()) as Session).user.id, id);
-      const linked = await google({ picture: `${picture}-native` });
-      assert.equal(((await linked.json()) as Session).user.id, id);
-      const nativeCookie = linked.headers.get("set-cookie")!.split(";")[0]!;
+      assert.notEqual((await reloadProfile(other)).id, id);
+      const nativeCookie = await mobileSession({
+        picture: `${picture}-native`,
+      });
+      assert.equal((await reloadProfile(nativeCookie)).id, id);
       assert.equal(
         (await reloadProfile(nativeCookie)).image,
         `${picture}-native`,
@@ -1770,13 +1835,22 @@ test("email sign-in on the bundled Worker", async (t) => {
         picture: `${picture}-linked`,
       });
       assert.equal(
-        (await link({ idToken: { token: nativeToken, accessToken: "extra" } }))
-          .status,
-        400,
+        (
+          await post("sign-in/social", {
+            provider: "google",
+            idToken: { token: nativeToken },
+          })
+        ).status,
+        403,
       );
       assert.equal(
         (await link({ idToken: { token: nativeToken } })).status,
-        200,
+        403,
+      );
+      const mobileLink = await google(nativeToken, webCookie);
+      assert.equal(
+        new URL(mobileLink.headers.get("location")!).pathname,
+        "/sign-in-methods",
       );
       assert.equal((await stored("native"))?.id_token, nativeToken);
       const accountId = (await stored("google-user"))!.id;
@@ -1828,7 +1902,7 @@ test("email sign-in on the bundled Worker", async (t) => {
             errorCallbackURL: "http://localhost/account",
           })
         ).status,
-        400,
+        403,
       );
       const webLink = async (result: string) => {
         const startLink = await link({
@@ -1860,11 +1934,7 @@ test("email sign-in on the bundled Worker", async (t) => {
       assert.equal(finish.headers.get("location"), methodsURL);
       assert.equal((await stored("google-user"))?.id_token, webToken);
       assert.equal(await reload(webCookie), picture);
-      assert.equal(
-        ((await (await google({ sub: "google-user" })).json()) as Session).user
-          .id,
-        id,
-      );
+      assert.equal((await reloadProfile(await mobileSession({}))).id, id);
     },
   );
 });

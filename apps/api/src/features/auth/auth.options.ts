@@ -161,15 +161,18 @@ export const authOptions = (
         if (!proof?.nonce || proof.accessToken || proof.refreshToken)
           throw new APIError("UNAUTHORIZED");
       } else if (
-        appleRequest ||
+        social ||
         ctx.path === "/expo-authorization-proxy" ||
-        (ctx.path === "/callback/:id" && ctx.params?.id === "apple")
+        ctx.path === "/callback/:id"
       ) {
-        const native = ctx.context.socialProviders.find(
-          (provider) => provider.id === "apple",
-        );
-        if (!appleWeb || !native) throw new APIError("NOT_FOUND");
-        if (appleRequest) {
+        const proxy = ctx.path === "/expo-authorization-proxy";
+        const url = proxy ? URL.parse(ctx.query?.authorizationURL) : null;
+        let id = ctx.body?.provider;
+        let issued;
+        const state = proxy
+          ? url?.searchParams.get("state")
+          : (ctx.query?.state ?? ctx.body?.state);
+        if (social) {
           const target = ctx.body.callbackURL;
           const source = ctx.headers?.get("origin");
           if (
@@ -187,50 +190,43 @@ export const authOptions = (
             )
           )
             throw new APIError("FORBIDDEN");
-        }
-        const browser = await browserApple(appleWeb, native);
-        if (ctx.path === "/expo-authorization-proxy") {
-          // Only the initiating app can hand off to a separate browser. Never
-          // let the proxy mint a new state cookie for a Web sign-in.
-          const url = URL.parse(ctx.query?.authorizationURL);
-          const state = url?.searchParams.get("state");
-          if (!url || !state || ctx.query?.oauthState)
-            throw new APIError("FORBIDDEN");
+          // Bind the provider to server-issued state for both sign-in and linking.
+          ctx.body.additionalData = { providerId: id };
+        } else {
+          if (!state || ctx.query?.oauthState) throw new APIError("FORBIDDEN");
           const record =
             await ctx.context.internalAdapter.findVerificationValue(
               getAuthStateVerificationIdentifier(state),
             );
           if (!record || record.expiresAt.getTime() <= Date.now())
             throw new APIError("FORBIDDEN");
-          const issued = JSON.parse(record.value);
-          if (!isAppReturn(issued.callbackURL) || !issued.idTokenNonce)
+          issued = JSON.parse(record.value);
+          id = issued.providerId;
+          if (
+            (!proxy && ctx.params?.id !== id) ||
+            (id === "apple" && !issued.idTokenNonce)
+          )
             throw new APIError("FORBIDDEN");
+        }
+        const provider = ctx.context.socialProviders.find((p) => p.id === id);
+        if (!provider) throw new APIError("NOT_FOUND");
+        let browser = provider;
+        if (id === "apple") {
+          if (!appleWeb) throw new APIError("NOT_FOUND");
+          browser = await browserApple(appleWeb, provider);
+          ctx.context.socialProviders = [browser];
+        }
+        if (url) {
+          // Never mint a new state cookie for a Web sign-in.
+          if (!isAppReturn(issued.callbackURL)) throw new APIError("FORBIDDEN");
           const expected = await browser.createAuthorizationURL({
             state,
             codeVerifier: issued.codeVerifier,
             idTokenNonce: issued.idTokenNonce,
-            redirectURI: `${ctx.context.baseURL}/callback/apple`,
+            redirectURI: `${ctx.context.baseURL}/callback/${id}`,
           });
           if (expected.href !== url.href) throw new APIError("FORBIDDEN");
         }
-        ctx.context.socialProviders = [browser];
-      }
-      if (social && ctx.body.provider === "google") {
-        // Native clients submit a proof directly. Only Web may start a redirect.
-        const { idToken, callbackURL, errorCallbackURL } = ctx.body;
-        const fields = idToken
-          ? ["provider", "idToken"]
-          : ["provider", "callbackURL", "errorCallbackURL"];
-        if (
-          Object.keys(ctx.body).some((key) => !fields.includes(key)) ||
-          (idToken && Object.keys(idToken).some((key) => key !== "token")) ||
-          (!idToken &&
-            (!callbackURL?.startsWith(`${web}/`) ||
-              (ctx.path === "/link-social" &&
-                callbackURL !== `${web}/sign-in-methods`) ||
-              errorCallbackURL !== callbackURL))
-        )
-          throw new APIError("BAD_REQUEST");
       }
       if (ctx.path === "/device/code") {
         if (

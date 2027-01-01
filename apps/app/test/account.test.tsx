@@ -1,13 +1,10 @@
 import { act, fireEvent, renderRouter } from "expo-router/testing-library";
 import { Platform } from "react-native";
 
-const mockPicker = jest.fn();
-jest.mock("react-native-nitro-google-signin", () => ({
-  GoogleOneTapSignIn: {
-    configure: jest.fn(),
-    presentExplicitSignIn: mockPicker,
-  },
-}));
+const redirect = {
+  data: { redirect: true, url: "https://accounts.google.com/authorize" },
+  error: null,
+};
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
@@ -15,19 +12,16 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   delete process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED;
 });
 
 test.each(["android", "ios"] as const)(
-  "%s cancels Google locally and resumes the account only after a valid proof",
+  "%s resumes Google browser sign-in only after a session exists",
   async (os) => {
     jest.replaceProperty(Platform, "OS", os);
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
       "web.apps.googleusercontent.com";
     if (os === "ios") {
-      process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
-        "ios.apps.googleusercontent.com";
       process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "true";
     }
     jest
@@ -42,17 +36,19 @@ test.each(["android", "ios"] as const)(
       jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
     const social = (auth!.signIn.social as jest.Mock)
       .mockReset()
-      .mockResolvedValueOnce({ data: { redirect: false }, error: null });
-    mockPicker
-      .mockResolvedValueOnce({ type: "cancelled", data: null })
-      .mockResolvedValueOnce({ type: "success", data: { idToken: "proof" } });
+      .mockResolvedValueOnce(redirect)
+      .mockResolvedValueOnce(redirect);
+    jest
+      .mocked(auth!.getSession)
+      .mockResolvedValueOnce({ data: null, error: null });
     await fireEvent.press(app.getByText("Continue with Google"));
-    expect(social).not.toHaveBeenCalled();
+    expect(app.getByLabelText("Email address")).toBeEnabled();
     expect(app.queryByRole("alert")).toBeNull();
     await fireEvent.press(app.getByText("Continue with Google"));
     expect(social).toHaveBeenCalledWith({
       provider: "google",
-      idToken: { token: "proof" },
+      callbackURL: "/account",
+      errorCallbackURL: "/account",
     });
     expect(await app.findByText("reader@example.com")).toBeVisible();
   },
@@ -73,11 +69,10 @@ test("Security lists linked methods and protects the last one even with email co
   const google = { id: "g", providerId: "google" };
   (auth!.listAccounts as jest.Mock)
     .mockResolvedValueOnce({ data: [apple] })
+    .mockResolvedValueOnce({ data: [apple] })
     .mockResolvedValueOnce({ data: [apple, google] })
     .mockResolvedValue({ data: [apple] });
-  (auth!.linkSocial as jest.Mock).mockResolvedValue({
-    data: { redirect: false, status: true },
-  });
+  (auth!.linkSocial as jest.Mock).mockResolvedValue(redirect);
   (auth!.unlinkAccount as jest.Mock).mockResolvedValue({
     data: { status: true },
   });
@@ -85,26 +80,25 @@ test("Security lists linked methods and protects the last one even with email co
   await fireEvent.press(await app.findByText("Sign-in methods"));
   expect(await app.findByText("Apple")).toBeVisible();
   expect(app.queryByLabelText("Unlink Apple")).toBeNull();
-  mockPicker
-    .mockResolvedValueOnce({ type: "cancelled" })
-    .mockResolvedValueOnce({ type: "success", data: { idToken: "proof" } });
   await fireEvent.press(app.getByLabelText("Link Google"));
-  expect(auth!.linkSocial).not.toHaveBeenCalled();
+  expect(auth!.linkSocial).toHaveBeenCalledWith({
+    provider: "google",
+    callbackURL: "/sign-in-methods",
+    errorCallbackURL: "/sign-in-methods",
+  });
   await fireEvent.press(app.getByLabelText("Link Google"));
   await fireEvent.press(await app.findByLabelText("Unlink Google"));
   expect(auth!.unlinkAccount).toHaveBeenCalledWith({ accountId: "g" });
   await app.findByLabelText("Link Google");
-  expect(profile).toHaveBeenCalledTimes(3);
+  expect(profile).toHaveBeenCalledTimes(4);
   await fireEvent.press(app.getByText("Set or reset password"));
   expect(await app.findByText("Send reset code")).toBeVisible();
 });
 
-test("iOS keeps Google hidden without Apple even with both Google IDs", async () => {
+test("iOS keeps Google hidden without Apple", async () => {
   jest.replaceProperty(Platform, "OS", "ios");
   process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID =
     "web.apps.googleusercontent.com";
-  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID =
-    "ios.apps.googleusercontent.com";
   jest
     .spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({}, { status: 401 }));

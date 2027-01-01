@@ -31,10 +31,6 @@ const options: MiniflareOptions = {
             type: "text",
             value: process.env.GOOGLE_CLIENT_SECRET ?? "",
           },
-          GOOGLE_NATIVE_CLIENT_IDS: {
-            type: "text",
-            value: process.env.GOOGLE_NATIVE_CLIENT_IDS ?? "",
-          },
           APPLE_SERVICES_ID: {
             type: "text",
             value: process.env.APPLE_SERVICES_ID ?? "",

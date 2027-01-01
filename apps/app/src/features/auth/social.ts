@@ -6,7 +6,6 @@ import { auth } from "@/lib/auth";
 
 declare const location: { href: string; replace(url: string): void };
 const webClientId = () => process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
-const iosClientId = () => process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
 
 export function useSocialProviders() {
   const [apple, setApple] = useState(false);
@@ -22,8 +21,7 @@ export function useSocialProviders() {
       Platform.OS === "ios"
         ? apple
         : process.env.EXPO_PUBLIC_APPLE_BROWSER_ENABLED === "true",
-    google:
-      !!webClientId() && (Platform.OS !== "ios" || (!!iosClientId() && apple)),
+    google: !!webClientId() && (Platform.OS !== "ios" || apple),
   };
 }
 
@@ -33,10 +31,7 @@ export async function authenticateSocial(
   path: string,
 ) {
   const submit = mode === "link" ? auth!.linkSocial : auth!.signIn.social;
-  if (
-    Platform.OS === "web" ||
-    (Platform.OS === "android" && provider === "apple")
-  ) {
+  if (provider === "google" || Platform.OS !== "ios") {
     // A private link can carry a deletion proof in its fragment.
     const callbackURL =
       Platform.OS !== "web"
@@ -59,12 +54,11 @@ export async function authenticateSocial(
     )
       throw new Error();
     // Expo finishes the browser session before returning. Recheck even on dismissal.
-    if (Platform.OS === "android") return true;
+    if (Platform.OS !== "web") return true;
     location.replace(data.url);
     return false;
   }
-  const idToken =
-    provider === "apple" ? await appleProof(mode) : await googleProof();
+  const idToken = await appleProof(mode);
   if (!idToken) return false;
   const { data } = await submit({ provider, idToken });
   if (data?.redirect !== false) throw new Error();
@@ -98,19 +92,4 @@ async function appleProof(mode: "link" | "sign-in") {
       },
     },
   };
-}
-
-async function googleProof() {
-  // Load Nitro only on demand so email still works in Expo Go.
-  const { GoogleOneTapSignIn } =
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    require("react-native-nitro-google-signin") as typeof import("react-native-nitro-google-signin");
-  GoogleOneTapSignIn.configure({
-    webClientId: webClientId()!,
-    iosClientId: iosClientId(),
-  });
-  const result = await GoogleOneTapSignIn.presentExplicitSignIn();
-  if (result.type === "cancelled") return;
-  if (result.type !== "success" || !result.data?.idToken) throw new Error();
-  return { token: result.data.idToken };
 }
