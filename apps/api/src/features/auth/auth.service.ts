@@ -125,6 +125,18 @@ export class Auth extends Context.Service<
           .map((id) => id.trim())
           .filter(Boolean),
       ]);
+      const servicesId = yield* Config.String("APPLE_SERVICES_ID").pipe(
+        Config.withDefault(""),
+      );
+      const teamId = yield* Config.String("APPLE_TEAM_ID").pipe(
+        Config.withDefault(""),
+      );
+      const keyId = yield* Config.String("APPLE_KEY_ID").pipe(
+        Config.withDefault(""),
+      );
+      const privateKey = yield* Config.Redacted("APPLE_PRIVATE_KEY").pipe(
+        Config.withDefault(Redacted.make("")),
+      );
       const create = Effect.fnUntraced(function* (origins: readonly string[]) {
         const connection = yield* db.raw;
         const sender = yield* mail.raw;
@@ -160,6 +172,13 @@ export class Auth extends Context.Service<
           },
           new URL(baseURL).origin,
           origins[0],
+          servicesId &&
+            servicesId !== bundle &&
+            teamId &&
+            keyId &&
+            Redacted.value(privateKey)
+            ? { servicesId, teamId, keyId, privateKey }
+            : undefined,
         );
         const store = drizzle(connection);
         const auth = betterAuth({
@@ -419,7 +438,10 @@ export class Auth extends Context.Service<
               [401, 409].includes(response.status)
             )
               return Response.json({ code: "LINK_FAILED" }, { status: 401 });
-            if (path === "/api/auth/callback/google") {
+            if (
+              path === "/api/auth/callback/google" ||
+              path === "/api/auth/callback/apple"
+            ) {
               const methods = `${origins[0] ?? new URL(baseURL).origin}/sign-in-methods`;
               if (
                 response.headers

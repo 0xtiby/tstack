@@ -18,7 +18,10 @@ export function useSocialProviders() {
       void Apple.isAvailableAsync().then(setApple, () => setApple(false));
   }, []);
   return {
-    apple,
+    apple:
+      Platform.OS === "ios"
+        ? apple
+        : process.env.EXPO_PUBLIC_APPLE_BROWSER_ENABLED === "true",
     google:
       !!webClientId() && (Platform.OS !== "ios" || (!!iosClientId() && apple)),
   };
@@ -27,14 +30,20 @@ export function useSocialProviders() {
 export async function authenticateSocial(
   provider: "apple" | "google",
   mode: "link" | "sign-in",
+  path: string,
 ) {
   const submit = mode === "link" ? auth!.linkSocial : auth!.signIn.social;
-  if (provider === "google" && Platform.OS === "web") {
+  if (
+    Platform.OS === "web" ||
+    (Platform.OS === "android" && provider === "apple")
+  ) {
     // A private link can carry a deletion proof in its fragment.
     const callbackURL =
-      mode === "link"
-        ? new URL("/sign-in-methods", location.href).href
-        : location.href.split("#")[0]!;
+      Platform.OS !== "web"
+        ? path
+        : mode === "link"
+          ? new URL(path, location.href).href
+          : location.href.split("#")[0]!;
     const { data } = await submit({
       provider,
       callbackURL,
@@ -43,9 +52,14 @@ export async function authenticateSocial(
     if (
       !data?.redirect ||
       !data.url ||
-      new URL(data.url).origin !== "https://accounts.google.com"
+      new URL(data.url).origin !==
+        (provider === "google"
+          ? "https://accounts.google.com"
+          : "https://appleid.apple.com")
     )
       throw new Error();
+    // Expo finishes the browser session before returning. Recheck even on dismissal.
+    if (Platform.OS === "android") return true;
     location.replace(data.url);
     return false;
   }

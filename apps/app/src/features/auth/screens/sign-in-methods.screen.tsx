@@ -43,7 +43,10 @@ export function SignInMethodsScreen() {
       if (id) {
         const result = await auth!.unlinkAccount({ accountId: id });
         if (!result.data?.status) throw new Error();
-      } else if (!(await authenticateSocial(provider, "link"))) return;
+      } else if (
+        !(await authenticateSocial(provider, "link", "/sign-in-methods"))
+      )
+        return;
       await Promise.all([
         methods.refetch(),
         client.invalidateQueries({ queryKey: ["session"] }),

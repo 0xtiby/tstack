@@ -7,11 +7,99 @@ import {
   getSessionFromCtx,
 } from "better-auth/api";
 import { generateRandomString } from "better-auth/crypto";
+import { verifyProviderIdToken, type OAuthProvider } from "better-auth/oauth2";
 import { emailOTP, type EmailOTPOptions } from "better-auth/plugins/email-otp";
 import { jwt } from "better-auth/plugins/jwt";
+import { apple } from "better-auth/social-providers";
+import { getAuthStateVerificationIdentifier } from "better-auth";
+import * as Redacted from "effect/Redacted";
 import product from "../../../../../package.json" with { type: "json" };
 
 const day = 24 * 60 * 60;
+const appOrigin = `${product.scheme}://`;
+
+function isAppReturn(url: string) {
+  return (
+    url.startsWith(appOrigin) &&
+    /^\/(account|sessions|change-email|delete-account|device|consent|sign-in-methods)?$/.test(
+      url.slice(appOrigin.length),
+    )
+  );
+}
+
+type AppleWeb = {
+  servicesId: string;
+  keyId: string;
+  teamId: string;
+  privateKey: Redacted.Redacted<string>;
+};
+
+async function browserApple(
+  config: AppleWeb,
+  native: OAuthProvider,
+): Promise<OAuthProvider> {
+  const { servicesId, keyId, teamId, privateKey } = config;
+  const iat = Math.floor(Date.now() / 1000);
+  const encodeBase64Url = (bytes: Uint8Array) =>
+    btoa(String.fromCharCode(...bytes))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, "");
+  const encode = (value: object) =>
+    encodeBase64Url(new TextEncoder().encode(JSON.stringify(value)));
+  const data = `${encode({ alg: "ES256", kid: keyId })}.${encode({
+    iss: teamId,
+    sub: servicesId,
+    aud: "https://appleid.apple.com",
+    iat,
+    exp: iat + 300,
+  })}`;
+  const pem = Redacted.value(privateKey).replace(
+    /-----(BEGIN|END) PRIVATE KEY-----|\s/g,
+    "",
+  );
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    Uint8Array.from(atob(pem), (c) => c.charCodeAt(0)),
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    key,
+    new TextEncoder().encode(data),
+  );
+  const browser = apple({
+    clientId: servicesId,
+    clientSecret: `${data}.${encodeBase64Url(new Uint8Array(signature))}`,
+  });
+  return {
+    ...native,
+    requiresIdTokenNonce: true,
+    async createAuthorizationURL(input) {
+      const url = await browser.createAuthorizationURL(input);
+      if (input.idTokenNonce) url.searchParams.set("nonce", input.idTokenNonce);
+      return url;
+    },
+    validateAuthorizationCode: browser.validateAuthorizationCode,
+    async getUserInfo(tokens) {
+      // Apple's default mapper only decodes the exchanged token. Verify it before
+      // sharing the native subject lookup and single-use nonce check.
+      if (
+        !tokens.idToken ||
+        !tokens.expectedIdTokenNonce ||
+        !(await verifyProviderIdToken(
+          browser,
+          tokens.idToken,
+          tokens.expectedIdTokenNonce,
+        ))
+      )
+        return null;
+      return native.getUserInfo(tokens);
+    },
+  };
+}
 
 export function requirePasswordComplexity(password: string) {
   if (
@@ -27,6 +115,7 @@ export const authOptions = (
   sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"],
   origin = "http://localhost",
   web = origin,
+  appleWeb?: AppleWeb,
 ) => ({
   appName: product.displayName,
   logger: { disabled: true },
@@ -59,18 +148,72 @@ export const authOptions = (
       if (ctx.path === "/link-social") {
         const current = await getAuthoritativeSessionFromCtx(ctx);
         if (!current?.user.emailVerified) throw new APIError("UNAUTHORIZED");
+      }
+      const appleRequest = social && ctx.body?.provider === "apple";
+      if (appleRequest && ctx.body.idToken) {
         if (
-          ctx.body.provider === "apple" &&
           Object.keys(ctx.body).some(
             (key) => key !== "provider" && key !== "idToken",
           )
         )
           throw new APIError("BAD_REQUEST");
-      }
-      if (social && ctx.body?.provider === "apple") {
         const proof = ctx.body.idToken;
         if (!proof?.nonce || proof.accessToken || proof.refreshToken)
           throw new APIError("UNAUTHORIZED");
+      } else if (
+        appleRequest ||
+        ctx.path === "/expo-authorization-proxy" ||
+        (ctx.path === "/callback/:id" && ctx.params?.id === "apple")
+      ) {
+        const native = ctx.context.socialProviders.find(
+          (provider) => provider.id === "apple",
+        );
+        if (!appleWeb || !native) throw new APIError("NOT_FOUND");
+        if (appleRequest) {
+          const target = ctx.body.callbackURL;
+          const source = ctx.headers?.get("origin");
+          if (
+            typeof target !== "string" ||
+            (ctx.path === "/link-social" &&
+              target !== `${source}/sign-in-methods`) ||
+            !(
+              (source === web && URL.parse(target)?.origin === web) ||
+              (source === appOrigin && isAppReturn(target))
+            ) ||
+            ctx.body.errorCallbackURL !== ctx.body.callbackURL ||
+            Object.keys(ctx.body).some(
+              (key) =>
+                !["provider", "callbackURL", "errorCallbackURL"].includes(key),
+            )
+          )
+            throw new APIError("FORBIDDEN");
+        }
+        const browser = await browserApple(appleWeb, native);
+        if (ctx.path === "/expo-authorization-proxy") {
+          // Only the initiating app can hand off to a separate browser. Never
+          // let the proxy mint a new state cookie for a Web sign-in.
+          const url = URL.parse(ctx.query?.authorizationURL);
+          const state = url?.searchParams.get("state");
+          if (!url || !state || ctx.query?.oauthState)
+            throw new APIError("FORBIDDEN");
+          const record =
+            await ctx.context.internalAdapter.findVerificationValue(
+              getAuthStateVerificationIdentifier(state),
+            );
+          if (!record || record.expiresAt.getTime() <= Date.now())
+            throw new APIError("FORBIDDEN");
+          const issued = JSON.parse(record.value);
+          if (!isAppReturn(issued.callbackURL) || !issued.idTokenNonce)
+            throw new APIError("FORBIDDEN");
+          const expected = await browser.createAuthorizationURL({
+            state,
+            codeVerifier: issued.codeVerifier,
+            idTokenNonce: issued.idTokenNonce,
+            redirectURI: `${ctx.context.baseURL}/callback/apple`,
+          });
+          if (expected.href !== url.href) throw new APIError("FORBIDDEN");
+        }
+        ctx.context.socialProviders = [browser];
       }
       if (social && ctx.body.provider === "google") {
         // Native clients submit a proof directly. Only Web may start a redirect.

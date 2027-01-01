@@ -24,6 +24,7 @@ if (port) {
     "POST /api/api/auth/delete-user",
     "POST /api/api/auth/sign-up/email",
     "POST /api/api/auth/sign-in/email",
+    "POST /api/api/auth/sign-in/social",
     "POST /api/api/auth/change-password",
     "POST /api/api/auth/email-otp/request-password-reset",
     "POST /api/api/auth/email-otp/reset-password",

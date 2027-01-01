@@ -29,6 +29,12 @@ Regenerate ignored `ios/` and `android/` projects with `pnpm --filter @tstack/ap
 2. Set `EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED=true` before prebuild and when starting Metro. Regenerate the iOS project and rebuild the app after changing this flag. Use your own build, since Expo Go has a different bundle ID.
 3. Open `/account` while signed out. On supported iPhones, **Continue with Apple** appears before email. Cancel and check that you can still use a code or password. Retry with Apple and check that the account screen opens.
 
+## Sign in with Apple in a browser
+
+1. Complete the [API browser setup](../api/README.md#apple-browser-sign-in), then set `EXPO_PUBLIC_APPLE_BROWSER_ENABLED=true` and rebuild. Leave it unset to hide the browser option.
+2. Rebuild the Android app with the project scheme and `expo-web-browser`. Expo Go cannot handle the app-specific return URL.
+3. Use Hide My Email on iOS, change the profile name and sign out. Open `/sessions` on Android and then Web. Choose **Continue with Apple** with the same Apple account. Check the original sessions and profile name. Cancel a second attempt and check that email still works.
+
 ## Test on a phone with Expo Go
 
 Use [Expo Go for SDK 58](https://expo.dev/go?sdkVersion=58) on a phone and a workstation on the same trusted Wi-Fi network. Follow steps 1–3 above. Expo Go needs no native build or app identifiers.

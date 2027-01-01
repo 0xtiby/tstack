@@ -35,6 +35,19 @@ const options: MiniflareOptions = {
             type: "text",
             value: process.env.GOOGLE_NATIVE_CLIENT_IDS ?? "",
           },
+          APPLE_SERVICES_ID: {
+            type: "text",
+            value: process.env.APPLE_SERVICES_ID ?? "",
+          },
+          APPLE_TEAM_ID: {
+            type: "text",
+            value: process.env.APPLE_TEAM_ID ?? "",
+          },
+          APPLE_KEY_ID: { type: "text", value: process.env.APPLE_KEY_ID ?? "" },
+          APPLE_PRIVATE_KEY: {
+            type: "text",
+            value: process.env.APPLE_PRIVATE_KEY ?? "",
+          },
           CORS_ALLOWED_ORIGINS: {
             type: "text",
             value: process.env.CORS_ALLOWED_ORIGINS ?? "[]",

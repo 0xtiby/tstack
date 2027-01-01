@@ -25,6 +25,9 @@ export const authHandlers = (
     HttpRouter.add("GET", "/api/auth/list-accounts", handle),
     HttpRouter.add("POST", "/api/auth/link-social", handle),
     HttpRouter.add("POST", "/api/auth/unlink-account", handle),
+    HttpRouter.add("GET", "/api/auth/expo-authorization-proxy", handle),
+    HttpRouter.add("POST", "/api/auth/callback/apple", handle),
+    HttpRouter.add("GET", "/api/auth/callback/apple", handle),
     HttpRouter.add(
       "POST",
       "/api/auth/email-otp/request-password-reset",

@@ -1,4 +1,5 @@
 import * as Apple from "expo-apple-authentication";
+import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Screen } from "@/components/screen";
@@ -22,6 +23,7 @@ declare const history: {
 };
 
 export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
+  const pathname = usePathname();
   const [recover, setRecover] = useState(false);
   const [register, setRegister] = useState(false);
   const [withPassword, setWithPassword] = useState(false);
@@ -35,10 +37,10 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
     null,
   );
   const busy = pending !== null;
-  const googleWeb = google && Platform.OS === "web";
+  const socialWeb = (google || appleAvailable) && Platform.OS === "web";
   const [error, setError] = useState(() =>
-    googleWeb && new URLSearchParams(location.search).has("error")
-      ? t.auth.googleFailed
+    socialWeb && new URLSearchParams(location.search).has("error")
+      ? t.auth.socialFailed
       : "",
   );
 
@@ -47,7 +49,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
     setPending(provider);
     setError("");
     try {
-      if (await authenticateSocial(provider, "sign-in")) onSuccess();
+      if (await authenticateSocial(provider, "sign-in", pathname)) onSuccess();
     } catch {
       setError(provider === "apple" ? t.auth.appleFailed : t.auth.googleFailed);
     } finally {
@@ -56,12 +58,12 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
   }
 
   useEffect(() => {
-    if (!googleWeb) return;
+    if (!socialWeb) return;
     // Remove provider errors without re-encoding the signed consent query.
     const original = location.href.replace(/[?&]error=[^#]*$/, "");
     if (original !== location.href)
       history.replaceState(history.state, "", original);
-  }, [googleWeb]);
+  }, [socialWeb]);
 
   function clearPassword() {
     setPassword("");
@@ -129,6 +131,18 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         onBack={() => setRecover(false)}
       />
     );
+  const browserApple = appleAvailable && (
+    <Pressable
+      role="button"
+      disabled={busy}
+      onPress={() => void signInWith("apple")}
+      className="mb-3 min-h-12 items-center justify-center rounded-xl bg-black px-5 py-3 hover:bg-slate-800 active:bg-slate-900 focus-visible:ring-2 focus-visible:ring-indigo-400"
+    >
+      <Text className="text-base font-semibold text-white">
+        {pending === "apple" ? t.auth.busy : t.auth.apple}
+      </Text>
+    </Pressable>
+  );
   return (
     <Screen
       title={sent ? t.auth.verify : register ? t.auth.register : t.auth.signIn}
@@ -144,7 +158,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
         </View>
       ) : (
         <View>
-          {appleAvailable && (
+          {Platform.OS === "ios" && appleAvailable && (
             <Apple.AppleAuthenticationButton
               testID="apple-sign-in"
               buttonType={Apple.AppleAuthenticationButtonType.CONTINUE}
@@ -167,6 +181,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
               </Text>
             </Pressable>
           )}
+          {Platform.OS === "web" && browserApple}
           <Text className="mb-2 mt-2 font-medium text-slate-700">
             {t.auth.email}
           </Text>
@@ -250,6 +265,7 @@ export function SignInScreen({ onSuccess }: { onSuccess: () => void }) {
               {withPassword ? t.auth.useCode : t.auth.usePassword}
             </Text>
           </Pressable>
+          {Platform.OS === "android" && browserApple}
         </View>
       )}
       {!!error && (

@@ -1,7 +1,10 @@
 import { fireEvent, renderRouter } from "expo-router/testing-library";
 import * as Apple from "expo-apple-authentication";
+import { Platform } from "react-native";
 
 beforeEach(() => {
+  delete process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  delete process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.test";
   process.env.EXPO_PUBLIC_APPLE_SIGN_IN_ENABLED = "true";
   jest
@@ -58,4 +61,36 @@ test("Apple cancellation and missing proof leave email available; retry resumes 
     provider: "apple",
     idToken: { token: "fixture", nonce },
   });
+});
+
+test("Android offers Apple after email and resumes the private screen only with a session", async () => {
+  jest.replaceProperty(Platform, "OS", "android");
+  process.env.EXPO_PUBLIC_APPLE_BROWSER_ENABLED = "true";
+  const app = await renderRouter("./src/app", { initialUrl: "/account" });
+  const button = await app.findByText("Continue with Apple");
+  expect(app.getAllByText(/^Continue with/)).toEqual([
+    app.getByText("Continue with email code"),
+    button,
+  ]);
+  const { auth } =
+    jest.requireActual<typeof import("@/lib/auth")>("@/lib/auth");
+  const social = jest.mocked(auth!.signIn.social);
+  const redirect = {
+    data: { redirect: true, url: "https://appleid.apple.com/auth/authorize" },
+    error: null,
+  };
+  social.mockResolvedValueOnce(redirect).mockResolvedValueOnce(redirect);
+  jest
+    .mocked(auth!.getSession)
+    .mockResolvedValueOnce({ data: null, error: null });
+  await fireEvent.press(button);
+  expect(app.getByLabelText("Email address")).toBeEnabled();
+  expect(social).toHaveBeenCalledWith({
+    provider: "apple",
+    callbackURL: "/account",
+    errorCallbackURL: "/account",
+  });
+  await fireEvent.press(button);
+  expect(await app.findByText("alias@privaterelay.appleid.com")).toBeVisible();
+  expect(app.getPathname()).toBe("/account");
 });
