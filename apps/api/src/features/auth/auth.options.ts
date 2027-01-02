@@ -220,13 +220,25 @@ export const authOptions = (
           // Bind the provider to server-issued state for both sign-in and linking.
           ctx.body.additionalData = { providerId: id };
         } else {
-          if (!state || ctx.query?.oauthState) throw new APIError("FORBIDDEN");
+          if (ctx.query?.oauthState || (proxy && !state))
+            throw new APIError("FORBIDDEN");
+          if (!state) throw ctx.redirect(`${web}/account?error=sign_in_failed`);
           const record =
             await ctx.context.internalAdapter.findVerificationValue(
               getAuthStateVerificationIdentifier(state),
             );
-          if (!record || record.expiresAt.getTime() <= Date.now())
-            throw new APIError("FORBIDDEN");
+          if (!record || record.expiresAt.getTime() <= Date.now()) {
+            if (proxy) throw new APIError("FORBIDDEN");
+            const fallback =
+              await ctx.context.internalAdapter.consumeVerificationValue(
+                `mobile-return:${ctx.params?.id}:${state}`,
+              );
+            const target =
+              fallback && isAppReturn(fallback.value)
+                ? `${fallback.value}&error=sign_in_failed`
+                : `${web}/account?error=sign_in_failed`;
+            throw ctx.redirect(target);
+          }
           issued = JSON.parse(record.value);
           id = issued.providerId;
           if (
@@ -277,6 +289,13 @@ export const authOptions = (
             redirectURI: `${ctx.context.baseURL}/callback/${id}`,
           });
           if (expected.href !== url.href) throw new APIError("FORBIDDEN");
+          // Expo needs the original attempt even after OAuth state cleanup.
+          // Keep only the validated failure destination, never an authorization grant.
+          await ctx.context.internalAdapter.createVerificationValue({
+            identifier: `mobile-return:${id}:${state}`,
+            value: issued.callbackURL,
+            expiresAt: new Date(Date.now() + 60 * 60_000),
+          });
         }
       }
       if (ctx.path === "/device/code") {
@@ -364,6 +383,9 @@ export const authOptions = (
       // The browser owns only the OAuth state cookie, never the app session.
       ctx.context.responseHeaders?.delete("set-cookie");
       expireCookie(ctx, ctx.context.createAuthCookie("state"));
+      await ctx.context.internalAdapter.deleteVerificationByIdentifier(
+        `mobile-return:${ctx.params?.id}:${ctx.query?.state}`,
+      );
       const session = ctx.context.newSession;
       if (!session || state.link) return;
       const challenge = state.serverContext?.mobileChallenge;

@@ -19,6 +19,7 @@ import {
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
+import { getAuthStateVerificationIdentifier } from "better-auth";
 import { accountGetCurrent, configureSdk } from "@tstack/sdk";
 import { Miniflare } from "miniflare";
 import product from "../../../package.json" with { type: "json" };
@@ -304,6 +305,97 @@ test("email sign-in on the bundled Worker", async (t) => {
   assert.equal(unavailable.status, 500);
   assert.equal(await unavailable.text(), "");
   const db = await migrateLocal(worker);
+  await t.test(
+    "timed-out provider returns cannot create a session or choose a redirect",
+    async () => {
+      for (const mobile of [false, true]) {
+        const callbackURL = mobile
+          ? `${product.scheme}:///sessions?attempt=${randomUUID()}`
+          : "http://localhost/consent?scope=read";
+        const provider = mobile ? "apple" : "google";
+        const start = await worker.dispatchFetch(
+          "http://localhost/api/auth/sign-in/social",
+          {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "cf-connecting-ip": "192.0.2.49",
+              ...(mobile
+                ? {
+                    "expo-origin": `${product.scheme}://`,
+                    "x-mobile-verifier": randomUUID(),
+                  }
+                : { origin: "http://localhost" }),
+            },
+            body: JSON.stringify({
+              provider,
+              callbackURL,
+              errorCallbackURL: callbackURL,
+              ...(mobile && { disableRedirect: true }),
+            }),
+          },
+        );
+        assert.equal(start.status, 200);
+        const { url } = (await start.json()) as { url: string };
+        const state = new URL(url).searchParams.get("state")!;
+        const proxy = `http://localhost/api/auth/expo-authorization-proxy?${new URLSearchParams({ authorizationURL: url })}`;
+        if (mobile)
+          assert.equal(
+            (
+              await worker.dispatchFetch(proxy, { redirect: "manual" })
+            ).headers.get("location"),
+            url,
+          );
+        await db
+          .prepare(
+            mobile
+              ? "DELETE FROM verification WHERE identifier = ?"
+              : "UPDATE verification SET expires_at = 1 WHERE identifier = ?",
+          )
+          .bind(getAuthStateVerificationIdentifier(state))
+          .run();
+        const params = new URLSearchParams({
+          state,
+          code: "private",
+          redirect_uri: "https://other.example/",
+        });
+        const callback = `http://localhost/api/auth/callback/${provider}`;
+        const result = mobile
+          ? await worker.dispatchFetch(callback, {
+              method: "POST",
+              headers: {
+                origin: "https://appleid.apple.com",
+                "content-type": "application/x-www-form-urlencoded",
+              },
+              body: params.toString(),
+              redirect: "manual",
+            })
+          : await worker.dispatchFetch(`${callback}?${params}`, {
+              redirect: "manual",
+            });
+        assert.equal(result.status, 302, provider);
+        assert.equal(
+          result.headers.get("location"),
+          mobile
+            ? `${callbackURL}&error=sign_in_failed`
+            : "http://localhost/account?error=sign_in_failed",
+        );
+        assert.ok(!result.headers.has("set-cookie"));
+        const replay = await worker.dispatchFetch(`${callback}?${params}`, {
+          redirect: "manual",
+        });
+        assert.equal(
+          replay.headers.get("location"),
+          "http://localhost/account?error=sign_in_failed",
+        );
+        assert.equal(await db.prepare("SELECT id FROM session").first(), null);
+        assert.equal(
+          (await worker.dispatchFetch(proxy, { redirect: "manual" })).status,
+          403,
+        );
+      }
+    },
+  );
   await t.test(
     "Web Google cannot use the Expo proxy and cancellation issues no session",
     async () => {
