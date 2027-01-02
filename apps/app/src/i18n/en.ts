@@ -2,6 +2,24 @@ import product from "../../../../package.json";
 
 export const t = {
   brand: product.displayName,
+  methods: {
+    title: "Sign-in methods",
+    apple: "Apple",
+    google: "Google",
+    code: "Email code",
+    identity: (date: string, suffix: string) => `${date} · ${suffix}`,
+    linked: "Linked",
+    available: "Available",
+    link: "Link",
+    unlink: "Unlink",
+    loading: "Checking sign-in methods…",
+    failed: "Couldn’t load your sign-in methods.",
+    linkFailed:
+      "Couldn’t link this account. Use the same verified email address and try again.",
+    unlinkFailed:
+      "Couldn’t unlink this account. Keep a password or another enabled sign-in provider, then sign in again and retry.",
+    last: "Before unlinking your last account, set a password or link another account. Email codes alone don’t count.",
+  },
   deletion: {
     title: "Delete account",
     warning: (email: string) =>
@@ -41,6 +59,8 @@ export const t = {
     restart: "Start a new connection from your client and try again.",
   },
   auth: {
+    google: "Continue with Google",
+    googleFailed: "Google sign-in didn’t finish. Try again or use email.",
     loading: "Checking your session…",
     offline: "Can’t reach your account",
     retry: "Try again",
@@ -48,6 +68,7 @@ export const t = {
     security: "Security",
     accountSettings: "Account",
     profile: "Profile",
+    googlePhoto: "Google profile photo",
     name: "Name (optional)",
     save: "Save changes",
     saved: "Name saved.",
@@ -114,6 +135,9 @@ export const t = {
     expired: "That code expired. Request a new one.",
     locked: "Too many attempts. Request a new code.",
     limited: "Too many requests. Try again later.",
+    apple: "Continue with Apple",
+    socialFailed: "Sign-in didn’t finish. Try again or use your email.",
+    appleFailed: "Couldn’t sign in with Apple. Try again or use your email.",
     failed: "Couldn’t connect. Please try again.",
   },
   sessions: {

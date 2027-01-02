@@ -10,20 +10,40 @@ import {
   verificationEmail,
 } from "@tstack/emails";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
+import { APIError, getOAuthState } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { createInsufficientScopeError } from "better-auth/oauth2";
+import { customSession } from "better-auth/plugins/custom-session";
+import { and, desc, eq, exists, inArray, ne, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Schema from "effect/Schema";
 import product from "../../../../../package.json" with { type: "json" };
 import { authOptions } from "./auth.options.ts";
 import * as schema from "./generated/schema.ts";
 
 export type Principal = { id: string; email: string };
 export type McpScope = "read" | "write";
+
+// Only display metadata from an existing link, never proof of identity.
+const decodeGooglePhoto = Schema.decodeUnknownOption(
+  Schema.StringFromBase64Url.pipe(
+    Schema.decodeTo(
+      Schema.fromJsonString(
+        Schema.Struct({
+          picture: Schema.String.check(
+            Schema.isPattern(/^https:\/\/lh\d+\.googleusercontent\.com\//i),
+          ),
+        }),
+      ),
+    ),
+  ),
+);
 
 function validLifetime(issued?: number, expires?: number) {
   return (
@@ -85,6 +105,28 @@ export class Auth extends Context.Service<
       const from = yield* Config.String("EMAIL_FROM").pipe(
         Config.withDefault(""),
       );
+      const bundle = yield* Config.String("IOS_BUNDLE_IDENTIFIER").pipe(
+        Config.withDefault(""),
+        Config.map((value) => value.trim()),
+      );
+      const googleId = yield* Config.String("GOOGLE_CLIENT_ID").pipe(
+        Config.withDefault(""),
+      );
+      const googleSecret = yield* Config.Redacted("GOOGLE_CLIENT_SECRET").pipe(
+        Config.withDefault(Redacted.make("")),
+      );
+      const servicesId = yield* Config.String("APPLE_SERVICES_ID").pipe(
+        Config.withDefault(""),
+      );
+      const teamId = yield* Config.String("APPLE_TEAM_ID").pipe(
+        Config.withDefault(""),
+      );
+      const keyId = yield* Config.String("APPLE_KEY_ID").pipe(
+        Config.withDefault(""),
+      );
+      const privateKey = yield* Config.Redacted("APPLE_PRIVATE_KEY").pipe(
+        Config.withDefault(Redacted.make("")),
+      );
       const create = Effect.fnUntraced(function* (origins: readonly string[]) {
         const connection = yield* db.raw;
         const sender = yield* mail.raw;
@@ -120,11 +162,169 @@ export class Auth extends Context.Service<
           },
           new URL(baseURL).origin,
           origins[0],
+          servicesId &&
+            servicesId !== bundle &&
+            teamId &&
+            keyId &&
+            Redacted.value(privateKey)
+            ? { servicesId, teamId, keyId, privateKey }
+            : undefined,
         );
         const store = drizzle(connection);
         const auth = betterAuth({
           ...options,
+          databaseHooks: {
+            session: {
+              create: {
+                async before(session, context) {
+                  if (
+                    context?.path !== "/callback/:id" ||
+                    !(await getOAuthState())?.serverContext?.mobileChallenge
+                  )
+                    return;
+                  // A lost browser return must not leave a full-length device session.
+                  return {
+                    data: {
+                      ...session,
+                      expiresAt: new Date(Date.now() + 60_000),
+                    },
+                  };
+                },
+              },
+            },
+            account: {
+              delete: {
+                async before(target, context) {
+                  if (context?.path !== "/unlink-account") return;
+                  // Better Auth checks ownership and freshness, but two requests can
+                  // both pass its account count check. Recheck in the delete itself.
+                  const { account } = schema;
+                  const enabled = context.context.socialProviders.map(
+                    (p) => p.id,
+                  );
+                  const other = store
+                    .select({ id: account.id })
+                    .from(account)
+                    .where(
+                      and(
+                        eq(account.userId, target.userId),
+                        ne(account.id, target.id),
+                        or(
+                          inArray(account.providerId, enabled),
+                          and(
+                            eq(account.providerId, "credential"),
+                            ne(account.password, ""),
+                          ),
+                        ),
+                      ),
+                    );
+                  const removed = await store
+                    .delete(account)
+                    .where(
+                      and(
+                        eq(account.id, target.id),
+                        eq(account.userId, target.userId),
+                        ne(account.providerId, "credential"),
+                        exists(other),
+                      ),
+                    )
+                    .returning({ id: account.id })
+                    .get();
+                  if (!removed) throw new APIError("BAD_REQUEST");
+                  return false;
+                },
+              },
+            },
+          },
+          socialProviders: {
+            apple: {
+              enabled: !!bundle,
+              clientId: bundle,
+              async mapProfileToUser(profile) {
+                // Better Auth has verified the signed nonce. Claim it once across Workers
+                // for longer than Apple's one-hour token age plus clock tolerance.
+                if (!("nonce" in profile) || typeof profile.nonce !== "string")
+                  throw new APIError("UNAUTHORIZED");
+                const { internalAdapter } = await auth.$context;
+                const reserved = await internalAdapter.reserveVerificationValue(
+                  {
+                    identifier: `apple:${profile.nonce}`,
+                    value: "used",
+                    expiresAt: new Date(Date.now() + 65 * 60_000),
+                  },
+                );
+                if (!reserved) throw new APIError("UNAUTHORIZED");
+                if (profile.email) {
+                  if (
+                    profile.email_verified !== true &&
+                    profile.email_verified !== "true"
+                  )
+                    throw new APIError("UNAUTHORIZED");
+                  return {};
+                }
+                // Better Auth requires an address even when Apple only repeats the subject.
+                const { account, user } = schema;
+                const owner = await store
+                  .select({ email: user.email })
+                  .from(account)
+                  .innerJoin(user, eq(user.id, account.userId))
+                  .where(
+                    and(
+                      eq(account.providerId, "apple"),
+                      eq(account.accountId, profile.sub),
+                      eq(user.emailVerified, true),
+                    ),
+                  )
+                  .get();
+                if (!owner) throw new APIError("UNAUTHORIZED");
+                return { email: owner.email, emailVerified: false };
+              },
+            },
+            google: {
+              enabled: !!googleId && !!Redacted.value(googleSecret),
+              clientId: googleId,
+              clientSecret: Redacted.value(googleSecret),
+              includeGrantedScopes: false,
+              mapProfileToUser(profile) {
+                if (
+                  profile.aud !== googleId ||
+                  (profile.azp !== undefined && profile.azp !== googleId) ||
+                  profile.email_verified !== true
+                )
+                  throw new APIError("UNAUTHORIZED");
+                // The session derives the photo from the live link only.
+                return { image: undefined };
+              },
+            },
+          },
           user: {
+            async validateUserInfo({ user, source }, context) {
+              if (source.method !== "oauth" || source.action === "sign-in")
+                return;
+              const email = user.email?.toLowerCase();
+              const link = (await getOAuthState())?.link;
+              if (link) {
+                // The session can outlive the address recorded when OAuth began.
+                const current =
+                  await context.context.internalAdapter.findUserById(
+                    link.userId,
+                  );
+                if (
+                  !current?.emailVerified ||
+                  current.email.toLowerCase() !== link.email.toLowerCase()
+                )
+                  return { error: "link_failed" };
+              }
+              // Google may have verified an external mailbox only at registration.
+              // Require an explicit link from a verified local account in that case.
+              if (
+                source.oauth?.providerId === "google" &&
+                !link &&
+                !email?.endsWith("@gmail.com") &&
+                !source.oauth.profile?.hd
+              )
+                return { error: "sign_in_failed" };
+            },
             deleteUser: {
               enabled: true,
               deleteTokenExpiresIn: 24 * 60 * 60,
@@ -138,7 +338,30 @@ export class Auth extends Context.Service<
               },
             },
           },
-          plugins: [...options.plugins, expo()],
+          plugins: [
+            ...options.plugins,
+            // Keep the authorization proxy and origin handling, but never copy cookies into deep links.
+            { ...expo(), hooks: undefined },
+            customSession(async ({ session, user }, context) => {
+              // Internal authorization checks don't need a display image.
+              if (!context.request) return { session, user };
+              const { account } = schema;
+              const google = await store
+                .select({ token: account.idToken })
+                .from(account)
+                .where(
+                  and(
+                    eq(account.userId, user.id),
+                    eq(account.providerId, "google"),
+                  ),
+                )
+                .orderBy(desc(account.createdAt), account.id)
+                .get();
+              const photo = decodeGooglePhoto(google?.token?.split(".")[1]);
+              const image = Option.isSome(photo) ? photo.value.picture : null;
+              return { session, user: { ...user, image } };
+            }),
+          ],
           baseURL,
           secret: Redacted.value(secret),
           trustedOrigins: [...origins, `${product.scheme}://`],
@@ -233,6 +456,18 @@ export class Auth extends Context.Service<
           if (!provider) return new Response(null, { status: 503 });
           return yield* Effect.tryPromise(async () => {
             const path = new URL(request.url).pathname;
+            // Apple's cross-site POST only redirects. The subsequent GET
+            // needs the browser's signed state cookie to complete sign-in.
+            if (
+              path === "/api/auth/callback/apple" &&
+              request.method === "POST" &&
+              request.headers.get("content-type")?.split(";")[0] ===
+                "application/x-www-form-urlencoded"
+            ) {
+              const headers = new Headers(request.headers);
+              headers.delete("cookie");
+              request = new Request(request, { headers });
+            }
             if (path === "/api/auth/device/code") {
               // The provider seeds the deployment-specific resource during initialization.
               await provider.auth.$context;
@@ -253,6 +488,34 @@ export class Auth extends Context.Service<
                 ?.startsWith("application/x-www-form-urlencoded") &&
               (await request.clone().formData()).get("client_id") === "cli";
             const response = await provider.auth.handler(request);
+            // Don't distinguish foreign identities from other rejected proofs.
+            if (
+              path === "/api/auth/link-social" &&
+              [401, 409].includes(response.status)
+            )
+              return Response.json({ code: "LINK_FAILED" }, { status: 401 });
+            if (
+              path === "/api/auth/callback/google" ||
+              path === "/api/auth/callback/apple"
+            ) {
+              const location = response.headers.get("location");
+              const target = location && URL.parse(location);
+              if (target && target.searchParams.has("error")) {
+                // Preserve the exact signed consent query and mobile attempt.
+                const code =
+                  target.pathname === "/sign-in-methods"
+                    ? "link_failed"
+                    : "sign_in_failed";
+                const redirect = new Response(response.body, response);
+                redirect.headers.set(
+                  "location",
+                  target.href
+                    .replace(/([?&])error=[^&#]*/g, `$1error=${code}`)
+                    .replace(/&error_description=[^&#]*/g, ""),
+                );
+                return redirect;
+              }
+            }
             if (!response.ok || !tokenRequest) return response;
             const { access_token, refresh_token } = (await response
               .clone()

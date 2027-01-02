@@ -18,8 +18,17 @@ export const authHandlers = (
     Effect.orElseSucceed(() => HttpServerResponse.empty({ status: 400 })),
   );
   return Layer.mergeAll(
+    HttpRouter.add("GET", "/api/auth/callback/google", handle),
     HttpRouter.add("POST", "/api/auth/sign-up/email", handle),
     HttpRouter.add("POST", "/api/auth/sign-in/email", handle),
+    HttpRouter.add("POST", "/api/auth/sign-in/social", handle),
+    HttpRouter.add("GET", "/api/auth/list-accounts", handle),
+    HttpRouter.add("POST", "/api/auth/link-social", handle),
+    HttpRouter.add("POST", "/api/auth/unlink-account", handle),
+    HttpRouter.add("GET", "/api/auth/expo-authorization-proxy", handle),
+    HttpRouter.add("POST", "/api/auth/mobile/exchange", handle),
+    HttpRouter.add("POST", "/api/auth/callback/apple", handle),
+    HttpRouter.add("GET", "/api/auth/callback/apple", handle),
     HttpRouter.add(
       "POST",
       "/api/auth/email-otp/request-password-reset",

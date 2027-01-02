@@ -18,7 +18,13 @@ export default Stack(
       cwd: import.meta.dirname,
       command: "pnpm export:web",
       outdir: "dist/web",
-      env: { EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? "" },
+      env: {
+        EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? "",
+        EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID:
+          process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? "",
+        EXPO_PUBLIC_APPLE_BROWSER_ENABLED:
+          process.env.EXPO_PUBLIC_APPLE_BROWSER_ENABLED ?? "false",
+      },
       assets: { notFoundHandling: "single-page-application" },
     });
     return { url: site.url };

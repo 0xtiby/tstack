@@ -10,7 +10,12 @@ import { configurationError } from "@/lib/sdk";
 import { SignInScreen } from "./screens/sign-in.screen";
 
 export const CurrentAccount = createContext<
-  (AccountGetCurrent200 & { name: string; sessionId: string }) | null
+  | (AccountGetCurrent200 & {
+      name: string;
+      image?: string | null;
+      sessionId: string;
+    })
+  | null
 >(null);
 
 function useSession() {
@@ -39,6 +44,7 @@ function useSession() {
           account: {
             ...data,
             name: result.data.user.name.trim(),
+            image: result.data.user.image,
             sessionId: result.data.session.id,
           },
           expiresAt: new Date(result.data.session.expiresAt).getTime(),
@@ -93,6 +99,9 @@ export function SessionGate({ children }: { children: ReactNode }) {
         <Button label={t.auth.retry} onPress={() => void refetch()} />
       </Screen>
     );
-  if (!data) return <SignInScreen onSuccess={() => void refetch()} />;
+  if (!data)
+    return (
+      <SignInScreen refreshSession={async () => !!(await refetch()).data} />
+    );
   return <CurrentAccount value={data.account}>{children}</CurrentAccount>;
 }

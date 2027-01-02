@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Image, Pressable, Text, TextInput, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n/en";
 import { auth } from "@/lib/auth";
@@ -13,11 +13,39 @@ function initials(name: string, email: string) {
   return (first + last).toUpperCase();
 }
 
-export function Profile({
-  account,
-}: {
-  account: { id: string; name: string; email: string };
-}) {
+type ProfileAccount = {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+};
+
+function Avatar({ account }: { account: ProfileAccount }) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  );
+  return (
+    <View className="size-14 items-center justify-center rounded-full bg-indigo-100">
+      {status !== "loaded" && (
+        <Text className="text-xl font-bold text-indigo-800">
+          {initials(account.name, account.email)}
+        </Text>
+      )}
+      {!!account.image && status !== "error" && (
+        <Image
+          accessibilityLabel={t.auth.googlePhoto}
+          source={{ uri: account.image }}
+          className="absolute size-14 rounded-full"
+          style={{ opacity: status === "loaded" ? 1 : 0 }}
+          onLoad={() => setStatus("loaded")}
+          onError={() => setStatus("error")}
+        />
+      )}
+    </View>
+  );
+}
+
+export function Profile({ account }: { account: ProfileAccount }) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string>();
@@ -56,11 +84,7 @@ export function Profile({
   return (
     <View>
       <View className="my-3 flex-row items-center gap-4">
-        <View className="size-14 items-center justify-center rounded-full bg-indigo-100">
-          <Text className="text-xl font-bold text-indigo-800">
-            {initials(account.name, account.email)}
-          </Text>
-        </View>
+        <Avatar key={account.image} account={account} />
         <View className="flex-1">
           {!!account.name && (
             <Text className="text-lg font-semibold text-slate-950">
