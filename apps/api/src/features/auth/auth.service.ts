@@ -245,18 +245,15 @@ export class Auth extends Context.Service<
                 // for longer than Apple's one-hour token age plus clock tolerance.
                 if (!("nonce" in profile) || typeof profile.nonce !== "string")
                   throw new APIError("UNAUTHORIZED");
-                const used = await store
-                  .insert(schema.verification)
-                  .values({
-                    id: `apple:${profile.nonce}`,
-                    identifier: "apple-nonce",
+                const { internalAdapter } = await auth.$context;
+                const reserved = await internalAdapter.reserveVerificationValue(
+                  {
+                    identifier: `apple:${profile.nonce}`,
                     value: "used",
                     expiresAt: new Date(Date.now() + 65 * 60_000),
-                  })
-                  .onConflictDoNothing()
-                  .returning({ id: schema.verification.id })
-                  .get();
-                if (!used) throw new APIError("UNAUTHORIZED");
+                  },
+                );
+                if (!reserved) throw new APIError("UNAUTHORIZED");
                 if (profile.email) {
                   if (
                     profile.email_verified !== true &&
